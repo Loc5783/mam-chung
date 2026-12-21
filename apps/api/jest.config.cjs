@@ -8,7 +8,10 @@ module.exports = {
   testTimeout: 30000,
   clearMocks: true,
   collectCoverage: true,
-  collectCoverageFrom: ["src/modules/*/service.ts"],
+  collectCoverageFrom: [
+    "src/modules/*/service.ts",
+    "src/modules/*/*.service.ts",
+  ],
   coverageThreshold: {
     global: { statements: 80, branches: 80, functions: 80, lines: 80 },
   },
