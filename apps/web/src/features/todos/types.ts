@@ -11,4 +11,17 @@ export type Todo = {
   revision: number;
 };
 export type TodoView = "today" | "open" | "done";
+export type TodoStatsData = {
+  /** Finished that day, and still open with that day as its deadline. */
+  days: { date: string; done: number; open: number }[];
+  done: number;
+  onTime: number;
+  late: number;
+  open: {
+    overdue: number;
+    today: number;
+    upcoming: number;
+    noDeadline: number;
+  };
+};
 export type TodoSummary = { today: number; overdue: number; items: Todo[] };

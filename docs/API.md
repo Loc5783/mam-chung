@@ -159,6 +159,7 @@ Quy tắc:
 type ReportOverview = {
   endMonth: string;
   months: { month: string; income: number; expense: number; net: number }[];
+  days: { date: string; income: number; expense: number }[];
   categories: {
     categoryId: string;
     name: string;
@@ -172,6 +173,7 @@ type ReportOverview = {
 ```
 
 - `months` luôn trả đủ 6 hoặc 12 tháng liên tiếp (kể cả tháng không có giao dịch).
+- `days` là đủ các ngày của `endMonth`.
 - `categories` chỉ gồm khoản chi, xếp giảm dần theo tổng tiền; danh mục đã xóa hiển thị tên `"Khác"`.
 - `comparison` so sánh phần trăm tháng cuối với tháng liền trước (làm tròn 1 chữ số thập phân, `null` nếu tháng liền trước bằng `0`).
 
@@ -231,26 +233,26 @@ type RunningProgress = {
 
 ### Endpoints
 
-| Method | Endpoint                           | Vào                                                                                | Ra                                                                  |
-| ------ | ---------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| GET    | `/api/training/exercises`          | –                                                                                  | `200 { items: Exercise[] }`                                         |
-| POST   | `/api/training/exercises`          | `{ name (1..100), muscleGroup }`                                                   | `201 Exercise`                                                      |
-| DELETE | `/api/training/exercises/:id`      | –                                                                                  | `204` (bài mặc định trả `403 SYSTEM_EXERCISE`)                      |
-| GET    | `/api/training/exercises/:id/last` | `excludeWorkoutId?`                                                                | `200 { date: string \| null; sets: LiftSet[] }`                     |
-| POST   | `/api/training/workouts`           | `{ date, durationMinutes?, notes?, exercises: { exerciseId, sets: LiftSet[] }[] }` | `201 Workout`                                                       |
-| GET    | `/api/training/workouts/:id`       | –                                                                                  | `200 Workout`                                                       |
-| PUT    | `/api/training/workouts/:id`       | Như `POST`, thêm `revision`                                                        | `200 Workout`                                                       |
-| DELETE | `/api/training/workouts/:id`       | `{ revision }`                                                                     | `204`                                                               |
-| POST   | `/api/training/runs`               | `{ date, distanceKm, durationSeconds, notes? }`                                    | `201 Run`                                                           |
-| PUT    | `/api/training/runs/:id`           | Như `POST`, thêm `revision`                                                        | `200 Run`                                                           |
-| DELETE | `/api/training/runs/:id`           | `{ revision }`                                                                     | `204`                                                               |
-| GET    | `/api/training/history`            | `page?`, `limit?`                                                                  | `200 Page<Workout \| Run>` (mới nhất trước)                         |
-| GET    | `/api/training/progress/strength`  | `exerciseId`, `range?`                                                             | `200 StrengthProgress`                                              |
-| GET    | `/api/training/progress/running`   | `range?`                                                                           | `200 RunningProgress`                                               |
-| GET    | `/api/training/body-weight`        | `range?`                                                                           | `200 { items: { date: string; weight: number }[] }` (cũ nhất trước) |
-| PUT    | `/api/training/body-weight/:date`  | `{ weight (>0, ≤500) }`                                                            | `200 { date, weight }`                                              |
-| DELETE | `/api/training/body-weight/:date`  | –                                                                                  | `204`                                                               |
-| GET    | `/api/training/summary`            | –                                                                                  | `200 { sessionsThisWeek: number; last: Workout \| Run \| null }`    |
+| Method | Endpoint                           | Vào                                                                                                                                      | Ra                                                               |
+| ------ | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| GET    | `/api/training/exercises`          | –                                                                                                                                        | `200 { items: Exercise[] }`                                      |
+| POST   | `/api/training/exercises`          | `{ name (1..100), muscleGroup }`                                                                                                         | `201 Exercise`                                                   |
+| DELETE | `/api/training/exercises/:id`      | –                                                                                                                                        | `204` (bài mặc định trả `403 SYSTEM_EXERCISE`)                   |
+| GET    | `/api/training/exercises/:id/last` | `excludeWorkoutId?`                                                                                                                      | `200 { date: string \| null; sets: LiftSet[] }`                  |
+| POST   | `/api/training/workouts`           | `{ date, durationMinutes?, notes?, exercises: { exerciseId, sets: LiftSet[] }[] }`                                                       | `201 Workout`                                                    |
+| GET    | `/api/training/workouts/:id`       | –                                                                                                                                        | `200 Workout`                                                    |
+| PUT    | `/api/training/workouts/:id`       | Như `POST`, thêm `revision`                                                                                                              | `200 Workout`                                                    |
+| DELETE | `/api/training/workouts/:id`       | `{ revision }`                                                                                                                           | `204`                                                            |
+| POST   | `/api/training/runs`               | `{ date, distanceKm, durationSeconds, notes? }`                                                                                          | `201 Run`                                                        |
+| PUT    | `/api/training/runs/:id`           | Như `POST`, thêm `revision`                                                                                                              | `200 Run`                                                        |
+| DELETE | `/api/training/runs/:id`           | `{ revision }`                                                                                                                           | `204`                                                            |
+| GET    | `/api/training/history`            | `page?`, `limit?`                                                                                                                        | `200 Page<Workout \| Run>` (mới nhất trước)                      |
+| GET    | `/api/training/progress/strength`  | `exerciseId`, `range?`                                                                                                                   | `200 StrengthProgress`                                           |
+| GET    | `/api/training/progress/running`   | `range?`                                                                                                                                 | `200 RunningProgress`                                            |
+| GET    | `/api/training/body-weight`        | `range?`                                                                                                                                 | `200 { items: BodyEntry[] }` (cũ nhất trước)                     |
+| PUT    | `/api/training/body-weight/:date`  | `{ weight? (kg, >0, ≤500), waist?, chest?, shoulders?, hips?, arm?, thigh?, calf? (cm, >0, ≤300) }`, ít nhất một số; `null` để xóa số đó | `200 BodyEntry` (chỉ gồm các số đã đo)                           |
+| DELETE | `/api/training/body-weight/:date`  | –                                                                                                                                        | `204`                                                            |
+| GET    | `/api/training/summary`            | –                                                                                                                                        | `200 { sessionsThisWeek: number; last: Workout \| Run \| null }` |
 
 Quy tắc:
 
@@ -284,19 +286,20 @@ type Todo = {
 
 ### Endpoints
 
-| Method | Endpoint                  | Vào                                                           | Ra                                                                 |
-| ------ | ------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------ |
-| GET    | `/api/todos`              | `view=today\|open\|done` (mặc định `open`), `page?`, `limit?` | `200 Page<Todo>`                                                   |
-| POST   | `/api/todos`              | `{ title (1..200), deadline?, important?, recurrence? }`      | `201 Todo`                                                         |
-| PATCH  | `/api/todos/:id`          | `{ revision, title?, deadline?, important?, recurrence? }`    | `200 Todo`                                                         |
-| POST   | `/api/todos/:id/complete` | `{ revision }`                                                | `200 { item: Todo; next: Todo \| null }`                           |
-| POST   | `/api/todos/:id/reopen`   | `{ revision }`                                                | `200 Todo`                                                         |
-| DELETE | `/api/todos/:id`          | `{ revision }`                                                | `204`                                                              |
-| GET    | `/api/todos/summary`      | –                                                             | `200 { today: number; overdue: number; items: Todo[] }` (tối đa 5) |
+| Method | Endpoint                  | Vào                                                           | Ra                                                                                                         |
+| ------ | ------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/todos`              | `view=today\|open\|done` (mặc định `open`), `page?`, `limit?` | `200 Page<Todo>`                                                                                           |
+| POST   | `/api/todos`              | `{ title (1..200), deadline?, important?, recurrence? }`      | `201 Todo`                                                                                                 |
+| PATCH  | `/api/todos/:id`          | `{ revision, title?, deadline?, important?, recurrence? }`    | `200 Todo`                                                                                                 |
+| POST   | `/api/todos/:id/complete` | `{ revision }`                                                | `200 { item: Todo; next: Todo \| null }`                                                                   |
+| POST   | `/api/todos/:id/reopen`   | `{ revision }`                                                | `200 Todo`                                                                                                 |
+| DELETE | `/api/todos/:id`          | `{ revision }`                                                | `204`                                                                                                      |
+| GET    | `/api/todos/summary`      | –                                                             | `200 { today: number; overdue: number; items: Todo[] }` (tối đa 5)                                         |
+| GET    | `/api/todos/stats`        | `days=7\|30\|90` (mặc định `30`)                              | `200 { days: { date, done, open }[]; done; onTime; late; open: { overdue, today, upcoming, noDeadline } }` |
 
 Quy tắc:
 
-- `today` lấy việc chưa xong có `deadline <= hôm nay`; `open` lấy mọi việc chưa xong (sắp xếp: có hạn trước → hạn sớm trước → quan trọng trước → mới tạo trước); `done` xếp theo `completedAt` giảm dần. Trong `summary`, `today` đếm riêng việc có hạn đúng hôm nay và `overdue` đếm riêng việc quá hạn.
+- `today` lấy việc chưa xong có `deadline <= hôm nay`; `open` lấy mọi việc chưa xong (sắp xếp: có hạn trước → hạn sớm trước → quan trọng trước → mới tạo trước); `done` xếp theo `completedAt` giảm dần. `stats`: `done` theo ngày tick xong, `open` theo ngày đến hạn của việc còn mở; `open` tổng tính mọi việc chưa xong. Trong `summary`, `today` đếm riêng việc có hạn đúng hôm nay và `overdue` đếm riêng việc quá hạn.
 - Việc lặp lại (`daily` / `weekly` / `monthly`) bắt buộc có `deadline`; thiếu hạn trả `400 DEADLINE_REQUIRED`.
 - Khi hoàn thành việc lặp, hệ thống sinh đúng **một** việc kế tiếp có hạn là kỳ đầu tiên vừa sau hạn cũ vừa không sớm hơn hôm nay (lặp tháng giữ ngày neo `anchorDay`: `31/01 → 28/02 → 31/03`). Bấm hoàn thành lặp lại hoặc mở lại rồi hoàn thành lần nữa không sinh trùng (`next: null`).
 - `complete` trên việc đã xong và `reopen` trên việc đang mở kiểm tra trạng thái trước `revision` và trả nguyên trạng thái. Sai `revision` ở các thao tác ghi khác trả `409 TODO_CHANGED`.

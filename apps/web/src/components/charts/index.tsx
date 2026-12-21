@@ -15,6 +15,8 @@ export const chartColors = {
   income: "#4e9cf0",
   expense: "#e8619f",
   training: "#25af8b",
+  done: "#4e9cf0",
+  open: "#e8619f",
 };
 /** The same numbers as a chart, for reading exactly or with a screen reader. */
 export function DataTable({

@@ -877,6 +877,29 @@ button.row-main {
   font-weight: 400;
   letter-spacing: 0;
 }
+.split {
+  display: flex;
+  gap: 3px;
+  height: 22px;
+  transform-origin: left;
+  animation: grow 0.9s var(--glide) backwards;
+}
+.split i {
+  flex-basis: 6px;
+  border-radius: 6px;
+}
+.split-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+.split-legend i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 7px;
+  border-radius: 4px;
+}
 .measures {
   display: grid;
   gap: 10px;

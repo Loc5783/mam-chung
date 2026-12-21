@@ -33,6 +33,13 @@ test.each([6, 12])("returns %i local months with zero gaps", async (months) => {
     expense: 4,
     net: -4,
   });
+  expect(result.days).toHaveLength(31);
+  expect(result.days[0]).toEqual({ date: "2026-01-01", income: 0, expense: 4 });
+  expect(result.days[30]).toEqual({
+    date: "2026-01-31",
+    income: 0,
+    expense: 0,
+  });
   expect(result.categories[0].name).toBe("Khác");
   expect(result.comparison).toEqual({
     incomeChange: null,

@@ -5,6 +5,7 @@ import type { LedgerReader } from "../ledger/types";
 import {
   dayInZone,
   monthRange,
+  shiftDay,
   shiftMonth,
   todayInZone,
 } from "../../utils/calendar";
@@ -35,16 +36,28 @@ export class ReportService {
         expense: 0,
         net: 0,
       }));
+      const days: ReportOverview["days"] = [];
+      for (
+        let date = `${endMonth}-01`;
+        date.startsWith(endMonth);
+        date = shiftDay(date, 1)
+      )
+        days.push({ date, income: 0, expense: 0 });
       const { start } = monthRange(months[0].month, timezone),
         { end } = monthRange(endMonth, timezone);
       const rows = await this.reader.rows(user, start, end, s);
       const names = await this.reader.categoryNames(user, s);
       const groups = new Map<string, CategoryTrend>();
       for (const { type, date, amount, categoryId } of rows) {
-        const label = dayInZone(date, timezone).slice(0, 7);
+        const local = dayInZone(date, timezone);
+        const label = local.slice(0, 7);
         const i = months.findIndex((m) => m.month === label);
         const m = months[i];
         m[type] = addMoney(m[type], amount);
+        if (label === endMonth) {
+          const d = days[Number(local.slice(8)) - 1];
+          d[type] = addMoney(d[type], amount);
+        }
         if (type === "income") continue;
         const group = groups.get(categoryId) ?? {
           categoryId,
@@ -62,6 +75,7 @@ export class ReportService {
       return {
         endMonth,
         months,
+        days,
         categories: [...groups.values()].sort(
           (a, b) =>
             b.amount - a.amount || a.categoryId.localeCompare(b.categoryId),

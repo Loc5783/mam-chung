@@ -12,6 +12,15 @@ export const todoListQuerySchema = pagination
   })
   .strict();
 
+export const todoStatsQuerySchema = z
+  .object({
+    days: z.coerce
+      .number()
+      .refine((n) => [7, 30, 90].includes(n), "Chọn 7, 30 hoặc 90 ngày.")
+      .default(30),
+  })
+  .strict();
+
 const titleSchema = z
   .string()
   .trim()

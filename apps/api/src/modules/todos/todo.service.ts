@@ -3,13 +3,15 @@ import { objectId } from "../../core/schemas";
 import { TransactionRunner } from "../../core/transactions";
 import { UserAccess } from "../../core/users";
 import { AppError } from "../../utils/AppError";
-import { todayInZone } from "../../utils/calendar";
+import { dayInZone, shiftDay, todayInZone } from "../../utils/calendar";
+import { zonedDate } from "../../utils/dates";
 import { nextDeadline } from "./recurrence";
 import {
   emptyQuerySchema,
   todoCreateSchema,
   todoListQuerySchema,
   todoRevisionSchema,
+  todoStatsQuerySchema,
   todoUpdateSchema,
 } from "./schemas";
 import {
@@ -20,6 +22,7 @@ import {
   TodoCompleteResult,
   TodoPriority,
   TodoRepository,
+  TodoStats,
   TodoSummary,
 } from "./types";
 
@@ -302,6 +305,48 @@ export class TodoService {
         overdue: data.overdue,
         items: data.items.map((item) => toTodoDto(item, today)),
       };
+    });
+  }
+
+  async stats(userId: string, rawQuery: unknown = {}): Promise<TodoStats> {
+    const { days: length } = todoStatsQuerySchema.parse(rawQuery);
+    return this.transactions.run(async (session) => {
+      const { timezone } = await this.users.read(userId, session);
+      const today = todayInZone(this.clock.now(), timezone);
+      const days = Array.from({ length }, (_, i) => ({
+        date: shiftDay(today, i + 1 - length),
+        done: 0,
+        open: 0,
+      }));
+      const byDate = new Map(days.map((d) => [d.date, d]));
+      const [y, m, d] = days[0].date.split("-").map(Number);
+      const rows = await this.repo.stats(
+        userId,
+        zonedDate(y, m, d, timezone),
+        session,
+      );
+      const result: TodoStats = {
+        days,
+        done: rows.done.length,
+        onTime: 0,
+        late: 0,
+        open: { overdue: 0, today: 0, upcoming: 0, noDeadline: 0 },
+      };
+      for (const { completedAt, deadline } of rows.done) {
+        const finished = dayInZone(completedAt, timezone);
+        const slot = byDate.get(finished);
+        if (slot) slot.done++;
+        if (deadline) result[finished <= deadline ? "onTime" : "late"]++;
+      }
+      for (const deadline of rows.open) {
+        const slot = deadline && byDate.get(deadline);
+        if (slot) slot.open++;
+        if (!deadline) result.open.noDeadline++;
+        else if (deadline < today) result.open.overdue++;
+        else if (deadline === today) result.open.today++;
+        else result.open.upcoming++;
+      }
+      return result;
     });
   }
 }

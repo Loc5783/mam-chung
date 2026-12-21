@@ -8,6 +8,7 @@ export function todoRoutes(controller: TodoController): Router {
   router.use("/todos", auth);
 
   router.get("/todos/summary", asyncHandler(controller.summary));
+  router.get("/todos/stats", asyncHandler(controller.stats));
   router.get("/todos", asyncHandler(controller.list));
   router.post("/todos", asyncHandler(controller.create));
   router.patch("/todos/:id", asyncHandler(controller.update));

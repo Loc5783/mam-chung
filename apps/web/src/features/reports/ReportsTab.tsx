@@ -12,9 +12,12 @@ import { MonthPicker } from "../../components/ui/MonthPicker";
 import { formatMonth, useToday } from "../../lib/day";
 import { formatMoney, formatNumber, formatShortMoney } from "../../lib/format";
 import { getData, useKey } from "../../lib/query";
+import { MonthDetail } from "./MonthDetail";
 export type ReportOverview = {
   endMonth: string;
   months: { month: string; income: number; expense: number; net: number }[];
+  /** Every day of the last month. */
+  days: { date: string; income: number; expense: number }[];
   categories: {
     categoryId: string;
     name: string;
@@ -60,6 +63,7 @@ function Report({ data }: { data: ReportOverview }) {
           </div>
         </dl>
       </Card>
+      <MonthDetail data={data} />
       <Card>
         <h2>Thu và chi từng tháng</h2>
         <TrendChart
@@ -88,7 +92,7 @@ function Report({ data }: { data: ReportOverview }) {
       </Card>
       {data.categories.length > 0 && (
         <Card>
-          <h2>Chi theo danh mục</h2>
+          <h2>Chi theo danh mục trong {data.months.length} tháng</h2>
           <div className="table-scroll">
             <table>
               <thead>

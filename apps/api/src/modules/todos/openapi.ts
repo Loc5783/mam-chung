@@ -4,6 +4,7 @@ const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
 const id = { type: "string", pattern: "^[a-fA-F0-9]{24}$" };
 const day = { type: "string", format: "date" };
 const revision = { type: "integer", minimum: 0 };
+const count = { type: "integer", minimum: 0 };
 
 const obj = (
   properties: Record<string, unknown>,
@@ -109,6 +110,26 @@ export const todoSchemas = {
     },
     ["today", "overdue", "items"],
   ),
+  TodoStats: obj(
+    {
+      days: {
+        type: "array",
+        items: obj({ date: day, done: count, open: count }, [
+          "date",
+          "done",
+          "open",
+        ]),
+      },
+      done: count,
+      onTime: count,
+      late: count,
+      open: obj(
+        { overdue: count, today: count, upcoming: count, noDeadline: count },
+        ["overdue", "today", "upcoming", "noDeadline"],
+      ),
+    },
+    ["days", "done", "onTime", "late", "open"],
+  ),
 };
 
 export const todoPaths = {
@@ -178,5 +199,14 @@ export const todoPaths = {
   },
   "/todos/summary": {
     get: op("Tổng quan việc hôm nay và quá hạn", ref("TodoSummary")),
+  },
+  "/todos/stats": {
+    get: op("Số việc đã làm và chưa làm theo ngày", ref("TodoStats"), [
+      {
+        name: "days",
+        in: "query",
+        schema: { type: "integer", enum: [7, 30, 90], default: 30 },
+      },
+    ]),
   },
 };

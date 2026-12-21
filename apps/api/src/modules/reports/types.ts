@@ -7,6 +7,8 @@ export type CategoryTrend = {
 export type ReportOverview = {
   endMonth: string;
   months: { month: string; income: number; expense: number; net: number }[];
+  /** Every day of the last month. */
+  days: { date: string; income: number; expense: number }[];
   categories: CategoryTrend[];
   totalIncome: number;
   totalExpense: number;

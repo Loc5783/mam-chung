@@ -13,6 +13,14 @@ const overview = object({
     type: "array",
     items: object({ month, income: integer, expense: integer, net: integer }),
   },
+  days: {
+    type: "array",
+    items: object({
+      date: { type: "string", format: "date" },
+      income: integer,
+      expense: integer,
+    }),
+  },
   categories: {
     type: "array",
     items: object({

@@ -32,4 +32,8 @@ export class TodoController {
   summary = async (req: Request, res: Response) => {
     res.json(await this.todos.summary(req.user!.id, req.query));
   };
+
+  stats = async (req: Request, res: Response) => {
+    res.json(await this.todos.stats(req.user!.id, req.query));
+  };
 }

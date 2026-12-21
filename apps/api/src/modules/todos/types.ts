@@ -36,6 +36,20 @@ export type TodoSummary = {
   items: Todo[];
 };
 
+export type TodoStats = {
+  /** Finished that day, and still open with that day as its deadline. */
+  days: { date: string; done: number; open: number }[];
+  done: number;
+  onTime: number;
+  late: number;
+  open: {
+    overdue: number;
+    today: number;
+    upcoming: number;
+    noDeadline: number;
+  };
+};
+
 export type StoredTodo = {
   id: string;
   title: string;
@@ -122,4 +136,13 @@ export interface TodoRepository {
     today: string,
     session: ClientSession,
   ): Promise<{ today: number; overdue: number; items: StoredTodo[] }>;
+  /** Tasks finished since a moment, and the deadlines of all open ones. */
+  stats(
+    userId: string,
+    since: Date,
+    session: ClientSession,
+  ): Promise<{
+    done: { completedAt: Date; deadline: string | null }[];
+    open: (string | null)[];
+  }>;
 }

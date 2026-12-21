@@ -503,4 +503,45 @@ describe("B1.4 Simple todos module", () => {
       .send({ revision: 3 });
     expect(deleted.status).toBe(204);
   });
+
+  it("counts finished and open tasks by local day", async () => {
+    const service = buildTodoService();
+    const add = (title: string, deadline: string | null) =>
+      service.create(userA, { title, deadline });
+    const finish = async (id: string, at: string) => {
+      currentNow = new Date(at);
+      await service.complete(userA, id, { revision: 0 });
+      currentNow = new Date("2026-12-21T05:00:00.000Z");
+    };
+    // 23:30 on the 14th in Vietnam, just before the seven days begin
+    await finish((await add("cũ", null)).id, "2026-12-14T16:30:00.000Z");
+    // 00:30 on the 15th in Vietnam, one day late
+    await finish((await add("trễ", "2026-12-14")).id, "2026-12-14T17:30:00Z");
+    await finish((await add("đúng", "2026-12-20")).id, "2026-12-20T05:00:00Z");
+    await finish((await add("tự do", null)).id, "2026-12-20T05:00:00Z");
+    await add("quá hạn", "2026-12-20");
+    await add("quá hạn lâu", "2026-10-01");
+    await add("hôm nay", "2026-12-21");
+    await add("sắp tới", "2026-12-25");
+    await add("không hạn", null);
+    await service.create(userB, { title: "của người khác" });
+
+    const stats = await service.stats(userA, { days: "7" });
+    expect(stats.days).toHaveLength(7);
+    expect(stats.days[0]).toEqual({ date: "2026-12-15", done: 1, open: 0 });
+    expect(stats.days[5]).toEqual({ date: "2026-12-20", done: 2, open: 1 });
+    expect(stats.days[6]).toEqual({ date: "2026-12-21", done: 0, open: 1 });
+    expect(stats).toMatchObject({
+      done: 3,
+      onTime: 1,
+      late: 1,
+      open: { overdue: 2, today: 1, upcoming: 1, noDeadline: 1 },
+    });
+    expect((await service.stats(userA)).done).toBe(4);
+
+    const viaHttp = await request(createApp())
+      .get("/api/todos/stats?days=8")
+      .set("Authorization", `Bearer ${tokenA}`);
+    expect(viaHttp.status).toBe(400);
+  });
 });

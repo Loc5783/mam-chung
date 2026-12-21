@@ -13,6 +13,8 @@ import { isCalm } from "../../lib/motion";
 type Series = { key: string; name: string; color: string };
 export type TrendChartProps = {
   kind: "bar" | "line";
+  /** Bars of one day on top of each other instead of side by side. */
+  stacked?: boolean;
   label: string;
   data: Record<string, string | number>[];
   /** Field holding the x value. */
@@ -26,6 +28,7 @@ export type TrendChartProps = {
 const tick = { fill: "#c9bdf2", fontSize: 12 };
 export default function TrendChart({
   kind,
+  stacked,
   label,
   data,
   x,
@@ -98,7 +101,9 @@ export default function TrendChart({
                   name={s.name}
                   fill={s.color}
                   maxBarSize={22}
-                  radius={[4, 4, 0, 0]}
+                  stackId={stacked ? "all" : undefined}
+                  stroke={stacked ? "#2a1f5e" : undefined}
+                  radius={stacked ? 3 : [4, 4, 0, 0]}
                   isAnimationActive={animate}
                   animationDuration={700}
                 />

@@ -66,6 +66,10 @@ const report: ReportOverview = {
     { month: "2026-11", income: 0, expense: 1000000, net: -1000000 },
     { month: "2026-12", income: 20000000, expense: 1250000, net: 18750000 },
   ],
+  days: [
+    { date: "2026-12-01", income: 20000000, expense: 250000 },
+    { date: "2026-12-02", income: 0, expense: 1000000 },
+  ],
   categories: [
     {
       categoryId: "food",
@@ -141,6 +145,16 @@ const replies: Record<string, unknown> = {
     { id: "c1", amount: 500000, date: "2026-12-01", notes: "" },
   ]),
   "/reports/overview": report,
+  "/todos/stats": {
+    days: [
+      { date: "2026-12-01", done: 0, open: 1 },
+      { date: "2026-12-02", done: 3, open: 0 },
+    ],
+    done: 3,
+    onTime: 2,
+    late: 1,
+    open: { overdue: 1, today: 0, upcoming: 0, noDeadline: 0 },
+  },
   "/training/exercises": { items: [bench, squat] },
   "/training/exercises/bench/last": {
     date: "2026-12-01",

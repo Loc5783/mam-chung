@@ -8,8 +8,8 @@ import { EntryForm } from "./EntryForm";
 import { LedgerTab } from "./LedgerTab";
 const tabs = [
   ["ledger", "Sổ"],
+  ["reports", "Biểu đồ"],
   ["savings", "Tiết kiệm"],
-  ["reports", "Báo cáo"],
 ] as const;
 export default function LedgerPage() {
   const [params, setParams] = useSearchParams();

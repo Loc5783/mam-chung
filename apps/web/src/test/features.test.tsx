@@ -146,8 +146,30 @@ describe("Chi tiêu", () => {
     expect(screen.getByText("Tháng trước chưa có số liệu")).toBeVisible();
     await click(screen.getByRole("radio", { name: "12 tháng" }));
     await waitFor(() =>
-      expect(apiClient.get).toHaveBeenLastCalledWith("/reports/overview", {
+      expect(apiClient.get).toHaveBeenCalledWith("/reports/overview", {
         params: { months: "12", endMonth: today.slice(0, 7) },
+      }),
+    );
+  });
+});
+describe("Biểu đồ", () => {
+  it("chi tiết tháng: ngày chi nhiều nhất và tiền đi đâu, từ đâu", async () => {
+    open("/finance");
+    await click(await screen.findByRole("tab", { name: "Biểu đồ" }));
+    const peak = await screen.findByText("Ngày chi nhiều nhất");
+    expect(peak.parentElement).toHaveTextContent("1.000.000 đ02/12/2026");
+    expect(await screen.findByText("Tiền ra đi đâu")).toBeVisible();
+    expect(screen.getByText("Tiền vào từ đâu")).toBeVisible();
+  });
+  it("việc đã làm và chưa làm", async () => {
+    open("/tasks");
+    await click(await screen.findByRole("tab", { name: "Biểu đồ" }));
+    expect(await screen.findByText("75%")).toBeVisible();
+    expect(screen.getByText("2 đúng hạn, 1 trễ hạn")).toBeVisible();
+    await click(screen.getByRole("radio", { name: "7 ngày" }));
+    await waitFor(() =>
+      expect(apiClient.get).toHaveBeenLastCalledWith("/todos/stats", {
+        params: { days: "7" },
       }),
     );
   });

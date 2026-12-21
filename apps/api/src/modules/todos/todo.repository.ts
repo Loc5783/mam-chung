@@ -274,4 +274,22 @@ export class MongoTodoRepository implements TodoRepository {
       items: topRows.map((row) => toStoredTodo(TodoTask.hydrate(row))),
     };
   }
+
+  async stats(userId: string, since: Date, session: ClientSession) {
+    const done = await TodoTask.find(
+      { ...baseFilter(userId), status: "DONE", completedAt: { $gte: since } },
+      "completedAt deadline",
+    ).session(session);
+    const open = await TodoTask.find(
+      { ...baseFilter(userId), status: { $nin: ["DONE", "CANCELLED"] } },
+      "deadline",
+    ).session(session);
+    return {
+      done: done.map((d) => ({
+        completedAt: d.completedAt!,
+        deadline: d.deadline ?? null,
+      })),
+      open: open.map((d) => d.deadline ?? null),
+    };
+  }
 }
