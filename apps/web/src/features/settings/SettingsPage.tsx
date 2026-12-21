@@ -4,21 +4,16 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { UserRound, ShieldCheck, LogOut, Trash2, Sparkles } from "lucide-react";
+import { LogOut, Trash2 } from "lucide-react";
 import {
   apiClient,
   clearSession,
   errorMessage,
   getSessionEpoch,
 } from "../../lib/apiClient";
-import {
-  getMotionPreference,
-  setMotionPreference,
-  type MotionPreference,
-} from "../../lib/motion";
 import { useAuthStore, Profile } from "../auth/store";
 import { useUiStore } from "../../app/store";
-import { Button, Card, Skeleton } from "../../components/ui";
+import { Button, Card, PageHeader, Skeleton } from "../../components/ui";
 import { Modal } from "../../components/ui/Modal";
 const profileSchema = z.object({
   name: z
@@ -26,16 +21,6 @@ const profileSchema = z.object({
     .trim()
     .min(2, "Tên cần ít nhất 2 ký tự.")
     .max(100, "Tên quá dài."),
-  avatar: z.union([
-    z.literal(""),
-    z
-      .string()
-      .url("Đường dẫn ảnh không hợp lệ.")
-      .refine(
-        (url) => url.startsWith("https://"),
-        "Ảnh đại diện cần dùng HTTPS.",
-      ),
-  ]),
   timezone: z.string().min(1, "Vui lòng chọn múi giờ."),
 });
 const passwordSchema = z
@@ -66,7 +51,6 @@ function ProfileForm({ user }: { user: Profile }) {
     resolver: zodResolver(profileSchema),
     defaultValues: {
       name: user.name,
-      avatar: user.avatar ?? "",
       timezone: user.timezone,
     },
   });
@@ -74,12 +58,7 @@ function ProfileForm({ user }: { user: Profile }) {
   const notify = useUiStore((s) => s.notify);
   const mutation = useMutation({
     mutationFn: async (values: ProfileValues) =>
-      (
-        await apiClient.put<Profile>("/users/me", {
-          ...values,
-          avatar: values.avatar || null,
-        })
-      ).data,
+      (await apiClient.put<Profile>("/users/me", values)).data,
     onMutate: () => ({ epoch: getSessionEpoch(), id: user.id }),
     onSuccess: async (data, _v, context) => {
       if (
@@ -89,23 +68,14 @@ function ProfileForm({ user }: { user: Profile }) {
         return;
       useAuthStore.getState().updateUser(data);
       client.setQueryData(["profile", user.id], data);
-      if (data.timezone !== user.timezone) {
-        await client.invalidateQueries({ queryKey: ["dashboard", user.id] });
-        await client.invalidateQueries({
-          queryKey: ["notifications", user.id],
-        });
-        await client.invalidateQueries({ queryKey: ["finance", user.id] });
-        await client.invalidateQueries({ queryKey: ["couple", user.id] });
-        await client.invalidateQueries({ queryKey: ["shared", user.id] });
-        await client.invalidateQueries({ queryKey: ["tasks", user.id] });
-        await client.invalidateQueries({ queryKey: ["fitness", user.id] });
-      }
+      // Every figure is grouped by the account timezone.
+      if (data.timezone !== user.timezone) await client.invalidateQueries();
       notify("Đã cập nhật hồ sơ.");
     },
   });
   return (
     <form
-      className="settings-form"
+      className="form"
       onSubmit={handleSubmit((v) => mutation.mutate(v))}
       noValidate
     >
@@ -126,19 +96,6 @@ function ProfileForm({ user }: { user: Profile }) {
         Email
         <input value={user.email} readOnly aria-readonly="true" />
         <small>Email được dùng để đăng nhập.</small>
-      </label>
-      <label>
-        Ảnh đại diện (đường dẫn HTTPS)
-        <input
-          {...register("avatar")}
-          placeholder="https://example.com/anh-cua-ban.jpg"
-          disabled={mutation.isPending}
-        />
-        {errors.avatar && (
-          <span className="field-error" role="alert">
-            {errors.avatar.message}
-          </span>
-        )}
       </label>
       <label>
         Múi giờ
@@ -162,7 +119,7 @@ function ProfileForm({ user }: { user: Profile }) {
         </select>
       </label>
       {mutation.error && (
-        <div className="form-error" role="alert">
+        <div className="error-box" role="alert">
           {errorMessage(mutation.error)}
         </div>
       )}
@@ -173,80 +130,7 @@ function ProfileForm({ user }: { user: Profile }) {
   );
 }
 
-function MotionPreferenceControl() {
-  const [pref, setPref] = useState<MotionPreference>(() =>
-    getMotionPreference(),
-  );
-  const notify = useUiStore((s) => s.notify);
-
-  const selectPreference = (next: MotionPreference) => {
-    setPref(next);
-    setMotionPreference(next);
-    notify(
-      next === "reduced"
-        ? "Đã chọn giảm hiệu ứng chuyển động."
-        : next === "full"
-          ? "Đã bật toàn bộ hiệu ứng chuyển động."
-          : "Đã bật hiệu ứng tự động theo hệ thống.",
-    );
-  };
-
-  return (
-    <div
-      className="motion-options"
-      role="radiogroup"
-      aria-label="Tùy chọn hiệu ứng chuyển động"
-    >
-      <label className={`motion-option ${pref === "system" ? "active" : ""}`}>
-        <input
-          type="radio"
-          name="motion-pref"
-          value="system"
-          checked={pref === "system"}
-          onChange={() => selectPreference("system")}
-        />
-        <div>
-          <b>Tự động theo hệ thống</b>
-          <small>
-            Bật hoặc giảm chuyển động tùy theo cài đặt của hệ điều hành.
-          </small>
-        </div>
-      </label>
-      <label className={`motion-option ${pref === "full" ? "active" : ""}`}>
-        <input
-          type="radio"
-          name="motion-pref"
-          value="full"
-          checked={pref === "full"}
-          onChange={() => selectPreference("full")}
-        />
-        <div>
-          <b>Luôn bật hiệu ứng</b>
-          <small>
-            Hiển thị đầy đủ chuyển động mượt mà, số đếm tăng và biểu đồ quét.
-          </small>
-        </div>
-      </label>
-      <label className={`motion-option ${pref === "reduced" ? "active" : ""}`}>
-        <input
-          type="radio"
-          name="motion-pref"
-          value="reduced"
-          checked={pref === "reduced"}
-          onChange={() => selectPreference("reduced")}
-        />
-        <div>
-          <b>Luôn giảm chuyển động</b>
-          <small>
-            Tối giản hoạt ảnh; số liệu và biểu đồ hiển thị ngay trạng thái cuối.
-          </small>
-        </div>
-      </label>
-    </div>
-  );
-}
-
-export function SettingsPage() {
+export default function SettingsPage() {
   const user = useAuthStore((s) => s.user)!;
   const client = useQueryClient();
   const notify = useUiStore((s) => s.notify);
@@ -288,15 +172,14 @@ export function SettingsPage() {
     mutationFn: async () => {
       await apiClient.delete("/users/me", { data: { password } });
     },
-    onSuccess: () =>
-      finish("Tài khoản đã được xóa. Cảm ơn bạn đã đồng hành cùng Mầm Chung."),
+    onSuccess: () => finish("Đã xóa tài khoản."),
   });
   const logout = async () => {
     setLogoutPending(true);
     setLogoutError("");
     try {
       await apiClient.post("/auth/logout");
-      finish("Bạn đã đăng xuất. Hẹn gặp lại!");
+      finish("Đã đăng xuất.");
     } catch (error) {
       setLogoutError(errorMessage(error));
     } finally {
@@ -304,24 +187,15 @@ export function SettingsPage() {
     }
   };
   return (
-    <>
-      <div className="page-heading">
-        <div>
-          <span className="eyebrow">KHÔNG GIAN CỦA BẠN</span>
-          <h1>Hồ sơ & cài đặt</h1>
-          <p>Chăm chút thông tin cá nhân và bảo vệ tài khoản.</p>
-        </div>
-      </div>
-      <div className="settings-grid">
+    <div className="page">
+      <PageHeader title="Cài đặt" />
+      <div className="columns">
         <Card>
-          <div className="section-heading">
-            <h2>Thông tin của bạn</h2>
-            <UserRound size={24} />
-          </div>
+          <h2>Thông tin của bạn</h2>
           {profile.isPending ? (
             <Skeleton />
           ) : profile.isError ? (
-            <div className="settings-error">
+            <div className="stack">
               <p role="alert">{errorMessage(profile.error)}</p>
               <Button onClick={() => void profile.refetch()}>Thử lại</Button>
             </div>
@@ -329,17 +203,14 @@ export function SettingsPage() {
             <ProfileForm user={profile.data} />
           )}
         </Card>
-        <div className="settings-side">
+        <div className="stack">
           <Card>
-            <div className="section-heading">
-              <h2>Đổi mật khẩu</h2>
-              <ShieldCheck size={24} />
-            </div>
-            <p className="settings-description">
+            <h2>Đổi mật khẩu</h2>
+            <p className="muted">
               Sau khi đổi mật khẩu, bạn cần đăng nhập lại trên mọi thiết bị.
             </p>
             <form
-              className="settings-form"
+              className="form"
               onSubmit={handleSubmit((v) => change.mutate(v))}
               noValidate
             >
@@ -386,7 +257,7 @@ export function SettingsPage() {
                 )}
               </label>
               {change.error && (
-                <div className="form-error" role="alert">
+                <div className="error-box" role="alert">
                   {errorMessage(change.error)}
                 </div>
               )}
@@ -396,28 +267,15 @@ export function SettingsPage() {
             </form>
           </Card>
           <Card>
-            <div className="section-heading">
-              <h2>Hiệu ứng chuyển động</h2>
-              <Sparkles size={22} />
-            </div>
-            <p className="settings-description">
-              Tùy chỉnh chuyển động mượt mà, số đếm tăng và hiệu ứng biểu đồ
-              trên toàn ứng dụng.
-            </p>
-            <MotionPreferenceControl />
-          </Card>
-          <Card>
             <h2>Phiên đăng nhập</h2>
-            <p className="settings-description">
-              Đăng xuất khỏi thiết bị đang sử dụng.
-            </p>
+            <p className="muted">Đăng xuất khỏi thiết bị đang sử dụng.</p>
             {logoutError && (
               <p className="field-error" role="alert">
                 {logoutError}
               </p>
             )}
             <Button
-              className="button-outline"
+              variant="outline"
               onClick={() => void logout()}
               disabled={logoutPending}
             >
@@ -425,14 +283,14 @@ export function SettingsPage() {
               {logoutPending ? "Đang đăng xuất…" : "Đăng xuất"}
             </Button>
           </Card>
-          <Card className="danger-card">
+          <Card>
             <h2>Xóa tài khoản</h2>
-            <p className="settings-description">
+            <p className="muted">
               Tài khoản sẽ ngừng hoạt động và mọi phiên đăng nhập sẽ bị thu hồi.
               Bạn cần nhập mật khẩu để xác nhận.
             </p>
             <Button
-              className="button-danger"
+              variant="danger"
               onClick={() => {
                 remove.reset();
                 setDeleting(true);
@@ -450,11 +308,11 @@ export function SettingsPage() {
           onClose={closeDelete}
           busy={remove.isPending}
         >
-          <p className="settings-description">
+          <p className="muted">
             Bạn sẽ không thể đăng nhập vào tài khoản này sau khi xóa.
           </p>
           <form
-            className="settings-form"
+            className="form"
             onSubmit={(e) => {
               e.preventDefault();
               if (password) remove.mutate();
@@ -472,14 +330,14 @@ export function SettingsPage() {
               />
             </label>
             {remove.error && (
-              <div className="form-error" role="alert">
+              <div className="error-box" role="alert">
                 {errorMessage(remove.error)}
               </div>
             )}
-            <div className="modal-actions">
+            <div className="form-actions">
               <Button
                 type="button"
-                className="button-outline"
+                variant="outline"
                 onClick={closeDelete}
                 disabled={remove.isPending}
               >
@@ -487,7 +345,7 @@ export function SettingsPage() {
               </Button>
               <Button
                 type="submit"
-                className="button-danger"
+                variant="danger"
                 disabled={!password || remove.isPending}
               >
                 {remove.isPending ? "Đang xóa…" : "Xác nhận xóa"}
@@ -496,6 +354,6 @@ export function SettingsPage() {
           </form>
         </Modal>
       )}
-    </>
+    </div>
   );
 }

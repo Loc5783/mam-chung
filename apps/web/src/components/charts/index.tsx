@@ -1,0 +1,49 @@
+import { lazy, Suspense } from "react";
+import { Skeleton } from "../ui";
+import type { TrendChartProps } from "./TrendChart";
+const Chart = lazy(() => import("./TrendChart"));
+/** Loads the chart library only when a chart is on screen. */
+export function TrendChart(props: TrendChartProps) {
+  return (
+    <Suspense fallback={<Skeleton />}>
+      <Chart {...props} />
+    </Suspense>
+  );
+}
+export const chartColors = { green: "#4f8a3c", blue: "#3f74b5" };
+/** The same numbers as a chart, for reading exactly or with a screen reader. */
+export function DataTable({
+  head,
+  rows,
+}: {
+  head: string[];
+  rows: string[][];
+}) {
+  return (
+    <details>
+      <summary>Bảng số liệu</summary>
+      <div className="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              {head.map((text) => (
+                <th scope="col" key={text}>
+                  {text}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, i) => (
+              <tr key={i}>
+                {row.map((text, j) => (
+                  <td key={j}>{text}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  );
+}

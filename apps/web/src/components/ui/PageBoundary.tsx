@@ -16,7 +16,10 @@ export class PageBoundary extends Component<
           Có thể ứng dụng vừa cập nhật hoặc kết nối bị gián đoạn. Tải lại để
           tiếp tục.
         </p>
-        <button className="button" onClick={() => window.location.reload()}>
+        <button
+          className="button button-primary"
+          onClick={() => window.location.reload()}
+        >
           Tải lại ứng dụng
         </button>
       </section>

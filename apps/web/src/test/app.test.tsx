@@ -1,4 +1,4 @@
-import { emptyHome } from "./dashboard-fixture";
+import { fakeGet } from "./fakeApi";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
@@ -18,9 +18,7 @@ const profile: Profile = {
   id: "test-user",
   email: "minh@example.test",
   name: "Minh",
-  avatar: null,
   timezone: "Asia/Ho_Chi_Minh",
-  coupleId: null,
   createdAt: "2026-10-02T00:00:00Z",
 };
 function renderApp(path = "/", authenticated = false) {
@@ -42,49 +40,32 @@ function renderApp(path = "/", authenticated = false) {
 }
 beforeEach(() => {
   vi.restoreAllMocks();
-  vi.spyOn(apiClient, "get").mockImplementation(async (path) => ({
-    data:
-      path === "/dashboard"
-        ? emptyHome()
-        : {
-            month: "2026-10",
-            timezone: "Asia/Ho_Chi_Minh",
-            totalBalance: 0,
-            income: 0,
-            expense: 0,
-            incomeChange: null,
-            expenseChange: null,
-            wallets: [],
-            spending: [],
-            incomeByCategory: [],
-            recent: [],
-            items: [],
-            total: 0,
-            stats: { weekSessions: 0 },
-            comparison: { current: { volume: 0 } },
-            latest: null,
-            volume: [],
-          },
-  }));
+  vi.spyOn(apiClient, "get").mockImplementation(fakeGet);
   useAuthStore.getState().clear();
 });
 describe("Tài khoản và giao diện", () => {
-  it("xem dữ liệu mẫu tại trang preview", async () => {
-    renderApp("/preview");
-    expect(
-      await screen.findByText(/Các số liệu bên dưới/, {}, { timeout: 20000 }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: "Chi tiêu của bạn" }),
-    ).toBeInTheDocument();
-  }, 30000);
+  it.each(["/preview", "/admin", "/couple", "/shared", "/invite/abc"])(
+    "đường dẫn cũ %s không còn mở được",
+    async (path) => {
+      renderApp(path, true);
+      expect(
+        await screen.findByRole("heading", { name: "Không tìm thấy trang" }),
+      ).toBeInTheDocument();
+    },
+  );
+  it("tổng quan ghép số liệu từ ba phần", async () => {
+    renderApp("/", true);
+    expect(await screen.findByText("1.250.000 đ")).toBeInTheDocument();
+    expect(await screen.findByText("3 buổi")).toBeInTheDocument();
+    expect(await screen.findByText("Nộp tiền nhà")).toBeInTheDocument();
+  });
   it("yêu cầu đăng nhập khi chưa có phiên", () => {
     renderApp("/settings");
     expect(
       screen.getByRole("button", { name: "Đăng nhập" }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("heading", { name: "Hồ sơ & cài đặt" }),
+      screen.queryByRole("heading", { name: "Cài đặt" }),
     ).not.toBeInTheDocument();
   });
   it("biểu mẫu đăng ký hiển thị lỗi ngay dưới trường", async () => {
@@ -108,7 +89,7 @@ describe("Tài khoản và giao diện", () => {
     expect(
       await screen.findByRole(
         "heading",
-        { name: /Chào Minh/ },
+        { name: "Tổng quan" },
         { timeout: 10000 },
       ),
     ).toBeInTheDocument();
@@ -139,13 +120,17 @@ describe("Tài khoản và giao diện", () => {
   it("điều hướng công việc sau đăng nhập", async () => {
     renderApp("/", true);
     await userEvent.click(
-      screen.getAllByRole("link", { name: "Công việc" })[0],
+      screen.getAllByRole("link", { name: "Việc cần làm" })[0],
     );
     expect(
-      await screen.findByRole("heading", { name: "Công việc" }, { timeout: 10000 }),
+      await screen.findByRole(
+        "heading",
+        { name: "Việc cần làm" },
+        { timeout: 10000 },
+      ),
     ).toBeInTheDocument();
   });
-  it("cập nhật tên hồ sơ và thông tin trên sidebar", async () => {
+  it("cập nhật tên hồ sơ và lưu tên mới", async () => {
     vi.spyOn(apiClient, "get").mockResolvedValue({ data: profile });
     const put = vi
       .spyOn(apiClient, "put")
@@ -160,7 +145,6 @@ describe("Tài khoản và giao diện", () => {
     );
     expect(put).toHaveBeenCalledWith("/users/me", {
       name: "Minh mới",
-      avatar: null,
       timezone: "Asia/Ho_Chi_Minh",
     });
   });
@@ -266,7 +250,7 @@ describe("Tài khoản và giao diện", () => {
     expect(useAuthStore.getState().status).toBe("anonymous");
   });
 });
-it("timezone change refreshes dashboard and notification dates for own account", async () => {
+it("timezone change refreshes every cached figure", async () => {
   vi.spyOn(apiClient, "get").mockResolvedValue({ data: profile });
   vi.spyOn(apiClient, "put").mockResolvedValue({
     data: { ...profile, timezone: "America/New_York" },
@@ -279,14 +263,7 @@ it("timezone change refreshes dashboard and notification dates for own account",
     "America/New_York",
   );
   await userEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
-  await waitFor(() =>
-    expect(invalidate).toHaveBeenCalledWith({
-      queryKey: ["notifications", profile.id],
-    }),
-  );
-  expect(invalidate).toHaveBeenCalledWith({
-    queryKey: ["dashboard", profile.id],
-  });
+  await waitFor(() => expect(invalidate).toHaveBeenCalledWith());
 });
 it("late profile update cannot restore the account after logout", async () => {
   vi.spyOn(apiClient, "get").mockResolvedValue({ data: profile });

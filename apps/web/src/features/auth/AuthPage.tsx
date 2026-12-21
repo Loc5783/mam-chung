@@ -1,10 +1,10 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate, Navigate } from "react-router-dom";
-import { Sprout, ArrowLeft, Heart, Leaf } from "lucide-react";
+import { Sprout } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Button } from "../../components/ui";
+import { Button, Card } from "../../components/ui";
 import { useUiStore } from "../../app/store";
 import { useAuthStore } from "./store";
 import {
@@ -88,190 +88,120 @@ export function AuthPage({ registerMode = false }: { registerMode?: boolean }) {
           : { email: values.email, password: values.password },
       );
       setSession(data);
-      notify(
-        registerMode
-          ? "Tài khoản đã sẵn sàng. Chào mừng bạn đến Mầm Chung!"
-          : "Đăng nhập thành công. Mừng bạn trở lại!",
-      );
+      notify(registerMode ? "Đã tạo tài khoản." : "Đã đăng nhập.");
       navigate(destination, { replace: true });
     } catch (err) {
       setError(errorMessage(err));
     }
   };
   return (
-    <div className="auth-page">
-      <div className="auth-story">
-        <Link className="brand" to="/preview">
-          <span className="brand-icon">
-            <Sprout />
-          </span>
-          Mầm Chung<span className="brand-dot">.</span>
-        </Link>
-        <div className="auth-story-body">
-          <span className="eyebrow">MỘT CHÚT MỖI NGÀY</span>
-          <h1>
-            Cùng vun đắp
-            <br />
-            những điều <em>nhỏ bé.</em>
-          </h1>
-          <p>
-            Tài chính vững vàng. Công việc gọn gàng.
-            <br />
-            Sức khỏe tốt hơn. Và một hành trình có nhau.
-          </p>
-          <div className="plant-art" aria-hidden="true">
-            <Leaf className="leaf-one" />
-            <Leaf className="leaf-two" />
-            <Sprout className="plant-sprout" />
-            <Heart className="plant-heart" />
-          </div>
-        </div>
-        <small>Cho bạn, và cho chúng mình.</small>
-      </div>
-      <main id="main-content" tabIndex={-1} className="auth-main">
-        <Link className="back-link" to="/preview">
-          <ArrowLeft size={16} /> Xem giao diện mẫu
-        </Link>
-        <div className="auth-form-wrap">
-          <span className="pill">Cùng nhau bắt đầu 🌱</span>
-          <h2>{registerMode ? "Gieo một mầm mới" : "Mừng bạn trở lại"}</h2>
-          <p>
-            {registerMode
-              ? "Tạo tài khoản để bắt đầu hành trình của bạn."
-              : "Một ngày mới, một bước nhỏ về phía trước."}
-          </p>
-          <form
-            className="live-auth-form"
-            onSubmit={handleSubmit(submit)}
-            noValidate
-          >
-            {registerMode && !registrationOpen && (
-              <div
-                role="alert"
-                className="form-error"
-                style={{
-                  marginBottom: "1rem",
-                  backgroundColor: "var(--color-bg-amber, #FEF3C7)",
-                  color: "var(--color-text-amber, #92400E)",
-                  borderColor: "var(--color-border-amber, #FDE68A)",
-                }}
-              >
-                Hiện chưa mở đăng ký. Vui lòng quay lại sau hoặc liên hệ quản
-                trị viên.
-              </div>
-            )}
-            {registerMode && (
-              <label>
-                Họ và tên
-                <input
-                  autoComplete="name"
-                  placeholder="Tên của bạn"
-                  disabled={isSubmitting || (registerMode && !registrationOpen)}
-                  aria-invalid={!!errors.name}
-                  aria-describedby={errors.name ? "auth-name-error" : undefined}
-                  {...register("name")}
-                />
-                {errors.name && (
-                  <span
-                    id="auth-name-error"
-                    className="field-error"
-                    role="alert"
-                  >
-                    {errors.name.message}
-                  </span>
-                )}
-              </label>
-            )}
-            <label>
-              Email
-              <input
-                type="email"
-                autoComplete="email"
-                placeholder="ban@example.com"
-                disabled={isSubmitting || (registerMode && !registrationOpen)}
-                aria-invalid={!!errors.email}
-                aria-describedby={errors.email ? "auth-email-error" : undefined}
-                {...register("email")}
-              />
-              {errors.email && (
-                <span
-                  id="auth-email-error"
-                  className="field-error"
-                  role="alert"
-                >
-                  {errors.email.message}
-                </span>
-              )}
-            </label>
-            <label>
-              Mật khẩu
-              <input
-                type="password"
-                autoComplete={
-                  registerMode ? "new-password" : "current-password"
-                }
-                placeholder={
-                  registerMode
-                    ? "Ít nhất 8 ký tự, có chữ và số"
-                    : "Nhập mật khẩu của bạn"
-                }
-                disabled={isSubmitting || (registerMode && !registrationOpen)}
-                aria-invalid={!!errors.password}
-                aria-describedby={
-                  errors.password ? "auth-password-error" : undefined
-                }
-                {...register("password")}
-              />
-              {errors.password && (
-                <span
-                  id="auth-password-error"
-                  className="field-error"
-                  role="alert"
-                >
-                  {errors.password.message}
-                </span>
-              )}
-            </label>
-            {error && (
-              <div className="form-error" role="alert">
-                {error}
-              </div>
-            )}
-            <Button
-              type="submit"
-              disabled={isSubmitting || (registerMode && !registrationOpen)}
-            >
-              {isSubmitting
-                ? "Đang xử lý…"
-                : registerMode
-                  ? "Tạo tài khoản"
-                  : "Đăng nhập"}
-            </Button>
-          </form>
-          <p className="auth-switch">
-            {registerMode ? "Đã có tài khoản?" : "Chưa có tài khoản?"}{" "}
-            <Link
-              to={registerMode ? "/login" : "/register"}
-              state={{ from: destination }}
-            >
-              {registerMode ? "Đăng nhập" : "Đăng ký ngay"}
-            </Link>
-          </p>
-          {!registerMode && (
-            <p
-              className="auth-forgot-hint"
-              style={{
-                fontSize: "0.85rem",
-                color: "var(--color-text-muted, #64748b)",
-                marginTop: "0.5rem",
-                textAlign: "center",
-              }}
-            >
-              Quên mật khẩu? Nhờ người quản trị đặt lại giúp bạn.
-            </p>
+    <main id="main-content" tabIndex={-1} className="auth">
+      <p className="brand">
+        <Sprout size={28} aria-hidden="true" /> Mầm Chung
+      </p>
+      <Card>
+        <h1>{registerMode ? "Tạo tài khoản" : "Đăng nhập"}</h1>
+        <form className="form" onSubmit={handleSubmit(submit)} noValidate>
+          {registerMode && !registrationOpen && (
+            <div role="alert" className="error-box">
+              Hiện chưa mở đăng ký. Vui lòng quay lại sau hoặc liên hệ quản trị
+              viên.
+            </div>
           )}
-        </div>
-      </main>
-    </div>
+          {registerMode && (
+            <label>
+              Họ và tên
+              <input
+                autoComplete="name"
+                placeholder="Tên của bạn"
+                disabled={isSubmitting || (registerMode && !registrationOpen)}
+                aria-invalid={!!errors.name}
+                aria-describedby={errors.name ? "auth-name-error" : undefined}
+                {...register("name")}
+              />
+              {errors.name && (
+                <span id="auth-name-error" className="field-error" role="alert">
+                  {errors.name.message}
+                </span>
+              )}
+            </label>
+          )}
+          <label>
+            Email
+            <input
+              type="email"
+              autoComplete="email"
+              placeholder="ban@example.com"
+              disabled={isSubmitting || (registerMode && !registrationOpen)}
+              aria-invalid={!!errors.email}
+              aria-describedby={errors.email ? "auth-email-error" : undefined}
+              {...register("email")}
+            />
+            {errors.email && (
+              <span id="auth-email-error" className="field-error" role="alert">
+                {errors.email.message}
+              </span>
+            )}
+          </label>
+          <label>
+            Mật khẩu
+            <input
+              type="password"
+              autoComplete={registerMode ? "new-password" : "current-password"}
+              placeholder={
+                registerMode
+                  ? "Ít nhất 8 ký tự, có chữ và số"
+                  : "Nhập mật khẩu của bạn"
+              }
+              disabled={isSubmitting || (registerMode && !registrationOpen)}
+              aria-invalid={!!errors.password}
+              aria-describedby={
+                errors.password ? "auth-password-error" : undefined
+              }
+              {...register("password")}
+            />
+            {errors.password && (
+              <span
+                id="auth-password-error"
+                className="field-error"
+                role="alert"
+              >
+                {errors.password.message}
+              </span>
+            )}
+          </label>
+          {error && (
+            <div className="error-box" role="alert">
+              {error}
+            </div>
+          )}
+          <Button
+            type="submit"
+            disabled={isSubmitting || (registerMode && !registrationOpen)}
+          >
+            {isSubmitting
+              ? "Đang xử lý…"
+              : registerMode
+                ? "Tạo tài khoản"
+                : "Đăng nhập"}
+          </Button>
+        </form>
+        <p>
+          {registerMode ? "Đã có tài khoản?" : "Chưa có tài khoản?"}{" "}
+          <Link
+            className="text-link"
+            to={registerMode ? "/login" : "/register"}
+            state={{ from: destination }}
+          >
+            {registerMode ? "Đăng nhập" : "Đăng ký ngay"}
+          </Link>
+        </p>
+        {!registerMode && (
+          <p className="muted">
+            Quên mật khẩu? Nhờ người quản trị đặt lại giúp bạn.
+          </p>
+        )}
+      </Card>
+    </main>
   );
 }

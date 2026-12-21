@@ -3,10 +3,7 @@ export type Profile = {
   id: string;
   email: string;
   name: string;
-  avatar: string | null;
   timezone: string;
-  coupleId: string | null;
-  role?: "user" | "admin";
   createdAt: string;
 };
 type AuthState = {

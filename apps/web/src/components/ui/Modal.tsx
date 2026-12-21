@@ -9,13 +9,11 @@ export function Modal({
   children,
   onClose,
   busy = false,
-  variant = "modal",
 }: {
   title: string;
   children: ReactNode;
   onClose: () => void;
   busy?: boolean;
-  variant?: "modal" | "drawer";
 }) {
   const panel = useRef<HTMLDivElement>(null),
     titleId = useId();
@@ -77,20 +75,19 @@ export function Modal({
     };
   }, []);
   return createPortal(
-    <div
-      className={`modal-backdrop ${variant === "drawer" ? "todo-drawer-backdrop" : ""}`}
-    >
+    <div className="modal-backdrop">
       <div
-        className={`modal-panel ${variant === "drawer" ? "todo-detail-drawer" : ""}`}
+        className="modal-panel"
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
         ref={panel}
       >
-        <div className="section-heading">
+        <div className="modal-title">
           <h2 id={titleId}>{title}</h2>
           <button
+            type="button"
             className="icon-button"
             aria-label="Đóng hộp thoại"
             onClick={onClose}
