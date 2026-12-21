@@ -1,6 +1,11 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { chartColors, DataTable, TrendChart } from "../../components/charts";
+import {
+  chartColors,
+  DataTable,
+  Donut,
+  TrendChart,
+} from "../../components/charts";
 import {
   Card,
   CountUp,
@@ -37,11 +42,11 @@ function Stats({ data, range }: { data: TodoStatsData; range: Days }) {
     { name: "Chưa làm", value: open, color: chartColors.open },
   ].filter((p) => p.value > 0);
   const waiting = [
-    ["Quá hạn", overdue],
-    ["Hạn hôm nay", today],
-    ["Chưa tới hạn", upcoming],
-    ["Không đặt hạn", noDeadline],
-  ] as const;
+    { name: "Quá hạn", value: overdue, color: chartColors.open },
+    { name: "Hạn hôm nay", value: today, color: "#c98a1b" },
+    { name: "Chưa tới hạn", value: upcoming, color: "#8b6fe8" },
+    { name: "Không đặt hạn", value: noDeadline, color: "#a99fd0" },
+  ].filter((p) => p.value > 0);
   const total = data.done + open;
   const weekly = range === "90";
   const points = weekly ? byWeek(data.days) : data.days;
@@ -81,50 +86,31 @@ function Stats({ data, range }: { data: TodoStatsData; range: Days }) {
             </dd>
           </div>
         </dl>
-        <div className="split" aria-hidden="true">
-          {parts.map((p) => (
-            <i
-              key={p.name}
-              style={{ flexGrow: p.value, background: p.color }}
-            />
-          ))}
-        </div>
-        <ul className="split-legend">
-          {parts.map((p) => (
-            <li key={p.name}>
-              <i style={{ background: p.color }} />
-              {p.name} <b>{p.value}</b>
-            </li>
-          ))}
-        </ul>
       </Card>
-      {open > 0 && (
+      <div className="columns">
         <Card>
-          <h2>Việc chưa làm gồm</h2>
-          <ul className="bar-list">
-            {waiting
-              .filter(([, value]) => value > 0)
-              .map(([label, value]) => (
-                <li key={label}>
-                  <div>
-                    <span>{label}</span>
-                    <span>{count(value)}</span>
-                  </div>
-                  <div className="bar">
-                    <div
-                      style={{
-                        width: `${(value / open) * 100}%`,
-                        background: chartColors.open,
-                      }}
-                    />
-                  </div>
-                </li>
-              ))}
-          </ul>
+          <h2>Đã làm và chưa làm</h2>
+          <Donut
+            label="Tỉ lệ việc đã làm và chưa làm, số liệu ở danh sách bên cạnh"
+            center="tổng cộng"
+            format={count}
+            parts={parts}
+          />
         </Card>
-      )}
+        {open > 0 && (
+          <Card>
+            <h2>Việc chưa làm gồm</h2>
+            <Donut
+              label="Các loại việc chưa làm, số liệu ở danh sách bên cạnh"
+              center="chưa làm"
+              format={count}
+              parts={waiting}
+            />
+          </Card>
+        )}
+      </div>
       <Card>
-        <h2>Đã làm và chưa làm {weekly ? "từng tuần" : "từng ngày"}</h2>
+        <h2>Theo {weekly ? "từng tuần" : "từng ngày"}</h2>
         <p className="muted">
           Việc đã làm tính vào ngày bạn tick xong. Việc chưa làm tính vào ngày
           đến hạn.

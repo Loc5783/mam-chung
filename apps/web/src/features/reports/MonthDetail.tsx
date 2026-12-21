@@ -1,7 +1,12 @@
-import { chartColors, DataTable, TrendChart } from "../../components/charts";
-import { Card, EmptyState, Loaded } from "../../components/ui";
+import {
+  chartColors,
+  DataTable,
+  Donut,
+  TrendChart,
+} from "../../components/charts";
+import { Card, CountUp, EmptyState, Loaded } from "../../components/ui";
 import { formatDay, formatMonth, shortDay, useToday } from "../../lib/day";
-import { formatMoney, formatNumber, formatShortMoney } from "../../lib/format";
+import { formatMoney, formatShortMoney } from "../../lib/format";
 import { useLedgerSummary } from "../ledger/api";
 import type { EntryType, LedgerSummary } from "../ledger/types";
 import type { ReportOverview } from "./ReportsTab";
@@ -9,44 +14,27 @@ function Breakdown({
   title,
   empty,
   type,
-  color,
   summary,
 }: {
   title: string;
   empty: string;
   type: EntryType;
-  color: string;
   summary: LedgerSummary;
 }) {
   const items = summary.byCategory
     .filter((c) => c.type === type)
     .sort((a, b) => b.amount - a.amount);
-  const total = summary[type];
   return (
     <Card>
       <h2>{title}</h2>
       {items.length ? (
-        <ul className="bar-list">
-          {items.map((c) => {
-            const share = (c.amount / total) * 100;
-            return (
-              <li key={c.categoryId}>
-                <div>
-                  <span>{c.name}</span>
-                  <span className="money">
-                    {formatMoney(c.amount)}{" "}
-                    <span className="muted">
-                      {formatNumber(Math.round(share * 10) / 10)}%
-                    </span>
-                  </span>
-                </div>
-                <div className="bar">
-                  <div style={{ width: `${share}%`, background: color }} />
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+        <Donut
+          label={`${title}, số liệu ở danh sách bên cạnh`}
+          center={type === "expense" ? "tổng chi" : "tổng thu"}
+          format={formatMoney}
+          firstColor={type === "expense" ? 0 : 1}
+          parts={items.map((c) => ({ name: c.name, value: c.amount }))}
+        />
       ) : (
         <p className="muted">{empty}</p>
       )}
@@ -82,17 +70,24 @@ export function MonthDetail({ data }: { data: ReportOverview }) {
         <dl className="stats">
           <div className="stat">
             <dt>{month.net < 0 ? "Chi nhiều hơn thu" : "Còn lại"}</dt>
-            <dd>{formatMoney(Math.abs(month.net))}</dd>
+            <dd>
+              <CountUp value={Math.abs(month.net)} format={formatMoney} />
+            </dd>
           </div>
           <div className="stat">
             <dt>Trung bình chi mỗi ngày</dt>
-            <dd>{formatMoney(Math.round(month.expense / passed))}</dd>
+            <dd>
+              <CountUp
+                value={Math.round(month.expense / passed)}
+                format={formatMoney}
+              />
+            </dd>
           </div>
           {peak.expense > 0 && (
             <div className="stat">
               <dt>Ngày chi nhiều nhất</dt>
               <dd>
-                {formatMoney(peak.expense)}
+                <CountUp value={peak.expense} format={formatMoney} />
                 <small>{formatDay(peak.date)}</small>
               </dd>
             </div>
@@ -135,14 +130,12 @@ export function MonthDetail({ data }: { data: ReportOverview }) {
               title="Tiền ra đi đâu"
               empty="Tháng này chưa chi khoản nào."
               type="expense"
-              color={chartColors.expense}
               summary={s}
             />
             <Breakdown
               title="Tiền vào từ đâu"
               empty="Tháng này chưa thu khoản nào."
               type="income"
-              color={chartColors.income}
               summary={s}
             />
           </div>

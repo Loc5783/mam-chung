@@ -1,13 +1,20 @@
 import { lazy, Suspense } from "react";
+import { useSeen } from "../../lib/motion";
 import { Skeleton } from "../ui";
 import type { TrendChartProps } from "./TrendChart";
+export { Donut } from "./Donut";
 const Chart = lazy(() => import("./TrendChart"));
-/** Loads the chart library only when a chart is on screen. */
+/** Loads the chart library, and starts drawing, once the chart is on screen. */
 export function TrendChart(props: TrendChartProps) {
+  const [ref, seen] = useSeen<HTMLDivElement>();
   return (
-    <Suspense fallback={<Skeleton />}>
-      <Chart {...props} />
-    </Suspense>
+    <div ref={ref} className="chart-slot">
+      {seen && (
+        <Suspense fallback={<Skeleton />}>
+          <Chart {...props} />
+        </Suspense>
+      )}
+    </div>
   );
 }
 /** Checked for contrast and colour blindness on the card background. */

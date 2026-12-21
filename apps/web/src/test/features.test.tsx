@@ -164,7 +164,7 @@ describe("Biểu đồ", () => {
   it("việc đã làm và chưa làm", async () => {
     open("/tasks");
     await click(await screen.findByRole("tab", { name: "Biểu đồ" }));
-    expect(await screen.findByText("75%")).toBeVisible();
+    expect(await screen.findAllByText("75%")).toHaveLength(2);
     expect(screen.getByText("2 đúng hạn, 1 trễ hạn")).toBeVisible();
     await click(screen.getByRole("radio", { name: "7 ngày" }));
     await waitFor(() =>

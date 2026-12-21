@@ -4,12 +4,23 @@ import {
   CartesianGrid,
   Line,
   LineChart,
+  Rectangle,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
+  type RectangleProps,
 } from "recharts";
 import { isCalm } from "../../lib/motion";
+/** One column, springing up a little after the one before it. */
+function Column(props: unknown) {
+  const { index = 0, ...shape } = props as RectangleProps & { index?: number };
+  return (
+    <g className="column" style={{ animationDelay: `${index * 22}ms` }}>
+      <Rectangle {...shape} />
+    </g>
+  );
+}
 type Series = { key: string; name: string; color: string };
 export type TrendChartProps = {
   kind: "bar" | "line";
@@ -56,6 +67,8 @@ export default function TrendChart({
       <div className="chart" role="img" aria-label={label}>
         <ResponsiveContainer>
           <Chart
+            // New data plays the columns again.
+            key={isBar ? data.map((d) => d[x]).join() : undefined}
             data={data}
             barGap={2}
             margin={{ top: 12, right: 12, bottom: 0, left: 0 }}
@@ -104,8 +117,8 @@ export default function TrendChart({
                   stackId={stacked ? "all" : undefined}
                   stroke={stacked ? "#2a1f5e" : undefined}
                   radius={stacked ? 3 : [4, 4, 0, 0]}
-                  isAnimationActive={animate}
-                  animationDuration={700}
+                  shape={Column}
+                  isAnimationActive={false}
                 />
               ) : (
                 <Line
@@ -121,7 +134,7 @@ export default function TrendChart({
                     strokeWidth: 2,
                   }}
                   isAnimationActive={animate}
-                  animationDuration={900}
+                  animationDuration={1300}
                 />
               ),
             )}

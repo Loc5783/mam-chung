@@ -31,6 +31,25 @@ export function useCountUp(value: number, duration = 900) {
   }, [value, duration]);
   return shown;
 }
+/** Turns true once the element scrolls into view, so motion is not missed. */
+export function useSeen<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const [seen, setSeen] = useState(
+    () => isCalm() || typeof IntersectionObserver !== "function",
+  );
+  useEffect(() => {
+    if (seen || !ref.current) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) setSeen(true);
+      },
+      { threshold: 0.25 },
+    );
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, [seen]);
+  return [ref, seen] as const;
+}
 /**
  * Publishes where the selected item sits as --x, --y, --w and --h, so one
  * highlight can slide between items instead of jumping.
