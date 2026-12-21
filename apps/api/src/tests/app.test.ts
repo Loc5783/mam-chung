@@ -36,7 +36,6 @@ describe("Nền tảng API", () => {
     const res = await request(app).get("/api/health");
     expect(res.status).toBe(503);
     expect(res.body.database).toBe("disconnected");
-    expect(res.body.phase).toBe(10);
     expect(res.body.development).toBe(false);
   });
   test("lỗi 404 thống nhất", async () => {
@@ -70,7 +69,7 @@ describe("Nền tảng API", () => {
   };
   const envMutable = env as unknown as MutableEnv;
 
-  test("production: /api/health chỉ trả { status: ... }, không lộ phase hay thông tin nội bộ", async () => {
+  test("production: /api/health chỉ trả { status: ... }, không lộ thông tin nội bộ", async () => {
     const originalEnv = env.NODE_ENV;
     envMutable.NODE_ENV = "production";
     try {
@@ -78,7 +77,6 @@ describe("Nền tảng API", () => {
       const res = await request(prodApp).get("/api/health");
       expect([200, 503]).toContain(res.status);
       expect(res.body.status).toBeDefined();
-      expect(res.body.phase).toBeUndefined();
       expect(res.body.database).toBeUndefined();
       expect(res.body.development).toBeUndefined();
     } finally {

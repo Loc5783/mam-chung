@@ -30,4 +30,4 @@ Tiền đóng góp và trả nợ là ghi nhận tiền chuyển ngoài app. M�
 
 `npm run dev:local`, đăng nhập, tạo couple tại `/couple` và ghép thành viên thứ hai bằng mã mời. Mở `/shared`, tạo quỹ, ghi nạp rồi tạo khoản chi. Đổi tài khoản để thử báo trả và xác nhận từ hai phía.
 
-API/DTO: [API.md](API.md). Quyết định nghiệp vụ: [DECISIONS.md](DECISIONS.md). Đây là bản phát triển local; Docker/triển khai production chưa được kiểm tra ở giai đoạn này. Thông báo đầy đủ thuộc giai đoạn 8; hiện có feed hoạt động và cập nhật khi mở trang.
+API/DTO: [API.md](../API.md). Quyết định nghiệp vụ: [DECISIONS.md](DECISIONS.md). Đây là bản phát triển local; Docker/triển khai production chưa được kiểm tra ở giai đoạn này. Thông báo đầy đủ thuộc giai đoạn 8; hiện có feed hoạt động và cập nhật khi mở trang.

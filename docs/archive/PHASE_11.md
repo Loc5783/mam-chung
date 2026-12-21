@@ -38,7 +38,7 @@ Mongo1node/keyfile/privateDockerbridge không phảiHA/TLS nội bộ hoặc h�
 
 - `npm run test:ops`:9test vận hành nhanh, không cầnMongo/Docker.
 - `npm run check:backup -- <thư-mục-tools>`: diễn tập thật trên2DBtạm; dùngMongoDBTools chính thức, không trỏDBchính.
-- Từng bước triển khai và khôi phục: [DEPLOYMENT.md](DEPLOYMENT.md).
+- Từng bước triển khai và khôi phục: [DEPLOYMENT.md](../DEPLOYMENT.md).
 - Bản mới giữ localdev tương thích; website chính dùng dữ liệu local hiện có.
 
 Khi đã có máy chủ/tên miền, tiếp tục nghiệm thu các mục chưa chạy; chưa cần triển khai công khai ở lần chuẩn bị này.

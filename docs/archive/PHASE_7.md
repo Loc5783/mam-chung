@@ -34,4 +34,4 @@ Ngày buổi theo hồ sơ; giờ start/end theo đồng hồ thiết bị. Cân
 
 ## Giới hạn kiểm chứng
 
-Đã kiểm tra bản phát triển local, chưa xác minh Docker/hosting/production, hiệu năng với lịch sử lớn hoặc thiết bị thật ngoài viewport trình duyệt. Rest timer chỉ trên trang đang mở, không có push/chuông nền. Notification/PWA và hoàn thiện production thuộc các giai đoạn tiếp theo. API chi tiết tại [API.md](API.md), quyết định tại [DECISIONS.md](DECISIONS.md), Swagger `/api/docs`.
+Đã kiểm tra bản phát triển local, chưa xác minh Docker/hosting/production, hiệu năng với lịch sử lớn hoặc thiết bị thật ngoài viewport trình duyệt. Rest timer chỉ trên trang đang mở, không có push/chuông nền. Notification/PWA và hoàn thiện production thuộc các giai đoạn tiếp theo. API chi tiết tại [API.md](../API.md), quyết định tại [DECISIONS.md](DECISIONS.md), Swagger `/api/docs`.

@@ -32,4 +32,4 @@ Revision cũ trả409 thay vì ghi đè thay đổi của partner. Đóng/mở l
 
 `npm run dev:local` → đăng nhập → Công việc. Có thể bắt đầu với việc cá nhân mà không cần couple. Để thử phân công/bình luận/mua sắm chung: tạo couple và ghép người thứ hai tại `/couple`, rồi chọn Không gian Chung khi thêm việc.
 
-API và schemas ở Swagger `/api/docs`, [API.md](API.md); các quyết định ở [DECISIONS.md](DECISIONS.md). Đây là bản phát triển local; Docker/production chưa được kiểm tra. Thông báo đầy đủ thuộc giai đoạn8. Tài khoản demo/dữ liệu hiện hữu được giữ nguyên; QA dùng tài khoản giả riêng và xóa mềm sau kiểm tra.
+API và schemas ở Swagger `/api/docs`, [API.md](../API.md); các quyết định ở [DECISIONS.md](DECISIONS.md). Đây là bản phát triển local; Docker/production chưa được kiểm tra. Thông báo đầy đủ thuộc giai đoạn8. Tài khoản demo/dữ liệu hiện hữu được giữ nguyên; QA dùng tài khoản giả riêng và xóa mềm sau kiểm tra.

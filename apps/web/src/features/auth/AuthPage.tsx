@@ -104,8 +104,8 @@ export function AuthPage({ registerMode = false }: { registerMode?: boolean }) {
         <form className="form" onSubmit={handleSubmit(submit)} noValidate>
           {registerMode && !registrationOpen && (
             <div role="alert" className="error-box">
-              Hiện chưa mở đăng ký. Vui lòng quay lại sau hoặc liên hệ quản trị
-              viên.
+              Hiện chưa mở đăng ký. Đặt REGISTRATION_OPEN=true trên máy chủ để
+              tạo tài khoản.
             </div>
           )}
           {registerMode && (
@@ -198,7 +198,7 @@ export function AuthPage({ registerMode = false }: { registerMode?: boolean }) {
         </p>
         {!registerMode && (
           <p className="muted">
-            Quên mật khẩu? Nhờ người quản trị đặt lại giúp bạn.
+            Quên mật khẩu? Xem cách đặt lại trong README của dự án.
           </p>
         )}
       </Card>

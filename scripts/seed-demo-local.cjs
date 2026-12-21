@@ -234,13 +234,11 @@ async function seed() {
   }
 
   const weights = await list("/training/body-weight?range=all");
-  for (const [weightDate, weight] of [
-    [shift(-7), 66.2],
-    [today, 65.8],
-  ]) {
-    if (!weights.some((w) => w.date === weightDate)) {
-      await call("PUT", `/training/body-weight/${weightDate}`, { weight });
-    }
+  // Weights carry no demo label, so only fill an empty list: running again on
+  // another day must not add new points.
+  if (!weights.length) {
+    await call("PUT", `/training/body-weight/${shift(-7)}`, { weight: 66.2 });
+    await call("PUT", `/training/body-weight/${today}`, { weight: 65.8 });
   }
 
   // 4. Todos (check both open and done views so completed demo items are not recreated)

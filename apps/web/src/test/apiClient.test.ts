@@ -34,7 +34,6 @@ const profile = {
   name: "Minh",
   avatar: null,
   timezone: "Asia/Ho_Chi_Minh",
-  coupleId: null,
   createdAt: "2026-10-02T00:00:00Z",
 };
 const refresh = captured.clients[1] as AxiosInstance;

@@ -11,7 +11,7 @@ Trang **Tổng quan (`/`)** ghép nhanh tình hình thu chi tháng, việc hôm 
 ## Công nghệ
 
 - **Backend (`apps/api`)**: Node.js 24 LTS, Express 4, TypeScript, Mongoose 8 (MongoDB replica set + multi-document transactions), Zod 3, Jest + Supertest. Kiến trúc phân lớp OOP/SOLID (`routes` → `controller` → `service` → `repository`).
-- **Frontend (`apps/web`)**: React 18, Vite, TypeScript, TanStack Query, Zustand, Recharts, Tailwind CSS, PWA.
+- **Frontend (`apps/web`)**: React 18, Vite, TypeScript, TanStack Query, Zustand, Recharts, PWA.
 
 ## Chạy ngay trên máy (không cần Docker)
 

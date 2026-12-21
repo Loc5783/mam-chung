@@ -46,11 +46,10 @@ export const openapi = {
     schemas: {
       Health: {
         type: "object",
-        required: ["status", "database", "phase", "development"],
+        required: ["status", "database", "development"],
         properties: {
           status: { type: "string", enum: ["ok", "not_ready"] },
           database: { type: "string", enum: ["connected", "disconnected"] },
-          phase: { type: "integer", example: 10 },
           development: {
             type: "boolean",
             description:
