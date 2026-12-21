@@ -7,7 +7,7 @@ import { userRepository } from "../modules/users/repository";
 import { tokenRepository } from "../modules/auth/repository";
 declare module "express-serve-static-core" {
   interface Request {
-    user?: { id: string; coupleId: string | null; family: string };
+    user?: { id: string; family: string };
   }
 }
 export const auth: RequestHandler = (req, _res, next) => {
@@ -52,7 +52,6 @@ export const auth: RequestHandler = (req, _res, next) => {
       );
     req.user = {
       id: user.id as string,
-      coupleId: user.coupleId?.toString() ?? null,
       family: claims.family,
     };
     next();

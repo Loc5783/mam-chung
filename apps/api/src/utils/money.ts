@@ -8,14 +8,6 @@ export function requireMoney(value: number) {
     );
   return value;
 }
-export function splitEqual(amount: number, payerId: string, otherId: string) {
-  requireMoney(amount);
-  const half = Math.floor(amount / 2);
-  return [
-    { userId: payerId, shareAmount: amount - half },
-    { userId: otherId, shareAmount: half },
-  ];
-}
 export function safeMoney(value: number) {
   if (!Number.isSafeInteger(value))
     throw new AppError(

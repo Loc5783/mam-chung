@@ -8,6 +8,7 @@ const schema = z.object({
   MONGODB_URI: z.string().min(1),
   CORS_ORIGIN: z.string().url().default("http://127.0.0.1:5173"),
   JWT_SECRET: z.string().min(32),
+  REGISTRATION_OPEN: z.enum(["true", "1", "false", "0"]).optional(),
   ENABLE_API_DOCS: z
     .union([z.boolean(), z.string()])
     .optional()
@@ -35,5 +36,11 @@ export function parseEnvironment(input: Record<string, string | undefined>) {
       );
     env.CORS_ORIGIN = origin.origin;
   }
-  return env;
+  return {
+    ...env,
+    REGISTRATION_OPEN:
+      env.REGISTRATION_OPEN === undefined
+        ? env.NODE_ENV !== "production"
+        : env.REGISTRATION_OPEN === "true" || env.REGISTRATION_OPEN === "1",
+  };
 }

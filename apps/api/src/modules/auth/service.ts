@@ -14,8 +14,6 @@ import {
   changePasswordSchema,
   emailSchema,
 } from "./schema";
-import { AppSettings } from "../admin/models";
-import { logger } from "../../config/logger";
 const hashToken = (token: string) =>
   createHash("sha256").update(token).digest("hex");
 const unauthorized = () =>
@@ -56,8 +54,7 @@ async function issue(
 export const authService = {
   async register(input: { name: string; email: string; password: string }) {
     input = registerSchema.parse(input);
-    const settings = await AppSettings.findOne({ key: "global" });
-    if (settings && !settings.registrationOpen) {
+    if (!env.REGISTRATION_OPEN) {
       throw new AppError(
         403,
         "REGISTRATION_CLOSED",
@@ -272,10 +269,6 @@ export const authService = {
       }
       await tokenRepository.revoke(user.id as string, session);
     });
-    logger.info(
-      { userId: user.id, email: user.email },
-      "Admin reset password successfully executed",
-    );
     return {
       user: publicUser(user),
       temporaryPassword,

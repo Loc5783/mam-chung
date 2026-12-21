@@ -6,6 +6,27 @@ const production = {
   CORS_ORIGIN: "https://app.example.com",
   TRUST_PROXY_HOPS: "2",
 };
+test.each([
+  ["production", undefined, false],
+  ["test", undefined, true],
+  ["development", undefined, true],
+  ["production", "true", true],
+  ["production", "1", true],
+  ["test", "0", false],
+  ["development", "false", false],
+] as const)(
+  "REGISTRATION_OPEN %s %s",
+  (NODE_ENV, REGISTRATION_OPEN, expected) => {
+    expect(
+      parseEnvironment({ ...production, NODE_ENV, REGISTRATION_OPEN }),
+    ).toHaveProperty("REGISTRATION_OPEN", expected);
+  },
+);
+test("rejects invalid registration settings", () => {
+  expect(() =>
+    parseEnvironment({ ...production, REGISTRATION_OPEN: "yes" }),
+  ).toThrow(/REGISTRATION_OPEN/);
+});
 test("production accepts an HTTPS origin and two trusted proxy hops", () => {
   expect(parseEnvironment(production).TRUST_PROXY_HOPS).toBe(2);
 });

@@ -1,5 +1,3 @@
-import { startTaskReminderJob } from "./modules/tasks/job";
-import { startRecurringJob } from "./modules/planning/job";
 import mongoose from "mongoose";
 import { app } from "./app";
 import { connectDatabase } from "./config/db";
@@ -10,14 +8,9 @@ async function start() {
   const server = app.listen(env.PORT, () =>
     logger.info({ port: env.PORT }, "Mầm Chung đã sẵn sàng"),
   );
-  const stopRecurring = startRecurringJob(),
-    stopReminders = startTaskReminderJob();
-  const stopJob = () => Promise.all([stopRecurring(), stopReminders()]);
   const stop = () => {
     server.close(() => {
-      void stopJob()
-        .then(() => mongoose.disconnect())
-        .then(() => process.exit(0));
+      void mongoose.disconnect().then(() => process.exit(0));
     });
     setTimeout(() => process.exit(1), 10000).unref();
   };

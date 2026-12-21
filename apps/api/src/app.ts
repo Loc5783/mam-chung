@@ -1,13 +1,6 @@
 import { createLedgerRouter } from "./modules/ledger";
 import { createSavingsRouter } from "./modules/savings";
 import { createReportsRouter } from "./modules/reports";
-import { notificationRoutes } from "./modules/notifications/routes";
-import { dashboardRoutes } from "./modules/dashboard/routes";
-import { fitnessRoutes } from "./modules/fitness/routes";
-import { taskRoutes } from "./modules/tasks/routes";
-import { sharedRoutes } from "./modules/shared/routes";
-import { coupleRoutes } from "./modules/couples/routes";
-import { planningRoutes } from "./modules/planning/routes";
 import express from "express";
 import helmet from "helmet";
 import cors from "cors";
@@ -21,8 +14,6 @@ import { AppError } from "./utils/AppError";
 import { errorHandler } from "./middlewares/errorHandler";
 import { authRoutes } from "./modules/auth/routes";
 import { userRoutes } from "./modules/users/routes";
-import { financeRoutes } from "./modules/finance/routes";
-import { adminRoutes } from "./modules/admin/routes";
 import { createTrainingRouter } from "./modules/training";
 import { createTodosRouter } from "./modules/todos";
 export function createApp() {
@@ -84,20 +75,11 @@ export function createApp() {
   }
   app.use("/api/auth", authRoutes());
   app.use("/api/users", userRoutes());
-  app.use("/api", coupleRoutes());
-  app.use("/api", sharedRoutes());
-  app.use("/api", taskRoutes());
-  app.use("/api", fitnessRoutes());
-  app.use("/api", notificationRoutes());
-  app.use("/api", dashboardRoutes());
   app.use("/api", createLedgerRouter());
   app.use("/api", createSavingsRouter());
   app.use("/api", createReportsRouter());
-  app.use("/api", planningRoutes());
-  app.use("/api", financeRoutes());
   app.use("/api", createTrainingRouter());
   app.use("/api", createTodosRouter());
-  app.use("/api/admin", adminRoutes());
   app.use((_req, _res, next) =>
     next(new AppError(404, "NOT_FOUND", "Không tìm thấy tài nguyên.")),
   );
