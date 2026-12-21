@@ -1065,6 +1065,9 @@ summary {
   max-height: 300px;
   margin-bottom: 6px;
 }
+.exercise > .card-header {
+  flex-wrap: nowrap;
+}
 .exercise-title {
   display: flex;
   align-items: center;
@@ -1428,8 +1431,11 @@ select.auto-width {
     font-size: 0.86rem;
   }
   .set-row input {
-    padding-inline: 6px;
+    padding-inline: 2px;
     text-align: center;
+  }
+  .set-row input::placeholder {
+    font-size: 0.86rem;
   }
   .rings {
     grid-template-columns: minmax(0, 1fr);
