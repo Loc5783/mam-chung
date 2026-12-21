@@ -13,7 +13,7 @@ test("khởi động hai lần giữ nguyên seed và index ví ẩn", async () 
       await connectDatabase();
       const db = mongoose.connection.db!;
       expect(await db.collection("categories").countDocuments()).toBe(12);
-      expect(await db.collection("exercises").countDocuments()).toBe(11);
+      expect(await db.collection("exercises").countDocuments()).toBe(36);
       expect(await db.collection("wallets").indexes()).toEqual(
         expect.arrayContaining([
           expect.objectContaining({

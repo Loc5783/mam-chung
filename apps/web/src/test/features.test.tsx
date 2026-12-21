@@ -180,17 +180,44 @@ describe("Tập luyện", () => {
       ],
     });
   });
-  it("chặn hiệp chưa nhập số lần", async () => {
+  it("điền cả buổi theo lịch, chỉ lưu hiệp đã nhập", async () => {
     open("/fitness?add=workout");
-    await screen.findByRole("option", { name: "Squat" });
-    await selectOptions(screen.getByLabelText("Thêm bài tập"), "squat");
-    await screen.findByLabelText("Squat, hiệp 1, số lần");
+    const monday = await screen.findByRole("button", { name: /Thứ 2/ });
+    await waitFor(() => expect(monday).toBeEnabled());
+    await click(monday);
+    await screen.findByLabelText("Squat, hiệp 2, số lần");
+    await click(button("Lưu"));
+    expect(screen.getByRole("alert")).toHaveTextContent("Nhập số lần");
+    await type(screen.getByLabelText("Squat, hiệp 1, số kg"), "60");
+    await type(screen.getByLabelText("Squat, hiệp 1, số lần"), "8");
+    await click(button("Lưu"));
+    expect(apiClient.post).toHaveBeenCalledWith(
+      "/training/workouts",
+      expect.objectContaining({
+        exercises: [{ exerciseId: "squat", sets: [{ weight: 60, reps: 8 }] }],
+      }),
+    );
+  });
+  it("chặn số lần không hợp lệ", async () => {
+    open("/fitness?add=workout");
+    await screen.findByRole("option", { name: /^Squat/ });
+    await selectOptions(screen.getByLabelText("Thêm bài tập"), "squat@1");
+    await type(await screen.findByLabelText("Squat, hiệp 1, số lần"), "0");
     await click(button("Lưu"));
     expect(screen.getByRole("alert")).toHaveTextContent("Squat");
     expect(apiClient.post).not.toHaveBeenCalled();
   });
+  it("lịch tập đổi số hiệp theo tuần và nhớ tuần đang tập", async () => {
+    open("/fitness");
+    expect(await screen.findByText("58 hiệp")).toBeInTheDocument();
+    await click(screen.getByRole("radio", { name: "Tuần 4" }));
+    expect(screen.getByText("92 hiệp")).toBeInTheDocument();
+    await click(button("Tôi đang tập tuần này"));
+    expect(screen.getByText("Tuần bạn đang tập")).toBeInTheDocument();
+  });
   it("sửa buổi tập gửi kèm revision và không tính chính nó là lần trước", async () => {
     open("/fitness");
+    await click(await screen.findByRole("tab", { name: "Lịch sử" }));
     await click(await find(/Đẩy ngực: 42,5\skg/));
     await click(button("Lưu"));
     expect(apiClient.put).toHaveBeenCalledWith(

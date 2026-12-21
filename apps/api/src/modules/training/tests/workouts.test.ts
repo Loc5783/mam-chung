@@ -188,7 +188,7 @@ describe("B1.1 Exercises and atomic strength workouts", () => {
       .get("/api/training/exercises")
       .set("Authorization", `Bearer ${tokenA}`);
     expect(listRes.status).toBe(200);
-    expect(listRes.body.items).toHaveLength(11);
+    expect(listRes.body.items).toHaveLength(36);
     expect(
       listRes.body.items.every((e: { isSystem: boolean }) => e.isSystem),
     ).toBe(true);
@@ -207,7 +207,7 @@ describe("B1.1 Exercises and atomic strength workouts", () => {
     const otherList = await request(app)
       .get("/api/training/exercises")
       .set("Authorization", `Bearer ${tokenB}`);
-    expect(otherList.body.items).toHaveLength(11);
+    expect(otherList.body.items).toHaveLength(36);
 
     const systemDel = await request(app)
       .delete(`/api/training/exercises/${benchId}`)
