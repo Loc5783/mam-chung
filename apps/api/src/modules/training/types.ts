@@ -46,6 +46,46 @@ export type BodyWeightEntry = {
   weight: number;
 };
 
+export type Page<T> = {
+  items: T[];
+  total: number;
+  page: number;
+  limit: number;
+};
+
+export type TrainingItem = Workout | Run;
+
+export type TrainingSummary = {
+  sessionsThisWeek: number;
+  last: TrainingItem | null;
+};
+
+export type StrengthPoint = {
+  date: string;
+  weight: number;
+  reps: number;
+};
+
+export type StrengthProgress = {
+  exerciseId: string;
+  name: string;
+  points: StrengthPoint[];
+  record: StrengthPoint | null;
+};
+
+export type RunningPoint = {
+  date: string;
+  distanceKm: number;
+  paceSecondsPerKm: number;
+};
+
+export type RunningProgress = {
+  points: RunningPoint[];
+  longest: Run | null;
+  totalRuns: number;
+  totalDistanceKm: number;
+};
+
 export type LastExercisePerformance = {
   date: string | null;
   sets: LiftSet[];
@@ -249,4 +289,39 @@ export interface BodyWeightRepository {
     now: Date,
     session: ClientSession,
   ): Promise<void>;
+}
+
+export interface TrainingHistoryRepository {
+  historyPage(
+    userId: string,
+    page: number,
+    limit: number,
+    session: ClientSession,
+  ): Promise<{ items: TrainingItem[]; total: number }>;
+  summary(
+    userId: string,
+    weekStart: string,
+    today: string,
+    session: ClientSession,
+  ): Promise<TrainingSummary>;
+}
+
+export interface ProgressRepository {
+  findAccessibleExercise(
+    userId: string,
+    exerciseId: string,
+    session: ClientSession,
+  ): Promise<ExerciseSummary | null>;
+  listQualifyingStrengthSets(
+    userId: string,
+    exerciseId: string,
+    today: string,
+    session: ClientSession,
+  ): Promise<StrengthPoint[]>;
+  listRunsInRange(
+    userId: string,
+    from: string | undefined,
+    to: string,
+    session: ClientSession,
+  ): Promise<Run[]>;
 }

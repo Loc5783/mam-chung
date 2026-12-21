@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { day, objectId, revision } from "../../core/schemas";
+import { day, objectId, pagination, revision } from "../../core/schemas";
 import { shiftDay } from "../../utils/calendar";
 import { Range } from "./types";
 
@@ -20,6 +20,15 @@ export const rangeSchema = z.enum(rangeValues).default("90d");
 
 export const rangeQuerySchema = z
   .object({
+    range: rangeSchema,
+  })
+  .strict();
+
+export const historyQuerySchema = pagination.strict();
+
+export const strengthProgressQuerySchema = z
+  .object({
+    exerciseId: objectId,
     range: rangeSchema,
   })
   .strict();

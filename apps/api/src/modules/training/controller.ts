@@ -1,6 +1,8 @@
 import { Request, Response } from "express";
 import { BodyWeightService } from "./body-weight.service";
 import { ExerciseService } from "./exercise.service";
+import { TrainingHistoryService } from "./history.service";
+import { ProgressService } from "./progress.service";
 import { RunService } from "./run.service";
 import { WorkoutService } from "./workout.service";
 
@@ -10,6 +12,8 @@ export class TrainingController {
     private readonly workouts: WorkoutService,
     private readonly runs: RunService,
     private readonly bodyWeight: BodyWeightService,
+    private readonly historyService: TrainingHistoryService,
+    private readonly progressService: ProgressService,
   ) {}
 
   listExercises = async (req: Request, res: Response) => {
@@ -59,6 +63,18 @@ export class TrainingController {
     res.sendStatus(204);
   };
 
+  history = async (req: Request, res: Response) => {
+    res.json(await this.historyService.history(req.user!.id, req.query));
+  };
+
+  strengthProgress = async (req: Request, res: Response) => {
+    res.json(await this.progressService.strength(req.user!.id, req.query));
+  };
+
+  runningProgress = async (req: Request, res: Response) => {
+    res.json(await this.progressService.running(req.user!.id, req.query));
+  };
+
   listBodyWeight = async (req: Request, res: Response) => {
     res.json(await this.bodyWeight.list(req.user!.id, req.query));
   };
@@ -72,5 +88,9 @@ export class TrainingController {
   deleteBodyWeight = async (req: Request, res: Response) => {
     await this.bodyWeight.remove(req.user!.id, req.params.date);
     res.sendStatus(204);
+  };
+
+  summary = async (req: Request, res: Response) => {
+    res.json(await this.historyService.summary(req.user!.id, req.query));
   };
 }

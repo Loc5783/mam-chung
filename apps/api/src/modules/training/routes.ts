@@ -30,6 +30,16 @@ export function trainingRoutes(controller: TrainingController): Router {
   router.put("/training/runs/:id", asyncHandler(controller.updateRun));
   router.delete("/training/runs/:id", asyncHandler(controller.deleteRun));
 
+  router.get("/training/history", asyncHandler(controller.history));
+  router.get(
+    "/training/progress/strength",
+    asyncHandler(controller.strengthProgress),
+  );
+  router.get(
+    "/training/progress/running",
+    asyncHandler(controller.runningProgress),
+  );
+
   router.get("/training/body-weight", asyncHandler(controller.listBodyWeight));
   router.put(
     "/training/body-weight/:date",
@@ -39,6 +49,8 @@ export function trainingRoutes(controller: TrainingController): Router {
     "/training/body-weight/:date",
     asyncHandler(controller.deleteBodyWeight),
   );
+
+  router.get("/training/summary", asyncHandler(controller.summary));
 
   return router;
 }

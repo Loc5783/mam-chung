@@ -27,6 +27,20 @@ const rangeQuery = {
   required: false,
   schema: { type: "string", enum: [...rangeValues], default: "90d" },
 };
+const pageQueries = [
+  {
+    name: "page",
+    in: "query",
+    required: false,
+    schema: { type: "integer", minimum: 1, default: 1 },
+  },
+  {
+    name: "limit",
+    in: "query",
+    required: false,
+    schema: { type: "integer", minimum: 1, maximum: 100, default: 20 },
+  },
+];
 
 function op(
   summary: string,
@@ -56,6 +70,10 @@ function op(
     },
   };
 }
+
+const trainingItemRef = {
+  oneOf: [ref("TrainingWorkout"), ref("TrainingRun")],
+};
 
 export const trainingSchemas = {
   TrainingExerciseInput: obj(
@@ -223,6 +241,49 @@ export const trainingSchemas = {
     },
     ["date", "weight"],
   ),
+  TrainingStrengthPoint: obj(
+    {
+      date: day,
+      weight: { type: "number" },
+      reps: { type: "integer" },
+    },
+    ["date", "weight", "reps"],
+  ),
+  TrainingStrengthProgress: obj(
+    {
+      exerciseId: id,
+      name: { type: "string" },
+      points: { type: "array", items: ref("TrainingStrengthPoint") },
+      record: { ...ref("TrainingStrengthPoint"), nullable: true },
+    },
+    ["exerciseId", "name", "points", "record"],
+  ),
+  TrainingRunningProgress: obj(
+    {
+      points: {
+        type: "array",
+        items: obj(
+          {
+            date: day,
+            distanceKm: { type: "number" },
+            paceSecondsPerKm: { type: "integer" },
+          },
+          ["date", "distanceKm", "paceSecondsPerKm"],
+        ),
+      },
+      longest: { ...ref("TrainingRun"), nullable: true },
+      totalRuns: { type: "integer" },
+      totalDistanceKm: { type: "number" },
+    },
+    ["points", "longest", "totalRuns", "totalDistanceKm"],
+  ),
+  TrainingSummary: obj(
+    {
+      sessionsThisWeek: { type: "integer" },
+      last: { ...trainingItemRef, nullable: true },
+    },
+    ["sessionsThisWeek", "last"],
+  ),
   TrainingDeleteRevision: obj({ revision }, ["revision"], true),
   TrainingLastExercise: obj(
     {
@@ -310,6 +371,32 @@ export const trainingPaths = {
       204,
     ),
   },
+  "/training/history": {
+    get: op(
+      "Lịch sử trộn tập tạ và chạy bộ mới nhất trước",
+      obj(
+        {
+          items: { type: "array", items: trainingItemRef },
+          total: { type: "integer" },
+          page: { type: "integer" },
+          limit: { type: "integer" },
+        },
+        ["items", "total", "page", "limit"],
+      ),
+      pageQueries,
+    ),
+  },
+  "/training/progress/strength": {
+    get: op("Tiến độ và kỷ lục bài tập tạ", ref("TrainingStrengthProgress"), [
+      { name: "exerciseId", in: "query", required: true, schema: id },
+      rangeQuery,
+    ]),
+  },
+  "/training/progress/running": {
+    get: op("Tiến độ chạy bộ theo khoảng", ref("TrainingRunningProgress"), [
+      rangeQuery,
+    ]),
+  },
   "/training/body-weight": {
     get: op(
       "Lịch sử cân nặng cũ nhất trước",
@@ -327,5 +414,8 @@ export const trainingPaths = {
       "TrainingBodyWeightInput",
     ),
     delete: op("Xóa cân nặng theo ngày", {}, [dateParam], undefined, 204),
+  },
+  "/training/summary": {
+    get: op("Tổng quan tập luyện trong tuần", ref("TrainingSummary")),
   },
 };

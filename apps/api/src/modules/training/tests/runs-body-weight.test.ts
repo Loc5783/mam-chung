@@ -19,7 +19,11 @@ import { BodyWeightService } from "../body-weight.service";
 import { TrainingController } from "../controller";
 import { MongoExerciseRepository } from "../exercise.repository";
 import { ExerciseService } from "../exercise.service";
+import { MongoTrainingHistoryRepository } from "../history.repository";
+import { TrainingHistoryService } from "../history.service";
 import { TrainingBodyMetric, TrainingRun, trainingModels } from "../models";
+import { MongoProgressRepository } from "../progress.repository";
+import { ProgressService } from "../progress.service";
 import { trainingRoutes } from "../routes";
 import { MongoRunRepository } from "../run.repository";
 import { RunService } from "../run.service";
@@ -72,11 +76,25 @@ function buildTestApp(clock: Clock = fixedClock) {
     mongoTransactions,
     clock,
   );
+  const history = new TrainingHistoryService(
+    new MongoTrainingHistoryRepository(),
+    mongoUserAccess,
+    mongoTransactions,
+    clock,
+  );
+  const progress = new ProgressService(
+    new MongoProgressRepository(),
+    mongoUserAccess,
+    mongoTransactions,
+    clock,
+  );
   const controller = new TrainingController(
     exercises,
     workouts,
     runs,
     bodyWeight,
+    history,
+    progress,
   );
   const app = express();
   app.use(express.json());
