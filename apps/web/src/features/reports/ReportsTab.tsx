@@ -1,7 +1,13 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { chartColors, DataTable, TrendChart } from "../../components/charts";
-import { Card, EmptyState, Loaded, Segmented } from "../../components/ui";
+import {
+  Card,
+  CountUp,
+  EmptyState,
+  Loaded,
+  Segmented,
+} from "../../components/ui";
 import { MonthPicker } from "../../components/ui/MonthPicker";
 import { formatMonth, useToday } from "../../lib/day";
 import { formatMoney, formatNumber, formatShortMoney } from "../../lib/format";
@@ -34,21 +40,21 @@ function Report({ data }: { data: ReportOverview }) {
           <div className="stat">
             <dt>Chi tháng {formatMonth(last.month)}</dt>
             <dd>
-              {formatMoney(last.expense)}
+              <CountUp value={last.expense} format={formatMoney} />
               <small>{change(data.comparison.expenseChange)}</small>
             </dd>
           </div>
           <div className="stat">
             <dt>Thu tháng {formatMonth(last.month)}</dt>
             <dd>
-              {formatMoney(last.income)}
+              <CountUp value={last.income} format={formatMoney} />
               <small>{change(data.comparison.incomeChange)}</small>
             </dd>
           </div>
           <div className="stat">
             <dt>Đã chi trong {data.months.length} tháng</dt>
             <dd>
-              {formatMoney(data.totalExpense)}
+              <CountUp value={data.totalExpense} format={formatMoney} />
               <small>Đã thu {formatMoney(data.totalIncome)}</small>
             </dd>
           </div>
@@ -62,8 +68,8 @@ function Report({ data }: { data: ReportOverview }) {
           data={data.months}
           x="month"
           series={[
-            { key: "income", name: "Thu", color: chartColors.green },
-            { key: "expense", name: "Chi", color: chartColors.blue },
+            { key: "income", name: "Thu", color: chartColors.income },
+            { key: "expense", name: "Chi", color: chartColors.expense },
           ]}
           formatX={(m) => `T${Number(m.slice(5))}`}
           formatTipX={(m) => `Tháng ${formatMonth(m)}`}

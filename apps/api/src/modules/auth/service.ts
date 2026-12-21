@@ -154,6 +154,24 @@ export const authService = {
       return issue(current, session);
     });
   },
+  /** Opens the machine owner's account, creating it on the first run. */
+  async openLocal(email: string) {
+    const existing = await userRepository.byEmail(email);
+    const passwordHash = existing
+      ? ""
+      : await bcrypt.hash(randomBytes(32).toString("base64url"), 12);
+    return inTransaction(async (session) => {
+      const user =
+        existing ??
+        (
+          await userRepository.create(
+            { name: "Bạn", email, passwordHash },
+            session,
+          )
+        )[0];
+      return issue(user, session);
+    });
+  },
   async refresh(rawToken: unknown) {
     if (typeof rawToken !== "string" || rawToken.length !== 64)
       throw unauthorized();

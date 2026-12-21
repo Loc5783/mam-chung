@@ -5,9 +5,10 @@ import {
   type HTMLAttributes,
   type ReactNode,
 } from "react";
-import { X } from "lucide-react";
+import { Check, Sprout, X } from "lucide-react";
 import { useUiStore } from "../../app/store";
 import { errorMessage } from "../../lib/apiClient";
+import { useCountUp, useIndicator } from "../../lib/motion";
 import { Modal } from "./Modal";
 import { moveTabFocus } from "./tabs";
 
@@ -62,7 +63,22 @@ export function PageHeader({
   );
 }
 export function EmptyState({ children }: { children: ReactNode }) {
-  return <p className="empty">{children}</p>;
+  return (
+    <div className="empty">
+      <Sprout size={34} aria-hidden="true" />
+      <p>{children}</p>
+    </div>
+  );
+}
+/** A figure that runs up to its value. */
+export function CountUp({
+  value,
+  format,
+}: {
+  value: number;
+  format: (value: number) => string;
+}) {
+  return <>{format(useCountUp(value))}</>;
 }
 export function Skeleton() {
   return <div className="skeleton" role="status" aria-label="Đang tải" />;
@@ -132,9 +148,11 @@ export function Tabs<T extends string>({
   value: T;
   onChange: (value: T) => void;
 }) {
+  const box = useIndicator<HTMLDivElement>("[aria-selected=true]");
   return (
     <div
-      className="tabs"
+      ref={box}
+      className="tabs slider"
       role="tablist"
       aria-label={label}
       onKeyDown={moveTabFocus}
@@ -167,8 +185,9 @@ export function Segmented<T extends string>({
   onChange: (value: T) => void;
 }) {
   const name = useId();
+  const box = useIndicator<HTMLFieldSetElement>("input:checked + span");
   return (
-    <fieldset className="segmented">
+    <fieldset ref={box} className="segmented slider">
       <legend className="sr-only">{label}</legend>
       {items.map(([key, text]) => (
         <label key={key}>
@@ -198,7 +217,7 @@ export function FormActions({
       <Button variant="outline" onClick={onCancel} disabled={busy}>
         Hủy
       </Button>
-      <Button type="submit" disabled={busy}>
+      <Button type="submit" disabled={busy} aria-busy={busy}>
         {busy ? "Đang lưu…" : submit}
       </Button>
     </div>
@@ -243,7 +262,8 @@ export function Toast() {
     }
   }, [toast, dismiss]);
   return toast ? (
-    <div className="toast" role="status">
+    <div className="toast" role="status" key={toast}>
+      <Check size={20} aria-hidden="true" />
       {toast}
       <button type="button" aria-label="Đóng thông báo" onClick={dismiss}>
         <X size={18} />

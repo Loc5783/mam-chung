@@ -103,7 +103,7 @@ function Strength({ range }: { range: Range }) {
                           {
                             key: measure,
                             name: "Tốt nhất",
-                            color: chartColors.green,
+                            color: chartColors.training,
                           },
                         ]}
                         formatX={shortDay}
@@ -172,7 +172,7 @@ function Running({ range }: { range: Range }) {
                       {
                         key: "distanceKm",
                         name: "Quãng đường",
-                        color: chartColors.green,
+                        color: chartColors.training,
                       },
                     ]}
                     formatX={shortDay}
@@ -191,7 +191,7 @@ function Running({ range }: { range: Range }) {
                       {
                         key: "paceSecondsPerKm",
                         name: "Tốc độ",
-                        color: chartColors.blue,
+                        color: chartColors.training,
                       },
                     ]}
                     formatX={shortDay}

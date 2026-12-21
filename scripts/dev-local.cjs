@@ -12,6 +12,12 @@ if (!fs.existsSync(secretPath))
   fs.writeFileSync(secretPath, crypto.randomBytes(48).toString("base64url"), {
     mode: 0o600,
   });
+// Whose book opens without signing in. Kept out of Git with the data itself.
+const ownerPath = path.join(local, "owner-email");
+const owner =
+  process.env.LOCAL_USER_EMAIL ||
+  (fs.existsSync(ownerPath) && fs.readFileSync(ownerPath, "utf8").trim()) ||
+  "toi@mamchung.test";
 const children = [];
 let replica;
 let stopping = false;
@@ -97,7 +103,10 @@ function run(args, cwd, env) {
     MONGODB_URI: replica.getUri("mam_chung_local"),
     JWT_SECRET: fs.readFileSync(secretPath, "utf8"),
   };
-  run(["--import", "tsx", "src/server.ts"], path.join(root, "apps/api"), env);
+  run(["--import", "tsx", "src/server.ts"], path.join(root, "apps/api"), {
+    ...env,
+    LOCAL_USER_EMAIL: owner,
+  });
   const viteBin = path.join(
     path.dirname(require.resolve("vite/package.json")),
     "bin/vite.js",

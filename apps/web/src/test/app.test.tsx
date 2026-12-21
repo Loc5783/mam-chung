@@ -285,3 +285,23 @@ it("late profile update cannot restore the account after logout", async () => {
   await waitFor(() => expect(useAuthStore.getState().user).toBeNull());
   expect(useAuthStore.getState().status).toBe("anonymous");
 });
+describe("Mở thẳng trên máy cá nhân", () => {
+  const open = (path: string) => {
+    useAuthStore.getState().setSession("token", profile, true);
+    renderApp(path);
+  };
+  it("cài đặt không còn mật khẩu, đăng xuất hay xóa tài khoản", async () => {
+    vi.spyOn(apiClient, "get").mockResolvedValue({ data: profile });
+    open("/settings");
+    expect(await screen.findByLabelText("Họ và tên")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Email")).not.toBeInTheDocument();
+    for (const name of ["Đổi mật khẩu", "Đăng xuất", "Xóa tài khoản"])
+      expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+  });
+  it("đường dẫn đăng nhập cũ đưa về tổng quan", async () => {
+    open("/login");
+    expect(
+      await screen.findByRole("heading", { name: "Tổng quan" }),
+    ).toBeInTheDocument();
+  });
+});

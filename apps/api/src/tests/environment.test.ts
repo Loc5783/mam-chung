@@ -95,3 +95,8 @@ test("ENABLE_API_DOCS defaults to false and parses strings/booleans correctly", 
       .ENABLE_API_DOCS,
   ).toBe(false);
 });
+test("production từ chối chế độ mở thẳng không cần đăng nhập", () => {
+  expect(() =>
+    parseEnvironment({ ...production, LOCAL_USER_EMAIL: "a@example.test" }),
+  ).toThrow(/LOCAL_USER_EMAIL/);
+});

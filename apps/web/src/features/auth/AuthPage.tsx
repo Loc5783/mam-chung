@@ -73,6 +73,7 @@ export function AuthPage({ registerMode = false }: { registerMode?: boolean }) {
     !location.state.from.includes("\\")
       ? location.state.from
       : "/";
+  if (status === "loading") return null;
   if (status === "authenticated") return <Navigate to={destination} replace />;
   const submit = async (values: Values) => {
     setError("");

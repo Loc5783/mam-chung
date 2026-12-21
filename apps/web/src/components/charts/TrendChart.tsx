@@ -9,6 +9,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { isCalm } from "../../lib/motion";
 type Series = { key: string; name: string; color: string };
 export type TrendChartProps = {
   kind: "bar" | "line";
@@ -22,7 +23,7 @@ export type TrendChartProps = {
   formatY: (value: number) => string;
   formatTipY?: (value: number) => string;
 };
-const tick = { fill: "#626e59", fontSize: 12 };
+const tick = { fill: "#c9bdf2", fontSize: 12 };
 export default function TrendChart({
   kind,
   label,
@@ -35,6 +36,7 @@ export default function TrendChart({
   formatTipY = formatY,
 }: TrendChartProps) {
   const isBar = kind === "bar";
+  const animate = !isCalm();
   const Chart = isBar ? BarChart : LineChart;
   return (
     <div>
@@ -55,12 +57,12 @@ export default function TrendChart({
             barGap={2}
             margin={{ top: 12, right: 12, bottom: 0, left: 0 }}
           >
-            <CartesianGrid vertical={false} stroke="#e8ecdf" />
+            <CartesianGrid vertical={false} stroke="#40337f" />
             <XAxis
               dataKey={x}
               tickFormatter={formatX}
               tickLine={false}
-              axisLine={{ stroke: "#c9d0bb" }}
+              axisLine={{ stroke: "#6a5bb0" }}
               tick={tick}
               minTickGap={16}
               padding={isBar ? undefined : { left: 20, right: 12 }}
@@ -74,7 +76,7 @@ export default function TrendChart({
               domain={isBar ? [0, "auto"] : ["auto", "auto"]}
             />
             <Tooltip
-              cursor={isBar ? { fill: "#f2f5ea" } : { stroke: "#c9d0bb" }}
+              cursor={isBar ? { fill: "#352870" } : { stroke: "#6a5bb0" }}
               content={({ active, payload, label: value }) =>
                 active && payload?.length ? (
                   <div className="chart-tip">
@@ -97,7 +99,8 @@ export default function TrendChart({
                   fill={s.color}
                   maxBarSize={22}
                   radius={[4, 4, 0, 0]}
-                  isAnimationActive={false}
+                  isAnimationActive={animate}
+                  animationDuration={700}
                 />
               ) : (
                 <Line
@@ -106,8 +109,14 @@ export default function TrendChart({
                   name={s.name}
                   stroke={s.color}
                   strokeWidth={2}
-                  dot={{ r: 4, fill: s.color, stroke: "#fff", strokeWidth: 2 }}
-                  isAnimationActive={false}
+                  dot={{
+                    r: 4,
+                    fill: s.color,
+                    stroke: "#2a1f5e",
+                    strokeWidth: 2,
+                  }}
+                  isAnimationActive={animate}
+                  animationDuration={900}
                 />
               ),
             )}

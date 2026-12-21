@@ -36,6 +36,8 @@ Tất cả đường dẫn nghiệp vụ dưới đây đều mang tiền tố `
 | PUT    | `/api/users/me`                 | Cập nhật `{ name?, avatar?, timezone? }` (avatar là HTTPS URL/null)         | Bearer   |
 | DELETE | `/api/users/me`                 | `{ password }` — xóa mềm, ẩn danh thông tin và thu hồi mọi phiên → `204`    | Bearer   |
 
+Khi máy cá nhân đặt `LOCAL_USER_EMAIL` (không dùng được ở production), `POST /api/auth/refresh` mở thẳng tài khoản đó mà không cần cookie và trả thêm `local: true`.
+
 Quy tắc xác thực:
 
 - `REGISTRATION_OPEN` nhận `true`/`1`/`false`/`0`; mặc định `false` ở `production`, `true` ở môi trường khác. Khi đóng, `POST /api/auth/register` trả `403 REGISTRATION_CLOSED`.

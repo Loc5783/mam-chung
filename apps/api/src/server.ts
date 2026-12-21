@@ -5,9 +5,11 @@ import { env } from "./config/env";
 import { logger } from "./config/logger";
 async function start() {
   await connectDatabase();
-  const server = app.listen(env.PORT, () =>
-    logger.info({ port: env.PORT }, "Mầm Chung đã sẵn sàng"),
-  );
+  const ready = () => logger.info({ port: env.PORT }, "Mầm Chung đã sẵn sàng");
+  // Without a password the API must not be reachable from the network.
+  const server = env.LOCAL_USER_EMAIL
+    ? app.listen(env.PORT, "127.0.0.1", ready)
+    : app.listen(env.PORT, ready);
   const stop = () => {
     server.close(() => {
       void mongoose.disconnect().then(() => process.exit(0));

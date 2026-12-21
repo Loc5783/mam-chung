@@ -9,6 +9,7 @@ import {
 import { Modal } from "../../components/ui/Modal";
 import { apiClient } from "../../lib/apiClient";
 import { relativeDay, useToday } from "../../lib/day";
+import { pause } from "../../lib/motion";
 import { useSave } from "../../lib/query";
 import { RecurrenceSelect, todoData } from "./TodoAdd";
 import { Recurrence, Todo } from "./types";
@@ -102,13 +103,15 @@ export function TodoList({ items }: { items: Todo[] }) {
   const today = useToday();
   const [editing, setEditing] = useState<Todo | null>(null);
   const toggle = useSave(
-    async (todo: Todo) =>
-      (
-        await apiClient.post<{ next?: Todo | null }>(
+    // The row finishes its tick before the refreshed list takes it away.
+    (todo: Todo) =>
+      Promise.all([
+        apiClient.post(
           `/todos/${todo.id}/${todo.done ? "reopen" : "complete"}`,
           { revision: todo.revision },
-        )
-      ).data,
+        ),
+        pause(todo.done ? 0 : 750),
+      ]),
     { refresh: todoData },
   );
   const star = useSave(
@@ -120,18 +123,25 @@ export function TodoList({ items }: { items: Todo[] }) {
     { refresh: todoData },
   );
   const busy = toggle.isPending || star.isPending;
+  const [finishing, setFinishing] = useState("");
   return (
     <>
       <ErrorText error={toggle.error ?? star.error} />
       <ul className="rows">
         {items.map((todo) => (
-          <li key={todo.id}>
+          <li
+            key={todo.id}
+            className={finishing === todo.id ? "finishing" : ""}
+          >
             <input
               type="checkbox"
               aria-label={`Xong: ${todo.title}`}
-              checked={todo.done}
+              checked={todo.done || finishing === todo.id}
               disabled={busy}
-              onChange={() => toggle.mutate(todo)}
+              onChange={() => {
+                if (!todo.done) setFinishing(todo.id);
+                toggle.mutate(todo, { onError: () => setFinishing("") });
+              }}
             />
             <button
               type="button"

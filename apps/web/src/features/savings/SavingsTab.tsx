@@ -262,7 +262,9 @@ export function SavingsTab() {
                         {formatNumber(goal.progress)}%
                       </span>
                     </p>
-                    <div className="bar goal">
+                    <div
+                      className={`bar ${goal.progress >= 100 ? "bar-full" : ""}`}
+                    >
                       <div
                         style={{ width: `${Math.min(goal.progress, 100)}%` }}
                       />

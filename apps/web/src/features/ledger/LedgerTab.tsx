@@ -4,6 +4,7 @@ import {
   Button,
   Card,
   ConfirmDialog,
+  CountUp,
   EmptyState,
   IconButton,
   Loaded,
@@ -29,15 +30,21 @@ function Summary({ data }: { data: LedgerSummary }) {
       <dl className="stats">
         <div className="stat">
           <dt>Đã chi</dt>
-          <dd>{formatMoney(data.expense)}</dd>
+          <dd>
+            <CountUp value={data.expense} format={formatMoney} />
+          </dd>
         </div>
         <div className="stat">
           <dt>Đã thu</dt>
-          <dd>{formatMoney(data.income)}</dd>
+          <dd>
+            <CountUp value={data.income} format={formatMoney} />
+          </dd>
         </div>
         <div className="stat">
           <dt>Chênh lệch</dt>
-          <dd>{formatMoney(data.net)}</dd>
+          <dd>
+            <CountUp value={data.net} format={formatMoney} />
+          </dd>
         </div>
       </dl>
       {spending.length > 0 && (

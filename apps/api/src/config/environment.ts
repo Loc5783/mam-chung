@@ -9,6 +9,8 @@ const schema = z.object({
   CORS_ORIGIN: z.string().url().default("http://127.0.0.1:5173"),
   JWT_SECRET: z.string().min(32),
   REGISTRATION_OPEN: z.enum(["true", "1", "false", "0"]).optional(),
+  /** Opens this account without a password. For one person on their own machine. */
+  LOCAL_USER_EMAIL: z.string().trim().toLowerCase().email().optional(),
   ENABLE_API_DOCS: z
     .union([z.boolean(), z.string()])
     .optional()
@@ -18,6 +20,10 @@ const schema = z.object({
 export function parseEnvironment(input: Record<string, string | undefined>) {
   const env = schema.parse(input);
   if (env.NODE_ENV === "production") {
+    if (env.LOCAL_USER_EMAIL)
+      throw new Error(
+        "LOCAL_USER_EMAIL bỏ qua đăng nhập nên không được dùng ở production.",
+      );
     if (env.JWT_SECRET.includes("replace-with-"))
       throw new Error(
         "Production cần JWT_SECRET ngẫu nhiên riêng, không dùng giá trị minh họa.",

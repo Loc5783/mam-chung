@@ -89,7 +89,7 @@ export function WeightTab() {
                     {
                       key: "weight",
                       name: "Cân nặng",
-                      color: chartColors.green,
+                      color: chartColors.training,
                     },
                   ]}
                   formatX={shortDay}

@@ -10,7 +10,12 @@ export function TrendChart(props: TrendChartProps) {
     </Suspense>
   );
 }
-export const chartColors = { green: "#4f8a3c", blue: "#3f74b5" };
+/** Checked for contrast and colour blindness on the card background. */
+export const chartColors = {
+  income: "#4e9cf0",
+  expense: "#e8619f",
+  training: "#25af8b",
+};
 /** The same numbers as a chart, for reading exactly or with a screen reader. */
 export function DataTable({
   head,

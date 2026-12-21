@@ -22,7 +22,8 @@ npm ci
 npm run dev
 ```
 
-- Web mở tại **http://127.0.0.1:5180** (đăng ký tại `http://127.0.0.1:5180/register`, có thể đổi cổng bằng biến `WEB_PORT`).
+- Web mở tại **http://127.0.0.1:5180** (có thể đổi cổng bằng biến `WEB_PORT`) và vào thẳng, không cần đăng nhập.
+- Tài khoản được mở là email ghi trong `.local/owner-email` (hoặc biến `LOCAL_USER_EMAIL`), chưa có thì tự tạo. Ở chế độ này web và API chỉ nghe trên `127.0.0.1`; bản production từ chối `LOCAL_USER_EMAIL` và vẫn yêu cầu đăng nhập.
 - API lắng nghe tại `http://127.0.0.1:4000`, tài liệu Swagger tại `http://127.0.0.1:4000/api/docs`.
 - Lần chạy đầu tự tải binary MongoDB 7.0.14 và khởi tạo replica set loopback tại cổng `27118`. Dữ liệu giữ trong `.local/data`, khóa JWT phát triển tự sinh trong `.local/jwt-secret` (đều nằm ngoài Git và Docker build context). Có thể đặt `MONGOMS_DOWNLOAD_DIR` để dùng lại binary MongoDB đã tải.
 
@@ -36,6 +37,7 @@ npm run seed:demo:local
 
 - Chỉ kết nối địa chỉ loopback `http://127.0.0.1:4000/api` và từ chối chạy nếu `/api/health` không ở chế độ `development: true`.
 - Tạo đúng **một** tài khoản mẫu `minh.demo@mamchung.test` (mật khẩu mẫu dùng riêng cho local: `DemoMam2026!`) cùng vài khoản thu/chi, mục tiêu tiết kiệm, buổi tập tạ, buổi chạy bộ, cân nặng và việc cần làm.
+- Để xem dữ liệu mẫu, chạy web với `$env:LOCAL_USER_EMAIL = "minh.demo@mamchung.test"`.
 - Chạy lại nhiều lần không nhân đôi dữ liệu và không bao giờ xóa hay ghi đè tài khoản có sẵn.
 
 ## Đóng/mở đăng ký bằng `REGISTRATION_OPEN`

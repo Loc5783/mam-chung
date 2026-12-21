@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useLayoutEffect } from "react";
 import {
   Link,
   NavLink,
@@ -20,6 +20,7 @@ import { PageBoundary, RouteFocus } from "../components/ui/PageBoundary";
 import { AuthBootstrap, AuthGate } from "../features/auth/AuthGate";
 import { AuthPage } from "../features/auth/AuthPage";
 import { PwaStatus } from "../features/pwa/PwaStatus";
+import { useIndicator } from "../lib/motion";
 const HomePage = lazy(() => import("../features/home/HomePage"));
 const LedgerPage = lazy(() => import("../features/ledger/LedgerPage"));
 const TrainingPage = lazy(() => import("../features/training/TrainingPage"));
@@ -29,22 +30,30 @@ const navigation = [
   { to: "/", label: "Tổng quan", icon: LayoutDashboard },
   { to: "/finance", label: "Chi tiêu", icon: Wallet },
   { to: "/fitness", label: "Tập luyện", icon: Dumbbell },
-  { to: "/tasks", label: "Việc cần làm", icon: CheckSquare },
+  { to: "/tasks", label: "Việc", rest: " cần làm", icon: CheckSquare },
   { to: "/settings", label: "Cài đặt", icon: Settings },
 ];
 function Layout() {
   const { pathname } = useLocation();
+  const nav = useIndicator<HTMLElement>(".active");
+  // On the root element so dialogs, drawn outside the layout, match the page.
+  useLayoutEffect(() => {
+    document.documentElement.dataset.section = pathname.slice(1) || "home";
+  }, [pathname]);
   return (
     <div className="layout">
       <aside className="sidebar">
         <Link className="brand" to="/">
           <Sprout size={22} aria-hidden="true" /> Mầm Chung
         </Link>
-        <nav aria-label="Điều hướng chính">
-          {navigation.map(({ to, label, icon: Icon }) => (
+        <nav ref={nav} className="slider" aria-label="Điều hướng chính">
+          {navigation.map(({ to, label, rest, icon: Icon }) => (
             <NavLink key={to} to={to} end>
               <Icon size={20} aria-hidden="true" />
-              <span>{label}</span>
+              <span>
+                {label}
+                {rest && <span className="wide-only">{rest}</span>}
+              </span>
             </NavLink>
           ))}
         </nav>

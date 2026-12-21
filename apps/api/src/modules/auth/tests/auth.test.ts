@@ -51,6 +51,36 @@ afterAll(async () => {
   await mongoose.disconnect();
   await replica?.stop();
 });
+describe("Mở thẳng trên máy cá nhân", () => {
+  const post = () => request(app).post("/api/auth/refresh");
+  beforeEach(() => {
+    env.LOCAL_USER_EMAIL = account.email;
+  });
+  afterEach(() => {
+    env.LOCAL_USER_EMAIL = undefined;
+  });
+  test("lần đầu tự tạo tài khoản, lần sau mở lại đúng tài khoản đó", async () => {
+    const first = await post();
+    expect(first.status).toBe(200);
+    expect(first.body.local).toBe(true);
+    const again = await post();
+    expect(again.body.user.id).toBe(first.body.user.id);
+    expect(await User.countDocuments()).toBe(1);
+    expect((await me(again.body.accessToken)).body.email).toBe(account.email);
+  });
+  test("mở tài khoản đã có mà không cần mật khẩu", async () => {
+    const registered = await register();
+    expect((await post()).body.user.id).toBe(registered.body.user.id);
+  });
+  test("trang web khác không mở được", async () => {
+    const res = await post().set("Origin", "https://example.test");
+    expect(res.status).toBe(403);
+  });
+  test("tắt chế độ này thì vẫn phải đăng nhập", async () => {
+    env.LOCAL_USER_EMAIL = undefined;
+    expect((await post()).status).toBe(401);
+  });
+});
 describe("Auth và người dùng trên MongoDB replica set", () => {
   test("đăng ký: hash bcrypt 12, JWT 15 phút, cookie httpOnly, không lộ hash", async () => {
     const res = await register();

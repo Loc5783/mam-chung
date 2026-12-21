@@ -43,6 +43,7 @@ const passwordSchema = z
 type ProfileValues = z.infer<typeof profileSchema>;
 type PasswordValues = z.infer<typeof passwordSchema>;
 function ProfileForm({ user }: { user: Profile }) {
+  const local = useAuthStore((s) => s.local);
   const {
     register,
     handleSubmit,
@@ -92,11 +93,13 @@ function ProfileForm({ user }: { user: Profile }) {
           </span>
         )}
       </label>
-      <label>
-        Email
-        <input value={user.email} readOnly aria-readonly="true" />
-        <small>Email được dùng để đăng nhập.</small>
-      </label>
+      {!local && (
+        <label>
+          Email
+          <input value={user.email} readOnly aria-readonly="true" />
+          <small>Email được dùng để đăng nhập.</small>
+        </label>
+      )}
       <label>
         Múi giờ
         <select {...register("timezone")} disabled={mutation.isPending}>
@@ -131,6 +134,7 @@ function ProfileForm({ user }: { user: Profile }) {
 }
 
 export default function SettingsPage() {
+  const local = useAuthStore((s) => s.local);
   const user = useAuthStore((s) => s.user)!;
   const client = useQueryClient();
   const notify = useUiStore((s) => s.notify);
@@ -203,104 +207,106 @@ export default function SettingsPage() {
             <ProfileForm user={profile.data} />
           )}
         </Card>
-        <div className="stack">
-          <Card>
-            <h2>Đổi mật khẩu</h2>
-            <p className="muted">
-              Sau khi đổi mật khẩu, bạn cần đăng nhập lại trên mọi thiết bị.
-            </p>
-            <form
-              className="form"
-              onSubmit={handleSubmit((v) => change.mutate(v))}
-              noValidate
-            >
-              <label>
-                Mật khẩu hiện tại
-                <input
-                  type="password"
-                  autoComplete="current-password"
-                  {...register("currentPassword")}
-                  disabled={change.isPending}
-                />
-                {errors.currentPassword && (
-                  <span className="field-error" role="alert">
-                    {errors.currentPassword.message}
-                  </span>
-                )}
-              </label>
-              <label>
-                Mật khẩu mới
-                <input
-                  type="password"
-                  autoComplete="new-password"
-                  {...register("newPassword")}
-                  disabled={change.isPending}
-                />
-                {errors.newPassword && (
-                  <span className="field-error" role="alert">
-                    {errors.newPassword.message}
-                  </span>
-                )}
-              </label>
-              <label>
-                Nhập lại mật khẩu mới
-                <input
-                  type="password"
-                  autoComplete="new-password"
-                  {...register("confirmation")}
-                  disabled={change.isPending}
-                />
-                {errors.confirmation && (
-                  <span className="field-error" role="alert">
-                    {errors.confirmation.message}
-                  </span>
-                )}
-              </label>
-              {change.error && (
-                <div className="error-box" role="alert">
-                  {errorMessage(change.error)}
-                </div>
-              )}
-              <Button type="submit" disabled={change.isPending}>
-                {change.isPending ? "Đang xử lý…" : "Đổi mật khẩu"}
-              </Button>
-            </form>
-          </Card>
-          <Card>
-            <h2>Phiên đăng nhập</h2>
-            <p className="muted">Đăng xuất khỏi thiết bị đang sử dụng.</p>
-            {logoutError && (
-              <p className="field-error" role="alert">
-                {logoutError}
+        {!local && (
+          <div className="stack">
+            <Card>
+              <h2>Đổi mật khẩu</h2>
+              <p className="muted">
+                Sau khi đổi mật khẩu, bạn cần đăng nhập lại trên mọi thiết bị.
               </p>
-            )}
-            <Button
-              variant="outline"
-              onClick={() => void logout()}
-              disabled={logoutPending}
-            >
-              <LogOut size={17} />
-              {logoutPending ? "Đang đăng xuất…" : "Đăng xuất"}
-            </Button>
-          </Card>
-          <Card>
-            <h2>Xóa tài khoản</h2>
-            <p className="muted">
-              Tài khoản sẽ ngừng hoạt động và mọi phiên đăng nhập sẽ bị thu hồi.
-              Bạn cần nhập mật khẩu để xác nhận.
-            </p>
-            <Button
-              variant="danger"
-              onClick={() => {
-                remove.reset();
-                setDeleting(true);
-              }}
-            >
-              <Trash2 size={17} />
-              Xóa tài khoản
-            </Button>
-          </Card>
-        </div>
+              <form
+                className="form"
+                onSubmit={handleSubmit((v) => change.mutate(v))}
+                noValidate
+              >
+                <label>
+                  Mật khẩu hiện tại
+                  <input
+                    type="password"
+                    autoComplete="current-password"
+                    {...register("currentPassword")}
+                    disabled={change.isPending}
+                  />
+                  {errors.currentPassword && (
+                    <span className="field-error" role="alert">
+                      {errors.currentPassword.message}
+                    </span>
+                  )}
+                </label>
+                <label>
+                  Mật khẩu mới
+                  <input
+                    type="password"
+                    autoComplete="new-password"
+                    {...register("newPassword")}
+                    disabled={change.isPending}
+                  />
+                  {errors.newPassword && (
+                    <span className="field-error" role="alert">
+                      {errors.newPassword.message}
+                    </span>
+                  )}
+                </label>
+                <label>
+                  Nhập lại mật khẩu mới
+                  <input
+                    type="password"
+                    autoComplete="new-password"
+                    {...register("confirmation")}
+                    disabled={change.isPending}
+                  />
+                  {errors.confirmation && (
+                    <span className="field-error" role="alert">
+                      {errors.confirmation.message}
+                    </span>
+                  )}
+                </label>
+                {change.error && (
+                  <div className="error-box" role="alert">
+                    {errorMessage(change.error)}
+                  </div>
+                )}
+                <Button type="submit" disabled={change.isPending}>
+                  {change.isPending ? "Đang xử lý…" : "Đổi mật khẩu"}
+                </Button>
+              </form>
+            </Card>
+            <Card>
+              <h2>Phiên đăng nhập</h2>
+              <p className="muted">Đăng xuất khỏi thiết bị đang sử dụng.</p>
+              {logoutError && (
+                <p className="field-error" role="alert">
+                  {logoutError}
+                </p>
+              )}
+              <Button
+                variant="outline"
+                onClick={() => void logout()}
+                disabled={logoutPending}
+              >
+                <LogOut size={17} />
+                {logoutPending ? "Đang đăng xuất…" : "Đăng xuất"}
+              </Button>
+            </Card>
+            <Card>
+              <h2>Xóa tài khoản</h2>
+              <p className="muted">
+                Tài khoản sẽ ngừng hoạt động và mọi phiên đăng nhập sẽ bị thu
+                hồi. Bạn cần nhập mật khẩu để xác nhận.
+              </p>
+              <Button
+                variant="danger"
+                onClick={() => {
+                  remove.reset();
+                  setDeleting(true);
+                }}
+              >
+                <Trash2 size={17} />
+                Xóa tài khoản
+              </Button>
+            </Card>
+          </div>
+        )}
       </div>
       {deleting && (
         <Modal

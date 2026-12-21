@@ -28,6 +28,15 @@ export const authController = {
   login: async (req: Request, res: Response) =>
     sendSession(res, await authService.login(req.body)),
   refresh: async (req: Request, res: Response) => {
+    if (env.LOCAL_USER_EMAIL) {
+      const session = await authService.openLocal(env.LOCAL_USER_EMAIL);
+      res.json({
+        accessToken: session.accessToken,
+        user: session.user,
+        local: true,
+      });
+      return;
+    }
     try {
       sendSession(res, await authService.refresh(req.cookies.refreshToken));
     } catch (error) {

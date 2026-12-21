@@ -2,14 +2,29 @@ import { useQuery } from "@tanstack/react-query";
 import { Dumbbell, Footprints, Plus } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Card, EmptyState, Loaded, PageHeader } from "../../components/ui";
-import { formatDay, relativeDay, useToday } from "../../lib/day";
+import { formatDay, relativeDay, todayIn, useToday } from "../../lib/day";
 import { formatMoney } from "../../lib/format";
-import { getData, useKey } from "../../lib/query";
+import { getData, Page, useKey } from "../../lib/query";
+import { useAuthStore } from "../auth/store";
 import { useLedgerSummary } from "../ledger/api";
 import { TodoAdd } from "../todos/TodoAdd";
 import { TodoList } from "../todos/TodoList";
-import { TodoSummary } from "../todos/types";
+import { Todo, TodoSummary } from "../todos/types";
 import { activityTitle, useTrainingSummary } from "../training/api";
+import { Rings } from "./Rings";
+/** How many tasks were finished today, for the innermost ring. */
+function useDoneToday(today: string) {
+  const key = useKey("todos");
+  const timezone = useAuthStore((s) => s.user!.timezone);
+  const done = useQuery({
+    queryKey: key("done-today", today),
+    queryFn: () => getData<Page<Todo>>("/todos", { view: "done", page: 1 }),
+  });
+  return (done.data?.items ?? []).filter(
+    (t) =>
+      t.completedAt && todayIn(timezone, new Date(t.completedAt)) === today,
+  ).length;
+}
 export default function HomePage() {
   const today = useToday();
   const key = useKey("todos");
@@ -19,75 +34,96 @@ export default function HomePage() {
     queryKey: key("summary"),
     queryFn: () => getData<TodoSummary>("/todos/summary"),
   });
+  const done = useDoneToday(today);
+  const last = training.data?.last;
   return (
     <div className="page">
       <PageHeader title="Tổng quan">
         <span className="muted">{formatDay(today)}</span>
       </PageHeader>
-      <div className="columns">
-        <Card>
-          <div className="card-header">
-            <h2>Chi tiêu tháng này</h2>
-            <Link className="text-link" to="/finance">
-              Mở sổ
-            </Link>
-          </div>
-          <Loaded query={ledger}>
-            {(data) => (
-              <dl className="stats">
-                <div className="stat">
-                  <dt>Đã chi</dt>
-                  <dd>{formatMoney(data.expense)}</dd>
-                </div>
-                <div className="stat">
-                  <dt>Đã thu</dt>
-                  <dd>{formatMoney(data.income)}</dd>
-                </div>
-              </dl>
-            )}
-          </Loaded>
-          <div>
-            <Link className="button button-primary" to="/finance?add=1">
-              <Plus size={18} /> Ghi khoản mới
-            </Link>
-          </div>
-        </Card>
-        <Card>
-          <div className="card-header">
-            <h2>Tập luyện tuần này</h2>
-            <Link className="text-link" to="/fitness">
-              Xem lịch sử
-            </Link>
-          </div>
-          <Loaded query={training}>
-            {(data) => (
-              <dl className="stats">
-                <div className="stat">
-                  <dt>Đã tập</dt>
-                  <dd>{data.sessionsThisWeek} buổi</dd>
-                </div>
-                {data.last && (
-                  <div>
-                    <dt className="muted">
-                      Gần nhất: {relativeDay(data.last.date, today)}
-                    </dt>
-                    <dd>{activityTitle(data.last)}</dd>
-                  </div>
-                )}
-              </dl>
-            )}
-          </Loaded>
-          <div className="actions">
-            <Link className="button button-primary" to="/fitness?add=workout">
-              <Dumbbell size={18} /> Ghi tập tạ
-            </Link>
-            <Link className="button button-outline" to="/fitness?add=run">
-              <Footprints size={18} /> Ghi chạy bộ
-            </Link>
-          </div>
-        </Card>
-      </div>
-      <Card>
+      <section className="hero">
+        <Loaded query={ledger}>
+          {({ expense, income }) => (
+            <Loaded query={training}>
+              {({ sessionsThisWeek }) => (
+                <Loaded query={todos}>
+                  {(tasks) => {
+                    const left = tasks.today + tasks.overdue;
+                    return (
+                      <Rings
+                        today={today}
+                        rings={[
+                          {
+                            section: "finance",
+                            to: "/finance",
+                            label: "Đã chi tháng này",
+                            value: expense,
+                            format: formatMoney,
+                            detail: income
+                              ? `Đã thu ${formatMoney(income)}`
+                              : "Chưa ghi khoản thu nào",
+                            part: expense
+                              ? Math.min(1, expense / (income || expense))
+                              : 0,
+                          },
+                          {
+                            section: "fitness",
+                            to: "/fitness",
+                            label: "Tập luyện tuần này",
+                            value: sessionsThisWeek,
+                            format: (n) => `${n} buổi`,
+                            detail: last
+                              ? `Gần nhất: ${relativeDay(last.date, today)}, ${activityTitle(last)}`
+                              : "Chưa ghi buổi nào",
+                            part: Math.min(1, sessionsThisWeek / 7),
+                          },
+                          {
+                            section: "tasks",
+                            to: "/tasks",
+                            label: "Việc còn lại hôm nay",
+                            value: left,
+                            format: (n) => `${n} việc`,
+                            detail:
+                              `Hôm nay đã xong ${done} việc` +
+                              (tasks.overdue
+                                ? `, còn ${tasks.overdue} việc quá hạn`
+                                : ""),
+                            part: done ? done / (done + left) : 0,
+                          },
+                        ]}
+                      />
+                    );
+                  }}
+                </Loaded>
+              )}
+            </Loaded>
+          )}
+        </Loaded>
+        <div className="quick">
+          <Link
+            className="button button-primary"
+            data-section="finance"
+            to="/finance?add=1"
+          >
+            <Plus size={18} /> Ghi khoản mới
+          </Link>
+          <Link
+            className="button button-primary"
+            data-section="fitness"
+            to="/fitness?add=workout"
+          >
+            <Dumbbell size={18} /> Ghi tập tạ
+          </Link>
+          <Link
+            className="button button-outline"
+            data-section="fitness"
+            to="/fitness?add=run"
+          >
+            <Footprints size={18} /> Ghi chạy bộ
+          </Link>
+        </div>
+      </section>
+      <Card data-section="tasks">
         <div className="card-header">
           <h2>Việc cần làm</h2>
           <Link className="text-link" to="/tasks">
@@ -96,21 +132,13 @@ export default function HomePage() {
         </div>
         <TodoAdd defaultDeadline={today} />
         <Loaded query={todos}>
-          {(data) => (
-            <>
-              {(data.today > 0 || data.overdue > 0) && (
-                <p className="muted">
-                  {data.today} việc hôm nay
-                  {data.overdue > 0 && `, ${data.overdue} việc quá hạn`}
-                </p>
-              )}
-              {data.items.length ? (
-                <TodoList items={data.items} />
-              ) : (
-                <EmptyState>Hôm nay không còn việc nào.</EmptyState>
-              )}
-            </>
-          )}
+          {(data) =>
+            data.items.length ? (
+              <TodoList items={data.items} />
+            ) : (
+              <EmptyState>Hôm nay không còn việc nào.</EmptyState>
+            )
+          }
         </Loaded>
       </Card>
     </div>

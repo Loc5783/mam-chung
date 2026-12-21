@@ -1,7 +1,11 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
 import { useAuthStore, Profile } from "../features/auth/store";
 import { queryClient } from "./queryClient";
-export type SessionResponse = { accessToken: string; user: Profile };
+export type SessionResponse = {
+  accessToken: string;
+  user: Profile;
+  local?: boolean;
+};
 export const apiClient = axios.create({
   baseURL: "/api",
   withCredentials: true,
@@ -46,7 +50,9 @@ export async function refreshSession(): Promise<SessionResponse> {
         clearSession();
         throw sessionChanged();
       }
-      useAuthStore.getState().setSession(data.accessToken, data.user);
+      useAuthStore
+        .getState()
+        .setSession(data.accessToken, data.user, data.local);
       return data;
     };
     const execute = async () =>
