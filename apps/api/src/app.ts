@@ -1,3 +1,6 @@
+import { createLedgerRouter } from "./modules/ledger";
+import { createSavingsRouter } from "./modules/savings";
+import { createReportsRouter } from "./modules/reports";
 import { notificationRoutes } from "./modules/notifications/routes";
 import { dashboardRoutes } from "./modules/dashboard/routes";
 import { fitnessRoutes } from "./modules/fitness/routes";
@@ -85,6 +88,9 @@ export function createApp() {
   app.use("/api", fitnessRoutes());
   app.use("/api", notificationRoutes());
   app.use("/api", dashboardRoutes());
+  app.use("/api", createLedgerRouter());
+  app.use("/api", createSavingsRouter());
+  app.use("/api", createReportsRouter());
   app.use("/api", planningRoutes());
   app.use("/api", financeRoutes());
   app.use("/api/admin", adminRoutes());
