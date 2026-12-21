@@ -23,17 +23,15 @@ beforeAll(async () => {
     replSet: { count: 1 },
   });
   await mongoose.connect(replica.getUri());
-  await mongoose.connection
-    .collection("users")
-    .insertMany(
-      [actor, stranger].map((_id) => ({
-        _id,
-        email: String(_id) + "@example.com",
-        securityVersion: 0,
-        name: "Test",
-        timezone: "Asia/Ho_Chi_Minh",
-      })),
-    );
+  await mongoose.connection.collection("users").insertMany(
+    [actor, stranger].map((_id) => ({
+      _id,
+      email: String(_id) + "@example.com",
+      securityVersion: 0,
+      name: "Test",
+      timezone: "Asia/Ho_Chi_Minh",
+    })),
+  );
 }, 180000);
 afterAll(async () => {
   await mongoose.disconnect();
