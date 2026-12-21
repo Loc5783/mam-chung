@@ -63,6 +63,8 @@ export class CategoryService {
         icon: patch.icon ?? c.icon,
       };
       unique(items, data, id);
+      if (c.name !== data.name)
+        await this.repo.renameDefaultDescriptions(user, c, data.name, s);
       return this.repo.save(user, data, id, s);
     });
   }
@@ -86,6 +88,8 @@ export class CategoryService {
           "REPLACEMENT_REQUIRED",
           "Hãy chọn danh mục thay thế cùng loại.",
         );
+      if (replacement)
+        await this.repo.renameDefaultDescriptions(user, c, replacement.name, s);
       await this.repo.remove(user, id, replacement, s);
     });
   }

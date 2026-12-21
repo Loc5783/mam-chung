@@ -75,6 +75,72 @@ const summary = async () =>
       .set("actor", userId)
       .expect(200)
   ).body;
+test("switching a large expense to income checks the final wallet balance", async () => {
+  const amount = Number.MAX_SAFE_INTEGER;
+  const { body } = await api
+    .post(path)
+    .set("actor", userId)
+    .send({ type: "expense", categoryId, amount, date: "2026-01-01" })
+    .expect(201);
+  await api
+    .patch(path + "/" + body.id)
+    .set("actor", userId)
+    .send({ type: "income", categoryId: income })
+    .expect(200);
+  expect(await LedgerWallet.findOne()).toMatchObject({
+    balance: amount,
+    revision: 2,
+  });
+  await api
+    .post(path)
+    .set("actor", userId)
+    .send({ type: "income", categoryId: income, amount: 1, date: "2026-01-01" })
+    .expect(422);
+  expect(await LedgerEntry.countDocuments()).toBe(1);
+  expect(await LedgerWallet.findOne()).toMatchObject({
+    balance: amount,
+    revision: 2,
+  });
+});
+test("renaming and replacing a category preserve empty and explicit notes", async () => {
+  const categories = "/ledger/categories";
+  const {
+    body: { id },
+  } = await api
+    .post(categories)
+    .set("actor", userId)
+    .send({ type: "expense", name: "Tea" })
+    .expect(201);
+  for (const note of ["", "Coffee"]) {
+    await api
+      .post(path)
+      .set("actor", userId)
+      .send({
+        type: "expense",
+        categoryId: id,
+        amount: 1,
+        date: "2026-01-01",
+        note,
+      })
+      .expect(201);
+  }
+  const notes = async () =>
+    (await api.get(path).set("actor", userId).expect(200)).body.items
+      .map((e: { note: string }) => e.note)
+      .sort();
+  await api
+    .patch(categories + "/" + id)
+    .set("actor", userId)
+    .send({ name: "Drinks" })
+    .expect(200);
+  expect(await notes()).toEqual(["", "Coffee"]);
+  await api
+    .delete(categories + "/" + id)
+    .set("actor", userId)
+    .send({ replacementId: categoryId })
+    .expect(204);
+  expect(await notes()).toEqual(["", "Coffee"]);
+});
 test("first expense, edit and delete", async () => {
   const { body } = await post(),
     url = path + "/" + body.id;

@@ -45,6 +45,22 @@ export class MongoCategoryRepository implements CategoryRepository {
       );
     return { ...data, id, isSystem: false };
   }
+  async renameDefaultDescriptions(
+    user: string,
+    category: Category,
+    name: string,
+    s: Session,
+  ) {
+    await LedgerEntry.updateMany(
+      {
+        ...active(user, category.id),
+        description: category.name,
+        notes: { $in: ["", null] },
+      },
+      { $set: { description: name } },
+      { session: s },
+    );
+  }
   async used(user: string, id: string, s: Session) {
     return !!(await LedgerEntry.exists(active(user, id)).session(s));
   }

@@ -17,6 +17,12 @@ export interface CategoryRepository {
     s: Session,
   ): Promise<Category>;
   used(user: string, id: string, s: Session): Promise<boolean>;
+  renameDefaultDescriptions(
+    user: string,
+    category: Category,
+    name: string,
+    s: Session,
+  ): Promise<void>;
   remove(
     user: string,
     id: string,
@@ -85,5 +91,10 @@ export interface EntryRepository extends Pick<LedgerReader, "rows"> {
 }
 export interface WalletAccess {
   getOrCreate(user: string, s: Session): Promise<Wallet>;
-  adjust(user: string, id: string, change: number, s: Session): Promise<void>;
+  adjust(
+    user: string,
+    id: string,
+    s: Session,
+    ...changes: number[]
+  ): Promise<void>;
 }

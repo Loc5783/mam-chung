@@ -95,7 +95,7 @@ export class LedgerService {
       );
       check(category, type);
       const wallet = await this.wallets.getOrCreate(user, s);
-      await this.wallets.adjust(user, wallet.id, moneyEffect(type, amount), s);
+      await this.wallets.adjust(user, wallet.id, s, moneyEffect(type, amount));
       return present(
         await this.entries.save(
           user,
@@ -138,8 +138,9 @@ export class LedgerService {
       await this.wallets.adjust(
         user,
         old.walletId,
-        addMoney(moneyEffect(type, amount), -moneyEffect(old.type, old.amount)),
         s,
+        -moneyEffect(old.type, old.amount),
+        moneyEffect(type, amount),
       );
       const row = await this.entries.save(
         user,
@@ -168,8 +169,8 @@ export class LedgerService {
       await this.wallets.adjust(
         user,
         old.walletId,
-        -moneyEffect(old.type, old.amount),
         s,
+        -moneyEffect(old.type, old.amount),
       );
       await this.entries.remove(user, id, s);
     });

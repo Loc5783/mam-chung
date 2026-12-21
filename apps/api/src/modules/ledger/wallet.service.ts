@@ -11,9 +11,14 @@ export class LedgerWalletProvider {
     );
   }
 
-  async adjust(user: string, id: string, change: number, s: ClientSession) {
+  async adjust(
+    user: string,
+    id: string,
+    s: ClientSession,
+    ...changes: number[]
+  ) {
     const wallet = await this.repo.find(user, id, s);
     if (!wallet) throw new AppError(404, "NOT_FOUND", "Không tìm thấy ví.");
-    await this.repo.update(user, id, addMoney(wallet.balance, change), s);
+    await this.repo.update(user, id, addMoney(wallet.balance, ...changes), s);
   }
 }
