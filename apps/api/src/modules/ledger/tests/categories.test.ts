@@ -26,6 +26,7 @@ beforeAll(async () => {
   await mongoose.connection.collection("users").insertMany(
     [actor, stranger].map((_id) => ({
       _id,
+      email: String(_id) + "@example.com",
       securityVersion: 0,
       name: "Test",
       timezone: "Asia/Ho_Chi_Minh",

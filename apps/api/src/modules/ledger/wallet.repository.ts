@@ -28,4 +28,23 @@ export class MongoWalletRepository implements WalletRepository {
       }).save({ session: s }),
     );
   }
+
+  async find(userId: string, id: string, s: Session) {
+    const w = await LedgerWallet.findOne({
+      userId,
+      _id: id,
+      deletedAt: null,
+    }).session(s);
+    return w && wallet(w);
+  }
+  async update(userId: string, id: string, balance: number, s: Session) {
+    await LedgerWallet.updateOne(
+      { userId, _id: id, deletedAt: null },
+      {
+        $set: { balance, ...(balance < 0 ? { allowNegative: true } : {}) },
+        $inc: { revision: 1 },
+      },
+      { session: s },
+    );
+  }
 }
