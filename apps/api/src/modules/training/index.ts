@@ -1,16 +1,23 @@
 import { systemClock } from "../../core/clock";
 import { mongoTransactions } from "../../core/transactions";
 import { mongoUserAccess } from "../../core/users";
+import { MongoBodyWeightRepository } from "./body-weight.repository";
+import { BodyWeightService } from "./body-weight.service";
 import { TrainingController } from "./controller";
 import { MongoExerciseRepository } from "./exercise.repository";
 import { ExerciseService } from "./exercise.service";
 import { trainingRoutes } from "./routes";
+import { MongoRunRepository } from "./run.repository";
+import { RunService } from "./run.service";
 import { MongoWorkoutRepository } from "./workout.repository";
 import { WorkoutService } from "./workout.service";
 
 export function createTrainingRouter() {
   const exerciseRepository = new MongoExerciseRepository();
   const workoutRepository = new MongoWorkoutRepository();
+  const runRepository = new MongoRunRepository();
+  const bodyWeightRepository = new MongoBodyWeightRepository();
+
   const exerciseService = new ExerciseService(
     exerciseRepository,
     mongoUserAccess,
@@ -23,7 +30,24 @@ export function createTrainingRouter() {
     mongoTransactions,
     systemClock,
   );
-  const controller = new TrainingController(exerciseService, workoutService);
+  const runService = new RunService(
+    runRepository,
+    mongoUserAccess,
+    mongoTransactions,
+    systemClock,
+  );
+  const bodyWeightService = new BodyWeightService(
+    bodyWeightRepository,
+    mongoUserAccess,
+    mongoTransactions,
+    systemClock,
+  );
+  const controller = new TrainingController(
+    exerciseService,
+    workoutService,
+    runService,
+    bodyWeightService,
+  );
   return trainingRoutes(controller);
 }
 

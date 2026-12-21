@@ -17,6 +17,8 @@ import { mongoUserAccess, UserAccess } from "../../../core/users";
 import { errorHandler } from "../../../middlewares/errorHandler";
 import { RefreshToken } from "../../auth/model";
 import { User } from "../../users/model";
+import { MongoBodyWeightRepository } from "../body-weight.repository";
+import { BodyWeightService } from "../body-weight.service";
 import { TrainingController } from "../controller";
 import { MongoExerciseRepository } from "../exercise.repository";
 import { ExerciseService } from "../exercise.service";
@@ -28,6 +30,8 @@ import {
   trainingModels,
 } from "../models";
 import { trainingRoutes } from "../routes";
+import { MongoRunRepository } from "../run.repository";
+import { RunService } from "../run.service";
 import { seedTrainingExercises } from "../seed";
 import {
   ExerciseLookup,
@@ -71,7 +75,24 @@ function buildTestApp(clock: Clock = fixedClock) {
     mongoTransactions,
     clock,
   );
-  const controller = new TrainingController(exercises, workouts);
+  const runs = new RunService(
+    new MongoRunRepository(),
+    mongoUserAccess,
+    mongoTransactions,
+    clock,
+  );
+  const bodyWeight = new BodyWeightService(
+    new MongoBodyWeightRepository(),
+    mongoUserAccess,
+    mongoTransactions,
+    clock,
+  );
+  const controller = new TrainingController(
+    exercises,
+    workouts,
+    runs,
+    bodyWeight,
+  );
   const app = express();
   app.use(express.json());
   app.use("/api", trainingRoutes(controller));

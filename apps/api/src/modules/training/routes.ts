@@ -26,5 +26,19 @@ export function trainingRoutes(controller: TrainingController): Router {
     asyncHandler(controller.deleteWorkout),
   );
 
+  router.post("/training/runs", asyncHandler(controller.createRun));
+  router.put("/training/runs/:id", asyncHandler(controller.updateRun));
+  router.delete("/training/runs/:id", asyncHandler(controller.deleteRun));
+
+  router.get("/training/body-weight", asyncHandler(controller.listBodyWeight));
+  router.put(
+    "/training/body-weight/:date",
+    asyncHandler(controller.putBodyWeight),
+  );
+  router.delete(
+    "/training/body-weight/:date",
+    asyncHandler(controller.deleteBodyWeight),
+  );
+
   return router;
 }

@@ -1,5 +1,7 @@
 import type { ClientSession } from "mongoose";
 
+export type Range = "30d" | "90d" | "1y" | "all";
+
 export type Exercise = {
   id: string;
   name: string;
@@ -26,6 +28,22 @@ export type Workout = {
   notes: string;
   revision: number;
   exercises: WorkoutExercise[];
+};
+
+export type Run = {
+  id: string;
+  kind: "run";
+  date: string;
+  distanceKm: number;
+  durationSeconds: number;
+  paceSecondsPerKm: number;
+  notes: string;
+  revision: number;
+};
+
+export type BodyWeightEntry = {
+  date: string;
+  weight: number;
 };
 
 export type LastExercisePerformance = {
@@ -146,6 +164,87 @@ export interface WorkoutRepository {
   softDelete(
     userId: string,
     workoutId: string,
+    nextRevision: number,
+    now: Date,
+    session: ClientSession,
+  ): Promise<void>;
+}
+
+export interface RunRepository {
+  create(
+    userId: string,
+    input: {
+      date: string;
+      distanceKm: number;
+      durationSeconds: number;
+      paceSecondsPerKm: number;
+      notes: string;
+    },
+    session: ClientSession,
+  ): Promise<Run>;
+  findById(
+    userId: string,
+    runId: string,
+    session: ClientSession,
+  ): Promise<Run | null>;
+  update(
+    userId: string,
+    runId: string,
+    input: {
+      date: string;
+      distanceKm: number;
+      durationSeconds: number;
+      paceSecondsPerKm: number;
+      notes: string;
+      nextRevision: number;
+    },
+    session: ClientSession,
+  ): Promise<Run>;
+  softDelete(
+    userId: string,
+    runId: string,
+    nextRevision: number,
+    now: Date,
+    session: ClientSession,
+  ): Promise<void>;
+}
+
+export type StoredBodyMetric = {
+  id: string;
+  date: string;
+  weight: number | null;
+  hasOtherMeasurements: boolean;
+  revision: number;
+};
+
+export interface BodyWeightRepository {
+  list(
+    userId: string,
+    from: string | undefined,
+    to: string,
+    session: ClientSession,
+  ): Promise<BodyWeightEntry[]>;
+  findByDate(
+    userId: string,
+    date: string,
+    session: ClientSession,
+  ): Promise<StoredBodyMetric | null>;
+  upsertWeight(
+    userId: string,
+    date: string,
+    weight: number,
+    existing: StoredBodyMetric | null,
+    session: ClientSession,
+  ): Promise<BodyWeightEntry>;
+  clearWeight(
+    userId: string,
+    metricId: string,
+    nextRevision: number,
+    session: ClientSession,
+  ): Promise<void>;
+  softDelete(
+    userId: string,
+    metricId: string,
     nextRevision: number,
     now: Date,
     session: ClientSession,

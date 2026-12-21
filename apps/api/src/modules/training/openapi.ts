@@ -1,4 +1,4 @@
-import { muscleGroups } from "./schemas";
+import { muscleGroups, rangeValues } from "./schemas";
 
 const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
 const id = { type: "string", pattern: "^[a-fA-F0-9]{24}$" };
@@ -20,6 +20,13 @@ const obj = (
 const content = (schema: unknown) => ({ "application/json": { schema } });
 
 const idParam = { name: "id", in: "path", required: true, schema: id };
+const dateParam = { name: "date", in: "path", required: true, schema: day };
+const rangeQuery = {
+  name: "range",
+  in: "query",
+  required: false,
+  schema: { type: "string", enum: [...rangeValues], default: "90d" },
+};
 
 function op(
   summary: string,
@@ -154,6 +161,68 @@ export const trainingSchemas = {
     },
     ["id", "kind", "date", "durationMinutes", "notes", "revision", "exercises"],
   ),
+  TrainingRunInput: obj(
+    {
+      date: day,
+      distanceKm: { type: "number", minimum: 0.01, maximum: 500 },
+      durationSeconds: { type: "integer", minimum: 1, maximum: 172800 },
+      notes,
+    },
+    ["date", "distanceKm", "durationSeconds"],
+    true,
+  ),
+  TrainingRunUpdate: obj(
+    {
+      date: day,
+      distanceKm: { type: "number", minimum: 0.01, maximum: 500 },
+      durationSeconds: { type: "integer", minimum: 1, maximum: 172800 },
+      notes,
+      revision,
+    },
+    ["date", "distanceKm", "durationSeconds", "revision"],
+    true,
+  ),
+  TrainingRun: obj(
+    {
+      id,
+      kind: { type: "string", enum: ["run"] },
+      date: day,
+      distanceKm: { type: "number" },
+      durationSeconds: { type: "integer" },
+      paceSecondsPerKm: { type: "integer" },
+      notes: { type: "string" },
+      revision,
+    },
+    [
+      "id",
+      "kind",
+      "date",
+      "distanceKm",
+      "durationSeconds",
+      "paceSecondsPerKm",
+      "notes",
+      "revision",
+    ],
+  ),
+  TrainingBodyWeightInput: obj(
+    {
+      weight: {
+        type: "number",
+        exclusiveMinimum: true,
+        minimum: 0,
+        maximum: 500,
+      },
+    },
+    ["weight"],
+    true,
+  ),
+  TrainingBodyWeightEntry: obj(
+    {
+      date: day,
+      weight: { type: "number" },
+    },
+    ["date", "weight"],
+  ),
   TrainingDeleteRevision: obj({ revision }, ["revision"], true),
   TrainingLastExercise: obj(
     {
@@ -216,5 +285,47 @@ export const trainingPaths = {
       "TrainingWorkoutUpdate",
     ),
     delete: op("Xóa buổi tập tạ", {}, [idParam], "TrainingDeleteRevision", 204),
+  },
+  "/training/runs": {
+    post: op(
+      "Lưu buổi chạy bộ",
+      ref("TrainingRun"),
+      [],
+      "TrainingRunInput",
+      201,
+    ),
+  },
+  "/training/runs/{id}": {
+    put: op(
+      "Cập nhật buổi chạy bộ",
+      ref("TrainingRun"),
+      [idParam],
+      "TrainingRunUpdate",
+    ),
+    delete: op(
+      "Xóa buổi chạy bộ",
+      {},
+      [idParam],
+      "TrainingDeleteRevision",
+      204,
+    ),
+  },
+  "/training/body-weight": {
+    get: op(
+      "Lịch sử cân nặng cũ nhất trước",
+      obj({ items: { type: "array", items: ref("TrainingBodyWeightEntry") } }, [
+        "items",
+      ]),
+      [rangeQuery],
+    ),
+  },
+  "/training/body-weight/{date}": {
+    put: op(
+      "Ghi hoặc cập nhật cân nặng theo ngày",
+      ref("TrainingBodyWeightEntry"),
+      [dateParam],
+      "TrainingBodyWeightInput",
+    ),
+    delete: op("Xóa cân nặng theo ngày", {}, [dateParam], undefined, 204),
   },
 };
