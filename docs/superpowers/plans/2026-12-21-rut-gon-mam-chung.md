@@ -37,6 +37,7 @@ Giai đoạn 2 chỉ bắt đầu khi giai đoạn 1 đã gộp vào `simplify/m
 - Không sửa `apps/web`. Không đổi hợp đồng API ở mục 4.
 - Không push, không merge, không đổi nhánh, không sửa lịch sử Git. Chỉ commit trên nhánh của mình.
 - Không chạm `.local`, `.env`, cơ sở dữ liệu thật. Test chỉ dùng `MongoMemoryReplSet`. Không chạy `npm run dev` hoặc `seed:demo:local`.
+- Hai file cũ `admin/tests/last-admin.test.ts` và `shared/tests/shared.test.ts` sai định dạng sẵn từ trước; bỏ qua, không sửa.
 - Không thêm thư viện, không tắt luật lint, không hạ ngưỡng coverage 80%, không bỏ qua test hỏng.
 - Không để `TODO`, code giả hay hàm không ai dùng.
 - Thông báo lỗi tiếng Việt; tên biến, hàm và commit tiếng Anh.
@@ -498,7 +499,7 @@ Test `workflows.test.ts` do B viết lại, nên A được phép bỏ qua riên
 Trước khi báo xong, A và B chạy từ thư mục gốc của mình:
 
 ```powershell
-npx prettier --check apps/api
+npx prettier --check <các file hoặc thư mục bạn đã sửa>
 npm run lint -w @mam-chung/api
 npm test -w @mam-chung/api
 npm run build -w @mam-chung/api
