@@ -28,6 +28,7 @@ test("configuration uses independent secrets and real lines", () => {
   );
   assert.equal(entries.DOMAIN, "example.com");
   assert.equal(entries.ACME_EMAIL, "ops@example.com");
+  assert.equal(entries.REGISTRATION_OPEN, "false");
   const secrets = [
     entries.JWT_SECRET,
     entries.MONGO_ROOT_PASSWORD,

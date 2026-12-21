@@ -12,7 +12,7 @@ function configuration(domain, email) {
   if (!/^[a-z0-9.!%+_-]+@[a-z0-9.-]+\.[a-z]{2,63}$/i.test(email || ""))
     throw Error("Use a valid certificate contact email.");
   const secret = () => crypto.randomBytes(48).toString("base64url");
-  return `DOMAIN=${domain.toLowerCase()}\nACME_EMAIL=${email}\nJWT_SECRET=${secret()}\nMONGO_ROOT_PASSWORD=${secret()}\nMONGO_APP_PASSWORD=${secret()}\nMONGO_BACKUP_PASSWORD=${secret()}\nBACKUP_INTERVAL_SECONDS=86400\n`;
+  return `DOMAIN=${domain.toLowerCase()}\nACME_EMAIL=${email}\nJWT_SECRET=${secret()}\nMONGO_ROOT_PASSWORD=${secret()}\nMONGO_APP_PASSWORD=${secret()}\nMONGO_BACKUP_PASSWORD=${secret()}\nBACKUP_INTERVAL_SECONDS=86400\nREGISTRATION_OPEN=false\n`;
 }
 function writeConfiguration(file, domain, email) {
   const content = configuration(domain, email);
