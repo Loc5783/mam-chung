@@ -1,11 +1,8 @@
-import { dashboardSchemas, dashboardPaths } from "../modules/dashboard/openapi";
-import { fitnessSchemas, fitnessPaths } from "../modules/fitness/openapi";
-import { taskSchemas, taskPaths } from "../modules/tasks/openapi";
-import { sharedSchemas, sharedPaths } from "../modules/shared/openapi";
-import { coupleSchemas, couplePaths } from "../modules/couples/openapi";
-import { planningSchemas, planningPaths } from "../modules/planning/openapi";
-import { financeSchemas, financePaths } from "../modules/finance/openapi";
-import { adminSchemas, adminPaths } from "../modules/admin/openapi";
+import { ledgerPaths } from "../modules/ledger/openapi";
+import { savingsPaths } from "../modules/savings/openapi";
+import { reportsPaths } from "../modules/reports/openapi";
+import { trainingSchemas, trainingPaths } from "../modules/training/openapi";
+import { todoSchemas, todoPaths } from "../modules/todos/openapi";
 const error = {
   description: "Lỗi thống nhất",
   content: {
@@ -40,7 +37,7 @@ export const openapi = {
     title: "Mầm Chung API",
     version: "1.1.0",
     description:
-      "Giai đoạn 10 — Dashboard, thông báo trong ứng dụng; tài khoản, tài chính cá nhân, kế hoạch, Couple, tài chính chung, công việc và tập luyện riêng tư. Refresh token chỉ được đặt trong cookie httpOnly; không trả qua JSON.",
+      "Tài khoản, sổ thu chi, tiết kiệm, báo cáo, tập luyện và việc cần làm. Refresh token chỉ được đặt trong cookie httpOnly; không trả qua JSON.",
   },
   components: {
     securitySchemes: {
@@ -61,14 +58,8 @@ export const openapi = {
           },
         },
       },
-      ...dashboardSchemas,
-      ...fitnessSchemas,
-      ...taskSchemas,
-      ...sharedSchemas,
-      ...financeSchemas,
-      ...planningSchemas,
-      ...coupleSchemas,
-      ...adminSchemas,
+      ...trainingSchemas,
+      ...todoSchemas,
       Error: {
         type: "object",
         properties: {
@@ -90,8 +81,6 @@ export const openapi = {
           email: { type: "string" },
           avatar: { type: "string", nullable: true },
           timezone: { type: "string" },
-          coupleId: { type: "string", nullable: true },
-          role: { type: "string", enum: ["user", "admin"] },
           createdAt: { type: "string", format: "date-time" },
         },
       },
@@ -157,14 +146,11 @@ export const openapi = {
     },
   },
   paths: {
-    ...apiPaths(dashboardPaths),
-    ...apiPaths(fitnessPaths),
-    ...apiPaths(taskPaths),
-    ...apiPaths(financePaths),
-    ...apiPaths(couplePaths),
-    ...apiPaths(sharedPaths),
-    ...apiPaths(planningPaths),
-    ...apiPaths(adminPaths),
+    ...apiPaths(ledgerPaths),
+    ...apiPaths(savingsPaths),
+    ...apiPaths(reportsPaths),
+    ...apiPaths(trainingPaths),
+    ...apiPaths(todoPaths),
     "/api/health": {
       get: {
         summary: "Kiểm tra tình trạng hệ thống",
@@ -188,11 +174,36 @@ export const openapi = {
         },
       },
     },
+    "/api/auth/registration-status": {
+      get: {
+        summary: "Trạng thái đăng ký",
+        responses: {
+          "200": {
+            description: "Có cho phép tạo tài khoản",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["open"],
+                  properties: { open: { type: "boolean" } },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
     "/api/auth/register": {
       post: {
         summary: "Đăng ký",
         requestBody: body("Register"),
-        responses: { "201": session, "400": error, "409": error, "429": error },
+        responses: {
+          "201": session,
+          "400": error,
+          "403": error,
+          "409": error,
+          "429": error,
+        },
       },
     },
     "/api/auth/login": {

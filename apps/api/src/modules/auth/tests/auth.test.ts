@@ -253,7 +253,6 @@ describe("Auth và người dùng trên MongoDB replica set", () => {
       .send({
         name: "Hacked",
         userId: b.body.user.id,
-        coupleId: b.body.user.id,
       });
     expect(illegal.status).toBe(400);
     const updated = await request(app)
@@ -394,40 +393,48 @@ describe("Auth và người dùng trên MongoDB replica set", () => {
       ).status,
     ).toBe(401);
   });
-  test("không xóa tài khoản đang thuộc couple để tránh dữ liệu mồ côi", async () => {
+  test("xóa mềm tài khoản cũ và giữ dữ liệu liên kết đã lưu", async () => {
     const first = await register();
-    await User.updateOne(
-      { _id: first.body.user.id },
-      { $set: { coupleId: new mongoose.Types.ObjectId() } },
-    );
-    expect(
-      (
-        await request(app)
-          .delete("/api/users/me")
-          .auth(first.body.accessToken, { type: "bearer" })
-          .send({ password: account.password })
-      ).status,
-    ).toBe(409);
+    const _id = new mongoose.Types.ObjectId(first.body.user.id);
+    const legacy = { coupleId: new mongoose.Types.ObjectId(), role: "admin" };
+    const users = mongoose.connection.collection("users");
+    await users.updateOne({ _id }, { $set: legacy });
+    const profile = await me(first.body.accessToken);
+    expect(profile.status).toBe(200);
+    for (const key of Object.keys(legacy)) {
+      expect(profile.body).not.toHaveProperty(key);
+      expect(first.body.user).not.toHaveProperty(key);
+    }
+    await request(app)
+      .delete("/api/users/me")
+      .auth(first.body.accessToken, { type: "bearer" })
+      .send({ password: account.password })
+      .expect(204);
+    expect(await users.findOne({ _id })).toMatchObject({
+      ...legacy,
+      deletedAt: expect.any(Date),
+    });
+    expect((await me(first.body.accessToken)).status).toBe(401);
   });
-  test("coupleId luôn lấy từ DB, không tin claim client", async () => {
-    const first = await register();
-    const coupled = new mongoose.Types.ObjectId();
-    await User.updateOne(
-      { _id: first.body.user.id },
-      { $set: { coupleId: coupled } },
-    );
-    const claims = jwt.decode(first.body.accessToken) as jwt.JwtPayload;
-    const token = jwt.sign(
-      { family: claims.family, version: claims.version, coupleId: "attacker" },
-      env.JWT_SECRET,
-      {
-        subject: claims.sub,
-        issuer: "mam-chung",
-        audience: "mam-chung-web",
-        expiresIn: "15m",
-      },
-    );
-    expect((await me(token)).body.coupleId).toBe(coupled.toString());
+  test("trạng thái đăng ký và quyền tạo tài khoản dùng cùng cấu hình", async () => {
+    const original = env.REGISTRATION_OPEN;
+    try {
+      env.REGISTRATION_OPEN = false;
+      await request(app)
+        .get("/api/auth/registration-status")
+        .expect(200, { open: false });
+      const denied = await register();
+      expect(denied.status).toBe(403);
+      expect(denied.body.error.code).toBe("REGISTRATION_CLOSED");
+      expect(await User.countDocuments()).toBe(0);
+      env.REGISTRATION_OPEN = true;
+      await request(app)
+        .get("/api/auth/registration-status")
+        .expect(200, { open: true });
+      expect((await register()).status).toBe(201);
+    } finally {
+      env.REGISTRATION_OPEN = original;
+    }
   });
   test("chặn Origin ngoài whitelist và JSON lỗi", async () => {
     expect(
@@ -550,13 +557,7 @@ describe("adminResetPassword (quản trị đặt lại mật khẩu không cầ
     expect(result.temporaryPassword.length).toBeGreaterThanOrEqual(16);
     expect(/(?=.*[A-Za-z])(?=.*\d)/.test(result.temporaryPassword)).toBe(true);
 
-    // Mật khẩu tạm không được xuất hiện trong log
-    expect(logSpy).toHaveBeenCalled();
-    const loggedCalls = logSpy.mock.calls;
-    for (const call of loggedCalls) {
-      const serialized = JSON.stringify(call);
-      expect(serialized).not.toContain(result.temporaryPassword);
-    }
+    expect(logSpy).not.toHaveBeenCalled();
     logSpy.mockRestore();
 
     // Mật khẩu cũ bị từ chối

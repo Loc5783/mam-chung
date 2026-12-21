@@ -4,7 +4,7 @@ process.env.JWT_SECRET = "test-secret-longer-than-thirty-two-characters";
 import request from "supertest";
 import { app, createApp } from "../app";
 import { env } from "../config/env";
-import { requireMoney, splitEqual } from "../utils/money";
+import { requireMoney } from "../utils/money";
 describe("Nền tảng API", () => {
   test("Swagger gọi đúng tiền tố API cho tất cả nhóm nghiệp vụ", async () => {
     const res = await request(app).get("/api/openapi.json");
@@ -13,19 +13,17 @@ describe("Nền tảng API", () => {
       Object.keys(res.body.paths).every((path) => path.startsWith("/api/")),
     ).toBe(true);
     for (const path of [
-      "/api/wallets",
-      "/api/transactions",
-      "/api/budgets",
-      "/api/couples",
-      "/api/shared-wallets",
-      "/api/tasks",
-      "/api/exercises",
-      "/api/dashboard",
-      "/api/notifications",
+      "/api/ledger/categories",
+      "/api/ledger/entries",
+      "/api/savings-goals",
+      "/api/reports/overview",
+      "/api/training/workouts",
+      "/api/todos",
+      "/api/auth/registration-status",
     ]) {
       expect(res.body.paths[path]).toBeDefined();
     }
-    expect(res.body.paths["/api/wallets"].post.security).toEqual([
+    expect(res.body.paths["/api/ledger/entries"].post.security).toEqual([
       { bearerAuth: [] },
     ]);
     expect(
@@ -50,11 +48,21 @@ describe("Nền tảng API", () => {
     expect(() => requireMoney(1.5)).toThrow();
     expect(() => requireMoney(Number.MAX_SAFE_INTEGER + 1)).toThrow();
   });
-  test("phần dư khi chia tiền thuộc payer", () => {
-    expect(splitEqual(101, "a", "b")).toEqual([
-      { userId: "a", shareAmount: 51 },
-      { userId: "b", shareAmount: 50 },
-    ]);
+  test.each([
+    "wallets",
+    "transactions",
+    "budgets",
+    "tasks",
+    "exercises",
+    "dashboard",
+    "admin/users",
+    "goals",
+    "reports/monthly",
+  ])("đường dẫn cũ %s trả 404", async (path) => {
+    const res = await request(app)
+      .get("/api/" + path)
+      .expect(404);
+    expect(res.body.error.code).toBe("NOT_FOUND");
   });
   type MutableEnv = {
     NODE_ENV: "development" | "test" | "production";

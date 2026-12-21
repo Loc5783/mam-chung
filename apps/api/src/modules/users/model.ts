@@ -6,8 +6,6 @@ const userSchema = new Schema(
     name: { type: String, required: true },
     avatar: { type: String, default: null },
     timezone: { type: String, default: "Asia/Ho_Chi_Minh" },
-    coupleId: { type: Schema.Types.ObjectId, default: null },
-    role: { type: String, enum: ["user", "admin"], default: "user" },
     disabledAt: { type: Date, default: null },
     lastLoginAt: { type: Date, default: null },
     securityVersion: { type: Number, default: 0 },
@@ -27,8 +25,6 @@ export function publicUser(user: UserDocument) {
     name: user.name,
     avatar: user.avatar,
     timezone: user.timezone,
-    coupleId: user.coupleId?.toString() ?? null,
-    role: (user.role ?? "user") as "user" | "admin",
     createdAt: user.createdAt,
   };
 }

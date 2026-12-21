@@ -8,7 +8,7 @@ import express, { RequestHandler } from "express";
 import { errorHandler } from "../../../middlewares/errorHandler";
 jest.mock("../../../middlewares/auth", () => ({
   auth: ((req, _res, next) => {
-    req.user = { id: req.get("actor")!, family: "test", coupleId: null };
+    req.user = { id: req.get("actor")!, family: "test" };
     next();
   }) as RequestHandler,
 }));
