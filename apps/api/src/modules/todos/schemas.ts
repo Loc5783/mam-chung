@@ -1,0 +1,40 @@
+import { z } from "zod";
+import { day, pagination, revision } from "../../core/schemas";
+
+export const recurrenceValues = ["none", "daily", "weekly", "monthly"] as const;
+export const todoViewValues = ["today", "open", "done"] as const;
+
+export const emptyQuerySchema = z.object({}).strict();
+
+export const todoListQuerySchema = pagination
+  .extend({
+    view: z.enum(todoViewValues).default("open"),
+  })
+  .strict();
+
+const titleSchema = z
+  .string()
+  .trim()
+  .min(1, "Vui lòng nhập tên việc cần làm.")
+  .max(200, "Tên việc cần làm tối đa 200 ký tự.");
+
+export const todoCreateSchema = z
+  .object({
+    title: titleSchema,
+    deadline: day.nullable().optional(),
+    important: z.boolean().optional(),
+    recurrence: z.enum(recurrenceValues).optional(),
+  })
+  .strict();
+
+export const todoUpdateSchema = z
+  .object({
+    revision,
+    title: titleSchema.optional(),
+    deadline: day.nullable().optional(),
+    important: z.boolean().optional(),
+    recurrence: z.enum(recurrenceValues).optional(),
+  })
+  .strict();
+
+export const todoRevisionSchema = z.object({ revision }).strict();

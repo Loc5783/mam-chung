@@ -1,0 +1,284 @@
+import { ClientSession, Types } from "mongoose";
+import { TodoTask } from "./models";
+import {
+  Recurrence,
+  StoredTodo,
+  TodoPriority,
+  TodoRepository,
+  TodoStatus,
+  TodoView,
+} from "./types";
+
+const toStoredTodo = (doc: InstanceType<typeof TodoTask>): StoredTodo => ({
+  id: doc.id as string,
+  title: doc.title,
+  description: doc.description ?? "",
+  deadline: doc.deadline ?? null,
+  priority: (doc.priority ?? "MEDIUM") as TodoPriority,
+  status: (doc.status ?? "TODO") as TodoStatus,
+  recurrence: (doc.recurrence ?? "none") as Recurrence,
+  anchorDay: doc.anchorDay ?? null,
+  completedAt: doc.completedAt ?? null,
+  creatorName: doc.creatorName,
+  listId: doc.listId ? doc.listId.toString() : null,
+  revision: doc.revision ?? 0,
+});
+
+function baseFilter(userId: string) {
+  return {
+    createdBy: new Types.ObjectId(userId),
+    coupleId: null,
+    kind: { $in: ["task", null] },
+    deletedAt: null,
+    status: { $ne: "CANCELLED" },
+  };
+}
+
+const openRankStage = {
+  $addFields: {
+    hasNoDeadline: {
+      $cond: [{ $eq: [{ $ifNull: ["$deadline", null] }, null] }, 1, 0],
+    },
+    importantRank: {
+      $cond: [{ $in: ["$priority", ["HIGH", "URGENT"]] }, 0, 1],
+    },
+  },
+};
+
+const openSortStage = {
+  $sort: {
+    hasNoDeadline: 1 as const,
+    deadline: 1 as const,
+    importantRank: 1 as const,
+    createdAt: -1 as const,
+    _id: -1 as const,
+  },
+};
+
+export class MongoTodoRepository implements TodoRepository {
+  async list(
+    userId: string,
+    view: TodoView,
+    today: string,
+    page: number,
+    limit: number,
+    session: ClientSession,
+  ): Promise<{ items: StoredTodo[]; total: number }> {
+    const skip = (page - 1) * limit;
+
+    if (view === "done") {
+      const filter = { ...baseFilter(userId), status: "DONE" };
+      const total = await TodoTask.countDocuments(filter).session(session);
+      const rows = await TodoTask.find(filter)
+        .sort({ completedAt: -1, updatedAt: -1, _id: -1 })
+        .skip(skip)
+        .limit(limit)
+        .session(session);
+      return { items: rows.map(toStoredTodo), total };
+    }
+
+    const filter = {
+      ...baseFilter(userId),
+      status: { $nin: ["DONE", "CANCELLED"] },
+      ...(view === "today" ? { deadline: { $ne: null, $lte: today } } : {}),
+    };
+    const total = await TodoTask.countDocuments(filter).session(session);
+    const rows = await TodoTask.aggregate([
+      { $match: filter },
+      openRankStage,
+      openSortStage,
+      { $skip: skip },
+      { $limit: limit },
+    ]).session(session);
+
+    return {
+      items: rows.map((row) => toStoredTodo(TodoTask.hydrate(row))),
+      total,
+    };
+  }
+
+  async findById(
+    userId: string,
+    todoId: string,
+    session: ClientSession,
+  ): Promise<StoredTodo | null> {
+    const doc = await TodoTask.findOne({
+      _id: todoId,
+      ...baseFilter(userId),
+    }).session(session);
+    return doc ? toStoredTodo(doc) : null;
+  }
+
+  async create(
+    userId: string,
+    input: {
+      title: string;
+      description?: string;
+      deadline: string | null;
+      priority: TodoPriority;
+      recurrence: Recurrence;
+      anchorDay: number | null;
+      creatorName: string;
+      sourceTaskId?: string | null;
+      listId?: string | null;
+    },
+    session: ClientSession,
+  ): Promise<StoredTodo> {
+    const [doc] = await TodoTask.create(
+      [
+        {
+          title: input.title,
+          description: input.description ?? "",
+          deadline: input.deadline,
+          priority: input.priority,
+          status: "TODO",
+          createdBy: userId,
+          creatorName: input.creatorName,
+          coupleId: null,
+          kind: "task",
+          recurrence: input.recurrence,
+          anchorDay: input.anchorDay,
+          sourceTaskId: input.sourceTaskId ?? null,
+          listId: input.listId ?? null,
+          revision: 0,
+        },
+      ],
+      { session },
+    );
+    return toStoredTodo(doc);
+  }
+
+  async update(
+    userId: string,
+    todoId: string,
+    input: {
+      title: string;
+      deadline: string | null;
+      priority: TodoPriority;
+      recurrence: Recurrence;
+      anchorDay: number | null;
+      nextRevision: number;
+    },
+    session: ClientSession,
+  ): Promise<StoredTodo> {
+    const doc = await TodoTask.findOneAndUpdate(
+      { _id: todoId, ...baseFilter(userId) },
+      {
+        $set: {
+          title: input.title,
+          deadline: input.deadline,
+          priority: input.priority,
+          recurrence: input.recurrence,
+          anchorDay: input.anchorDay,
+          revision: input.nextRevision,
+        },
+      },
+      { new: true, session },
+    );
+    return toStoredTodo(doc!);
+  }
+
+  async markCompleted(
+    userId: string,
+    todoId: string,
+    completedAt: Date,
+    nextRevision: number,
+    session: ClientSession,
+  ): Promise<StoredTodo> {
+    const doc = await TodoTask.findOneAndUpdate(
+      { _id: todoId, ...baseFilter(userId) },
+      {
+        $set: {
+          status: "DONE",
+          completedAt,
+          completedBy: userId,
+          revision: nextRevision,
+        },
+      },
+      { new: true, session },
+    );
+    return toStoredTodo(doc!);
+  }
+
+  async markReopened(
+    userId: string,
+    todoId: string,
+    nextRevision: number,
+    session: ClientSession,
+  ): Promise<StoredTodo> {
+    const doc = await TodoTask.findOneAndUpdate(
+      { _id: todoId, ...baseFilter(userId) },
+      {
+        $set: {
+          status: "TODO",
+          completedAt: null,
+          completedBy: null,
+          revision: nextRevision,
+        },
+      },
+      { new: true, session },
+    );
+    return toStoredTodo(doc!);
+  }
+
+  async hasSpawnedFrom(
+    sourceTaskId: string,
+    session: ClientSession,
+  ): Promise<boolean> {
+    const exists = await TodoTask.exists({ sourceTaskId }).session(session);
+    return Boolean(exists);
+  }
+
+  async softDelete(
+    userId: string,
+    todoId: string,
+    deletedAt: Date,
+    nextRevision: number,
+    session: ClientSession,
+  ): Promise<void> {
+    await TodoTask.updateOne(
+      { _id: todoId, ...baseFilter(userId) },
+      { $set: { deletedAt, revision: nextRevision } },
+      { session },
+    );
+  }
+
+  async summary(
+    userId: string,
+    today: string,
+    session: ClientSession,
+  ): Promise<{ today: number; overdue: number; items: StoredTodo[] }> {
+    const openBase = {
+      ...baseFilter(userId),
+      status: { $nin: ["DONE", "CANCELLED"] },
+    };
+
+    const [todayCount, overdueCount, topRows] = await Promise.all([
+      TodoTask.countDocuments({
+        ...openBase,
+        deadline: today,
+      }).session(session),
+      TodoTask.countDocuments({
+        ...openBase,
+        deadline: { $ne: null, $lt: today },
+      }).session(session),
+      TodoTask.aggregate([
+        {
+          $match: {
+            ...openBase,
+            deadline: { $ne: null, $lte: today },
+          },
+        },
+        openRankStage,
+        openSortStage,
+        { $limit: 5 },
+      ]).session(session),
+    ]);
+
+    return {
+      today: todayCount,
+      overdue: overdueCount,
+      items: topRows.map((row) => toStoredTodo(TodoTask.hydrate(row))),
+    };
+  }
+}
