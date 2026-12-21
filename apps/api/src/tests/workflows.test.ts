@@ -2,51 +2,65 @@ process.env.NODE_ENV = "test";
 process.env.MONGODB_URI = "mongodb://127.0.0.1/test?replicaSet=rs0";
 process.env.JWT_SECRET =
   "workflow-test-secret-longer-than-thirty-two-characters";
+
 import mongoose from "mongoose";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import request from "supertest";
 import { createApp } from "../app";
-import { seedCategories } from "../seeds/categories";
-import { seedExercises } from "../modules/fitness/seed";
-let db: MongoMemoryReplSet,
-  app: ReturnType<typeof createApp>,
-  sequence = 0;
-let a: { accessToken: string; user: { id: string } },
-  b: typeof a,
-  outsider: typeof a;
-let cookie: string, food: string, exercise: string;
+import { seedLedgerCategories } from "../modules/ledger/seed";
+import { seedTrainingExercises } from "../modules/training/seed";
+
+type Actor = { accessToken: string; user: { id: string; name: string } };
+
+let db: MongoMemoryReplSet;
+let app: ReturnType<typeof createApp>;
+let sequence = 0;
+
 const password = "Workflow2026!";
-const day = new Intl.DateTimeFormat("en-CA", {
+const today = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Asia/Ho_Chi_Minh",
   year: "numeric",
   month: "2-digit",
   day: "2-digit",
 }).format(new Date());
+const currentMonth = today.slice(0, 7);
+
 function call(
-  actor: typeof a,
+  actor: Actor,
   method: "get" | "post" | "put" | "delete" | "patch",
   path: string,
   body?: Record<string, unknown>,
-  status = 200,
+  expectedStatus = 200,
 ) {
   const req = request(app)
     [method]("/api" + path)
     .auth(actor.accessToken, { type: "bearer" });
-  return (body === undefined ? req : req.send(body)).expect(status);
+  return (body === undefined ? req : req.send(body)).expect(expectedStatus);
 }
-async function pair() {
-  await call(
-    a,
-    "post",
-    "/couples",
-    { name: "Workflow pair", anniversary: day },
-    201,
-  );
-  const invite = (await call(a, "post", "/couples/invite", {}, 201)).body;
-  await call(b, "get", "/couples/invite/" + invite.code);
-  await call(b, "post", "/couples/accept", { code: invite.code });
+
+async function registerPair(): Promise<[Actor, Actor]> {
+  sequence++;
+  const first = await request(app)
+    .post("/api/auth/register")
+    .send({
+      name: "Minh",
+      email: `workflow-${sequence}-a@example.test`,
+      password,
+    })
+    .expect(201);
+  const second = await request(app)
+    .post("/api/auth/register")
+    .send({
+      name: "Lan",
+      email: `workflow-${sequence}-b@example.test`,
+      password,
+    })
+    .expect(201);
+  return [first.body as Actor, second.body as Actor];
 }
+
 jest.setTimeout(45000);
+
 beforeAll(async () => {
   db = await MongoMemoryReplSet.create({
     binary: { version: "7.0.14" },
@@ -56,388 +70,455 @@ beforeAll(async () => {
   await Promise.all(
     mongoose.modelNames().map((name) => mongoose.model(name).init()),
   );
-  await seedCategories();
-  await seedExercises();
+  await seedLedgerCategories();
+  await seedTrainingExercises();
 }, 180000);
-beforeEach(async () => {
+
+beforeEach(() => {
   app = createApp();
-  sequence++;
-  const sessions = [];
-  for (const label of ["a", "b", "outsider"]) {
-    const res = await request(app)
-      .post("/api/auth/register")
-      .send({
-        name: "User " + label,
-        email: `workflow-${sequence}-${label}@example.test`,
-        password,
-      })
-      .expect(201);
-    sessions.push(res.body);
-    if (label === "a")
-      cookie = (res.headers["set-cookie"] as unknown as string[])[0].split(
-        ";",
-      )[0];
-  }
-  [a, b, outsider] = sessions;
-  food = (
-    await call(a, "get", "/categories?type=expense&limit=100")
-  ).body.items.find((x: { name: string }) => x.name === "Ăn uống").id;
-  exercise = (await call(a, "get", "/exercises")).body.items.find(
-    (x: { name: string }) => x.name === "Bench Press",
-  ).id;
 });
+
 afterAll(async () => {
   await mongoose.disconnect();
   await db?.stop();
 });
-it("register → refresh rotation → logout invalidates session and refuses foreign Origin", async () => {
-  await request(app)
-    .put("/api/users/me")
-    .auth(a.accessToken, { type: "bearer" })
-    .set("Origin", "https://foreign.test")
-    .send({ name: "Injected" })
-    .expect(403);
-  const refreshed = await request(app)
-    .post("/api/auth/refresh")
-    .set("Cookie", cookie)
-    .expect(200);
-  expect(refreshed.body.user.id).toBe(a.user.id);
-  expect(JSON.stringify(refreshed.body)).not.toMatch(
-    /passwordHash|refreshToken/,
-  );
-  const token = refreshed.body.accessToken;
-  await request(app)
-    .post("/api/auth/logout")
-    .auth(token, { type: "bearer" })
-    .expect(204);
-  await request(app)
-    .get("/api/users/me")
-    .auth(token, { type: "bearer" })
-    .expect(401);
-  await request(app)
-    .post("/api/auth/refresh")
-    .set("Cookie", cookie)
-    .expect(401);
-  await call(b, "get", "/users/me");
-});
-it("wallet → expense/update → transfer/rollback → budget/goal/CSV → undo", async () => {
-  const w = (
-    await call(
-      a,
-      "post",
-      "/wallets",
-      { name: "Cash", type: "cash", initialBalance: 1000 },
-      201,
-    )
-  ).body;
-  const target = (
-    await call(a, "post", "/wallets", { name: "Bank", type: "bank" }, 201)
-  ).body;
-  const budget = (
-    await call(
-      a,
-      "post",
-      "/budgets",
-      { categoryId: food, month: day.slice(0, 7), amount: 200 },
-      201,
-    )
-  ).body;
-  const tx = (
-    await call(
-      a,
-      "post",
-      "/transactions",
-      {
-        walletId: w.id,
-        categoryId: food,
+
+describe("Simplified end-to-end HTTP workflows", () => {
+  it("flow 1: register -> record expense -> monthly summary -> report overview (isolated from second account)", async () => {
+    const [owner, stranger] = await registerPair();
+
+    const categoriesRes = await call(owner, "get", "/ledger/categories");
+    const food = categoriesRes.body.items.find(
+      (c: { name: string; type: string; isSystem: boolean }) =>
+        c.isSystem && c.type === "expense" && c.name === "Ăn uống",
+    );
+    expect(food).toBeDefined();
+
+    const createdEntry = (
+      await call(
+        owner,
+        "post",
+        "/ledger/entries",
+        {
+          type: "expense",
+          amount: 45000,
+          categoryId: food.id,
+          date: today,
+          note: "Phở bò buổi sáng",
+        },
+        201,
+      )
+    ).body;
+    expect(createdEntry).toMatchObject({
+      type: "expense",
+      amount: 45000,
+      date: today,
+      categoryId: food.id,
+      categoryName: "Ăn uống",
+      note: "Phở bò buổi sáng",
+    });
+
+    const summary = (
+      await call(owner, "get", `/ledger/summary?month=${currentMonth}`)
+    ).body;
+    expect(summary).toMatchObject({
+      month: currentMonth,
+      income: 0,
+      expense: 45000,
+      net: -45000,
+    });
+    expect(summary.byCategory).toEqual([
+      expect.objectContaining({
+        categoryId: food.id,
+        name: "Ăn uống",
         type: "expense",
-        amount: 250,
-        date: day,
-        description: "Workflow lunch",
-      },
-      201,
-    )
-  ).body;
-  await call(a, "put", "/transactions/" + tx.id, { amount: 300 });
-  await call(
-    a,
-    "post",
-    "/wallets/transfer",
-    { fromWalletId: w.id, toWalletId: target.id, amount: 200, date: day },
-    201,
-  );
-  await call(
-    a,
-    "post",
-    "/wallets/transfer",
-    { fromWalletId: w.id, toWalletId: target.id, amount: 9999, date: day },
-    422,
-  );
-  expect((await call(a, "get", "/wallets/" + w.id)).body.balance).toBe(500);
-  expect((await call(a, "get", "/wallets/" + target.id)).body.balance).toBe(
-    200,
-  );
-  const home = (await call(a, "get", "/dashboard")).body;
-  expect(home.finance.totalBalance).toBe(700);
-  expect(home.finance.expense).toBe(300);
-  expect(
-    home.budgets.items.find((x: { id: string }) => x.id === budget.id).spent,
-  ).toBe(300);
-  expect(
-    (await call(a, "get", "/notifications")).body.items.some(
-      (x: { type: string }) => x.type === "BUDGET_EXCEEDED",
-    ),
-  ).toBe(true);
-  const csv = await call(
-    a,
-    "get",
-    "/transactions/export?from=" + day + "&to=" + day,
-  );
-  expect(csv.headers["content-type"]).toMatch(/csv/);
-  expect(csv.text).toContain("Workflow lunch");
-  const goal = (
-    await call(a, "post", "/goals", { name: "Trip", targetAmount: 1000 }, 201)
-  ).body;
-  await call(
-    a,
-    "post",
-    "/goals/" + goal.id + "/contribute",
-    { amount: 400, date: day },
-    201,
-  );
-  const contribution = (
-    await call(a, "get", "/goals/" + goal.id + "/contributions")
-  ).body.items[0];
-  await call(
-    a,
-    "delete",
-    "/goals/" + goal.id + "/contributions/" + contribution.id,
-    undefined,
-    204,
-  );
-  await call(a, "delete", "/transactions/" + tx.id, undefined, 204);
-  expect((await call(a, "get", "/wallets/" + w.id)).body.balance).toBe(800);
-  expect(
-    (await call(a, "get", "/wallets/" + w.id + "/reconcile", undefined, 404))
-      .status,
-  ).toBe(404);
-  const reconcile = (
-    await call(a, "post", "/wallets/" + w.id + "/reconcile", { repair: false })
-  ).body;
-  expect(reconcile.matched).toBe(true);
-  await call(b, "get", "/wallets/" + w.id, undefined, 404);
-});
-it("invite → joint fund → odd equal split → debtor reports → creditor confirms → archive", async () => {
-  await pair();
-  const fund = (
-    await call(a, "post", "/shared-wallets", { name: "Together" }, 201)
-  ).body;
-  await call(
-    b,
-    "post",
-    "/shared-wallets/" + fund.id + "/contribute",
-    { amount: 1000, date: day },
-    201,
-  );
-  await call(
-    a,
-    "post",
-    "/shared-transactions",
-    {
-      sharedWalletId: fund.id,
-      payerId: a.user.id,
-      amount: 101,
-      date: day,
-      description: "Advance",
-      categoryId: food,
-      splitType: "equal",
-      paidFrom: "personal",
-    },
-    201,
-  );
-  const debts = (await call(b, "get", "/settlements")).body.items;
-  expect(debts).toHaveLength(1);
-  expect(debts[0].amount).toBe(50);
-  await call(a, "put", "/settlements/" + debts[0].id + "/mark-paid", {}, 403);
-  await call(b, "put", "/settlements/" + debts[0].id + "/mark-paid", {});
-  expect(
-    (await call(a, "get", "/notifications")).body.items.some(
-      (x: { type: string }) => x.type === "PAYMENT_CONFIRM",
-    ),
-  ).toBe(true);
-  await call(b, "put", "/settlements/" + debts[0].id + "/confirm", {}, 403);
-  await call(a, "put", "/settlements/" + debts[0].id + "/confirm", {});
-  const shared = (await call(a, "get", "/shared/dashboard")).body;
-  expect(shared.totalBalance).toBe(1000);
-  expect(shared.summary.amount).toBe(0);
-  expect(shared.summary.outstandingCount).toBe(0);
-  await call(
-    outsider,
-    "get",
-    "/shared-wallets?coupleId=" +
-      (await call(a, "get", "/couples/me")).body.couple.id,
-    undefined,
-    404,
-  );
-  await call(
-    a,
-    "delete",
-    "/couples/leave",
-    { confirm: true, dissolve: true },
-    409,
-  );
-  await call(b, "delete", "/couples/leave", { confirm: true });
-  expect((await call(b, "get", "/couples/me")).body.couple).toBeNull();
-});
-it("shared task assignment → comments → revision conflict → recurring successor once", async () => {
-  await pair();
-  const task = (
+        amount: 45000,
+      }),
+    ]);
+
+    const report = (
+      await call(
+        owner,
+        "get",
+        `/reports/overview?months=6&endMonth=${currentMonth}`,
+      )
+    ).body;
+    expect(report.endMonth).toBe(currentMonth);
+    expect(report.months).toHaveLength(6);
+    expect(report.totalIncome).toBe(0);
+    expect(report.totalExpense).toBe(45000);
+    expect(report.months[5]).toEqual({
+      month: currentMonth,
+      income: 0,
+      expense: 45000,
+      net: -45000,
+    });
+    expect(report.categories).toEqual([
+      expect.objectContaining({
+        categoryId: food.id,
+        name: "Ăn uống",
+        amount: 45000,
+      }),
+    ]);
+
+    // Second account sees none of owner's ledger entries, summary, or report data
+    expect(
+      (await call(stranger, "get", `/ledger/entries?month=${currentMonth}`))
+        .body.total,
+    ).toBe(0);
+    expect(
+      (await call(stranger, "get", `/ledger/summary?month=${currentMonth}`))
+        .body,
+    ).toMatchObject({
+      month: currentMonth,
+      income: 0,
+      expense: 0,
+      net: 0,
+      byCategory: [],
+    });
+    expect(
+      (
+        await call(
+          stranger,
+          "get",
+          `/reports/overview?months=6&endMonth=${currentMonth}`,
+        )
+      ).body,
+    ).toMatchObject({
+      totalIncome: 0,
+      totalExpense: 0,
+      categories: [],
+    });
     await call(
-      a,
-      "post",
-      "/tasks",
-      {
-        title: "Daily shared task",
-        scope: "shared",
-        assignedTo: b.user.id,
-        deadline: day,
-        recurrence: "daily",
-        checklist: [{ text: "Pack bag" }],
-      },
-      201,
-    )
-  ).body;
-  expect(
-    (await call(b, "get", "/notifications")).body.items.some(
-      (x: { type: string }) => x.type === "TASK_ASSIGNED",
-    ),
-  ).toBe(true);
-  await call(
-    b,
-    "post",
-    "/tasks/" + task.id + "/comments",
-    { text: "I will do it" },
-    201,
-  );
-  const updated = (
-    await call(b, "put", "/tasks/" + task.id, {
-      revision: task.revision,
-      description: "Ready",
-    })
-  ).body;
-  await call(
-    a,
-    "patch",
-    "/tasks/" + task.id + "/status",
-    { status: "DONE", revision: task.revision },
-    409,
-  );
-  const done = (
-    await call(b, "patch", "/tasks/" + task.id + "/status", {
-      status: "DONE",
-      revision: updated.revision,
-    })
-  ).body;
-  await call(b, "patch", "/tasks/" + task.id + "/status", {
-    status: "DONE",
-    revision: done.revision,
+      stranger,
+      "patch",
+      `/ledger/entries/${createdEntry.id}`,
+      { amount: 90000 },
+      404,
+    );
+    await call(
+      stranger,
+      "delete",
+      `/ledger/entries/${createdEntry.id}`,
+      undefined,
+      404,
+    );
   });
-  const tasks = (await call(a, "get", "/tasks?scope=shared&search=Daily")).body
-    .items;
-  expect(tasks).toHaveLength(2);
-  expect(
-    tasks.filter((x: { status: string }) => x.status === "TODO"),
-  ).toHaveLength(1);
-  await call(outsider, "get", "/tasks/" + task.id, undefined, 404);
-  const personal = (
+
+  it("flow 2: create savings goal -> contribute -> undo contribution (isolated from second account)", async () => {
+    const [owner, stranger] = await registerPair();
+
+    const goal = (
+      await call(
+        owner,
+        "post",
+        "/savings-goals",
+        {
+          name: "Quỹ khẩn cấp",
+          targetAmount: 1000000,
+          notes: "Dự phòng chi tiêu",
+        },
+        201,
+      )
+    ).body;
+    expect(goal).toMatchObject({
+      name: "Quỹ khẩn cấp",
+      targetAmount: 1000000,
+      savedAmount: 0,
+      progress: 0,
+    });
+
+    const contributed = (
+      await call(
+        owner,
+        "post",
+        `/savings-goals/${goal.id}/contributions`,
+        {
+          amount: 250000,
+          date: today,
+          notes: "Góp lần đầu",
+        },
+        201,
+      )
+    ).body;
+    expect(contributed.goal).toMatchObject({
+      id: goal.id,
+      savedAmount: 250000,
+      progress: 25,
+    });
+    expect(contributed.contribution).toMatchObject({
+      amount: 250000,
+      date: today,
+      notes: "Góp lần đầu",
+    });
+
+    const history = (
+      await call(owner, "get", `/savings-goals/${goal.id}/contributions`)
+    ).body;
+    expect(history.total).toBe(1);
+
+    // Second account cannot see, contribute to, undo, or modify owner's savings goal
+    expect((await call(stranger, "get", "/savings-goals")).body.items).toEqual(
+      [],
+    );
     await call(
-      a,
-      "post",
-      "/tasks",
-      { title: "Private task", scope: "personal" },
-      201,
-    )
-  ).body;
-  await call(b, "get", "/tasks/" + personal.id, undefined, 404);
-});
-it("workout → completed sets → template pending sets → edit/delete recalculates private stats", async () => {
-  await pair();
-  const session = (
+      stranger,
+      "get",
+      `/savings-goals/${goal.id}/contributions`,
+      undefined,
+      404,
+    );
     await call(
-      a,
-      "post",
-      "/workout-sessions",
-      { date: day, durationMinutes: 45, notes: "Actual workout" },
-      201,
-    )
-  ).body;
-  const set = (
+      stranger,
+      "delete",
+      `/savings-goals/${goal.id}/contributions/${contributed.contribution.id}`,
+      undefined,
+      404,
+    );
+    await call(stranger, "delete", `/savings-goals/${goal.id}`, undefined, 404);
+
+    // Owner undoes the contribution (returns updated goal with status 200)
+    const undone = (
+      await call(
+        owner,
+        "delete",
+        `/savings-goals/${goal.id}/contributions/${contributed.contribution.id}`,
+        undefined,
+        200,
+      )
+    ).body;
+    expect(undone).toMatchObject({
+      id: goal.id,
+      savedAmount: 0,
+      progress: 0,
+    });
+
+    // Undoing a second time returns 404 and ledger remains untouched
     await call(
-      a,
-      "post",
-      "/workout-sets",
-      {
-        sessionId: session.id,
-        exerciseId: exercise,
-        weight: 50,
-        reps: 8,
-        done: true,
-      },
-      201,
-    )
-  ).body;
-  const stats = (
-    await call(a, "get", "/fitness/stats?from=" + day + "&to=" + day)
-  ).body;
-  expect(stats.stats.rangeSessions).toBe(1);
-  expect(stats.volume[0].volume).toBe(400);
-  const template = (
-    await call(
-      a,
-      "post",
-      "/workout-templates",
-      {
-        name: "Next workout",
-        items: [{ exerciseId: exercise, weight: 50, reps: 8 }],
-      },
-      201,
-    )
-  ).body;
-  const next = (
-    await call(
-      a,
-      "post",
-      "/workout-templates/" + template.id + "/start",
-      { date: day, durationMinutes: 40 },
-      201,
-    )
-  ).body;
-  expect(next.sets.every((x: { done: boolean }) => !x.done)).toBe(true);
-  expect(next.volume).toBe(0);
-  await call(a, "put", "/workout-sets/" + set.id, {
-    weight: 60,
-    revision: set.revision,
+      owner,
+      "delete",
+      `/savings-goals/${goal.id}/contributions/${contributed.contribution.id}`,
+      undefined,
+      404,
+    );
+    expect((await call(owner, "get", "/ledger/entries")).body.total).toBe(0);
   });
-  expect(
-    (await call(a, "get", "/workout-sessions/" + session.id)).body.volume,
-  ).toBe(480);
-  await call(b, "get", "/workout-sessions/" + session.id, undefined, 404);
-  expect(
-    (await call(b, "get", "/fitness/stats?from=" + day + "&to=" + day)).body
-      .stats.rangeSessions,
-  ).toBe(0);
-  const current = (await call(a, "get", "/workout-sessions/" + session.id))
-    .body;
-  await call(
-    a,
-    "delete",
-    "/workout-sessions/" + session.id,
-    { revision: current.revision },
-    204,
-  );
-  await call(a, "get", "/workout-sessions/" + session.id, undefined, 404);
-  expect(
-    (await call(a, "get", "/fitness/stats?from=" + day + "&to=" + day)).body
-      .stats.rangeSessions,
-  ).toBe(1);
+
+  it("flow 3: save strength workout and run -> unified history -> strength and running progress (isolated from second account)", async () => {
+    const [owner, stranger] = await registerPair();
+
+    const exercises = (await call(owner, "get", "/training/exercises")).body
+      .items as { id: string; name: string }[];
+    const bench = exercises.find((e) => e.name === "Bench Press")!;
+    const squat = exercises.find((e) => e.name === "Squat")!;
+    expect(bench).toBeDefined();
+    expect(squat).toBeDefined();
+
+    const workout = (
+      await call(
+        owner,
+        "post",
+        "/training/workouts",
+        {
+          date: today,
+          durationMinutes: 50,
+          notes: "Buổi tạ toàn thân",
+          exercises: [
+            {
+              exerciseId: bench.id,
+              sets: [
+                { weight: 60, reps: 8 },
+                { weight: 65, reps: 5 },
+              ],
+            },
+            {
+              exerciseId: squat.id,
+              sets: [{ weight: 80, reps: 6 }],
+            },
+          ],
+        },
+        201,
+      )
+    ).body;
+    expect(workout.kind).toBe("strength");
+
+    const run = (
+      await call(
+        owner,
+        "post",
+        "/training/runs",
+        {
+          date: today,
+          distanceKm: 5,
+          durationSeconds: 1500,
+          notes: "Chạy bộ công viên",
+        },
+        201,
+      )
+    ).body;
+    expect(run).toMatchObject({
+      kind: "run",
+      distanceKm: 5,
+      durationSeconds: 1500,
+      paceSecondsPerKm: 300,
+    });
+
+    const history = (await call(owner, "get", "/training/history")).body;
+    expect(history.total).toBe(2);
+    expect(history.items.map((x: { kind: string }) => x.kind).sort()).toEqual([
+      "run",
+      "strength",
+    ]);
+
+    const strengthProgress = (
+      await call(
+        owner,
+        "get",
+        `/training/progress/strength?exerciseId=${bench.id}`,
+      )
+    ).body;
+    expect(strengthProgress).toEqual({
+      exerciseId: bench.id,
+      name: "Bench Press",
+      points: [{ date: today, weight: 65, reps: 5 }],
+      record: { date: today, weight: 65, reps: 5 },
+    });
+
+    const runningProgress = (
+      await call(owner, "get", "/training/progress/running")
+    ).body;
+    expect(runningProgress).toMatchObject({
+      points: [{ date: today, distanceKm: 5, paceSecondsPerKm: 300 }],
+      totalRuns: 1,
+      totalDistanceKm: 5,
+    });
+    expect(runningProgress.longest.id).toBe(run.id);
+
+    // Second account sees empty history/progress/summary and gets 404 on owner's sessions
+    expect((await call(stranger, "get", "/training/history")).body.total).toBe(
+      0,
+    );
+    expect((await call(stranger, "get", "/training/summary")).body).toEqual({
+      sessionsThisWeek: 0,
+      last: null,
+    });
+    expect(
+      (
+        await call(
+          stranger,
+          "get",
+          `/training/progress/strength?exerciseId=${bench.id}`,
+        )
+      ).body,
+    ).toEqual({
+      exerciseId: bench.id,
+      name: "Bench Press",
+      points: [],
+      record: null,
+    });
+    expect(
+      (await call(stranger, "get", "/training/progress/running")).body,
+    ).toEqual({
+      points: [],
+      longest: null,
+      totalRuns: 0,
+      totalDistanceKm: 0,
+    });
+    await call(
+      stranger,
+      "get",
+      `/training/workouts/${workout.id}`,
+      undefined,
+      404,
+    );
+    await call(
+      stranger,
+      "delete",
+      `/training/runs/${run.id}`,
+      { revision: 0 },
+      404,
+    );
+  });
+
+  it("flow 4: create recurring todo -> complete -> spawns exactly one successor (isolated from second account)", async () => {
+    const [owner, stranger] = await registerPair();
+
+    const todo = (
+      await call(
+        owner,
+        "post",
+        "/todos",
+        {
+          title: "Đọc sách 30 phút",
+          deadline: today,
+          important: true,
+          recurrence: "daily",
+        },
+        201,
+      )
+    ).body;
+    expect(todo).toMatchObject({
+      title: "Đọc sách 30 phút",
+      deadline: today,
+      important: true,
+      recurrence: "daily",
+      done: false,
+      revision: 0,
+    });
+
+    const completed = (
+      await call(owner, "post", `/todos/${todo.id}/complete`, { revision: 0 })
+    ).body;
+    expect(completed.item.done).toBe(true);
+    expect(completed.next).not.toBeNull();
+    expect(completed.next).toMatchObject({
+      title: "Đọc sách 30 phút",
+      important: true,
+      recurrence: "daily",
+      done: false,
+    });
+    expect(completed.next.deadline > today).toBe(true);
+
+    // Repeating complete is idempotent and does not spawn a second successor
+    const duplicateComplete = (
+      await call(owner, "post", `/todos/${todo.id}/complete`, { revision: 0 })
+    ).body;
+    expect(duplicateComplete.next).toBeNull();
+
+    const openList = (await call(owner, "get", "/todos?view=open")).body;
+    expect(openList.total).toBe(1);
+    expect(openList.items[0].id).toBe(completed.next.id);
+
+    const doneList = (await call(owner, "get", "/todos?view=done")).body;
+    expect(doneList.total).toBe(1);
+    expect(doneList.items[0].id).toBe(todo.id);
+
+    // Second account cannot see or mutate owner's todos
+    expect((await call(stranger, "get", "/todos?view=open")).body.total).toBe(
+      0,
+    );
+    expect((await call(stranger, "get", "/todos?view=done")).body.total).toBe(
+      0,
+    );
+    expect((await call(stranger, "get", "/todos/summary")).body).toEqual({
+      today: 0,
+      overdue: 0,
+      items: [],
+    });
+    await call(
+      stranger,
+      "patch",
+      `/todos/${completed.next.id}`,
+      { revision: 0, title: "Can thiệp" },
+      404,
+    );
+    await call(
+      stranger,
+      "post",
+      `/todos/${completed.next.id}/complete`,
+      { revision: 0 },
+      404,
+    );
+    await call(stranger, "delete", `/todos/${todo.id}`, { revision: 1 }, 404);
+  });
 });

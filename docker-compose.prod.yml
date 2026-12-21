@@ -67,6 +67,7 @@ services:
       MONGODB_URI: mongodb://mam_app:${MONGO_APP_PASSWORD:?Required}@mongo:27017/mam_chung?authSource=mam_chung&replicaSet=rs0
       CORS_ORIGIN: https://${DOMAIN:?Set real domain}
       TRUST_PROXY_HOPS: 2
+      REGISTRATION_OPEN: ${REGISTRATION_OPEN:-false}
     depends_on:
       mongo-init: { condition: service_completed_successfully }
     healthcheck:

@@ -11,11 +11,14 @@ services:
     healthCheckPath: /api/health
     envVars:
       - key: NODE_VERSION
-        value: '24'
+        value: "24"
       - key: NODE_ENV
         value: production
       - key: TRUST_PROXY_HOPS
-        value: '1'
+        value: "1"
+      # Set to 'true' temporarily to register your account, then set back to 'false'.
+      - key: REGISTRATION_OPEN
+        value: "false"
       - key: JWT_SECRET
         generateValue: true
       - key: MONGODB_URI
