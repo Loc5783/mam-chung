@@ -304,7 +304,7 @@ export function parseApiError(error: unknown): ApiErrorInfo {
       return {
         message:
           serverMsg ||
-          "Nội dung vừa được cập nhật bởi người ấy hoặc phiên khác. Vui lòng làm mới để xem bản mới nhất.",
+          "Nội dung vừa được cập nhật ở nơi khác. Vui lòng làm mới để xem bản mới nhất.",
         code: serverCode || "CONFLICT",
         status: 409,
         isNetworkError: false,

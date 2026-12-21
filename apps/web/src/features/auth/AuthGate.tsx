@@ -14,16 +14,16 @@ export function AuthGate() {
   const location = useLocation();
   if (status === "loading")
     return (
-      <main className="session-state">
+      <main className="auth">
         <Card>
-          <h1>Đang mở không gian của bạn…</h1>
+          <h1>Đang mở…</h1>
           <Skeleton />
         </Card>
       </main>
     );
   if (status === "error")
     return (
-      <main className="session-state">
+      <main className="auth">
         <Card>
           <h1>Chưa kết nối được máy chủ</h1>
           <p>Vui lòng kiểm tra kết nối rồi thử lại.</p>

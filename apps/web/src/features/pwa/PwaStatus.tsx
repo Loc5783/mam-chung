@@ -89,12 +89,16 @@ export function PwaStatus() {
               : "Bạn có thể cài Mầm Chung để mở nhanh từ màn hình chính."}
       </p>
       {online && waiting ? (
-        <button className="button" disabled={busy} onClick={update}>
+        <button
+          className="button button-primary"
+          disabled={busy}
+          onClick={update}
+        >
           Cập nhật ứng dụng
         </button>
       ) : online && install ? (
         <button
-          className="button"
+          className="button button-primary"
           disabled={busy}
           onClick={() => void installApp()}
         >
