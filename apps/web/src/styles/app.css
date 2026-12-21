@@ -877,6 +877,37 @@ button.row-main {
   font-weight: 400;
   letter-spacing: 0;
 }
+.measures {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
+}
+.measures button {
+  display: grid;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--raised);
+  color: var(--muted);
+  font-size: 0.88rem;
+  text-align: left;
+  transition:
+    background 0.2s,
+    transform 0.35s var(--spring);
+}
+.measures b {
+  color: var(--ink);
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+}
+.measures button:hover {
+  transform: translateY(-3px);
+}
+.measures [aria-pressed="true"],
+.measures [aria-pressed="true"] b {
+  background: var(--accent);
+  color: var(--on-accent);
+}
 .month-picker {
   display: flex;
   align-items: center;

@@ -271,7 +271,7 @@ describe("B1.2 Runs and body weight", () => {
     ).toBe(0);
   });
 
-  it("upserts body weight on the same day, sorts oldest first by range, and preserves waist measurement when deleting weight on legacy record", async () => {
+  it("upserts body weight on the same day, sorts oldest first by range, keeps every measurement of a day together, and deletes the day as a whole", async () => {
     const { app, bodyWeight } = buildTestApp();
 
     // Put weight twice on the same day -> updates single record
@@ -313,7 +313,7 @@ describe("B1.2 Runs and body weight", () => {
       .set("Authorization", `Bearer ${tokenA}`);
     expect(defaultRange.status).toBe(200);
     expect(defaultRange.body.items).toEqual([
-      { date: "2026-12-10", weight: 69.0 },
+      { date: "2026-12-10", weight: 69.0, waist: 76 },
       { date: "2026-12-21", weight: 68.2 },
     ]);
 
@@ -322,32 +322,39 @@ describe("B1.2 Runs and body weight", () => {
       .set("Authorization", `Bearer ${tokenA}`);
     expect(allRange.body.items).toEqual([
       { date: "2026-06-01", weight: 71.0 },
-      { date: "2026-12-10", weight: 69.0 },
+      { date: "2026-12-10", weight: 69.0, waist: 76 },
       { date: "2026-12-21", weight: 68.2 },
     ]);
 
-    // Deleting legacy record with waist keeps the document and waist, only nulling weight
-    const delLegacy = await request(app)
-      .delete("/api/training/body-weight/2026-12-10")
-      .set("Authorization", `Bearer ${tokenA}`);
-    expect(delLegacy.status).toBe(204);
-
-    const legacyAfter = await TrainingBodyMetric.findOne({
-      userId: userA,
+    // Only the numbers sent change; null clears one
+    const merged = await request(app)
+      .put("/api/training/body-weight/2026-12-10")
+      .set("Authorization", `Bearer ${tokenA}`)
+      .send({ arm: 32.5, calf: 36, shoulders: 112, weight: null });
+    expect(merged.status).toBe(200);
+    expect(merged.body).toEqual({
       date: "2026-12-10",
-      deletedAt: null,
+      waist: 76,
+      arm: 32.5,
+      calf: 36,
+      shoulders: 112,
     });
-    expect(legacyAfter).not.toBeNull();
-    expect(legacyAfter!.weight).toBeNull();
-    expect(legacyAfter!.waist).toBe(76);
 
-    // Deleting again when weight is already null -> 404
-    const delLegacyAgain = await request(app)
-      .delete("/api/training/body-weight/2026-12-10")
+    // A day without weight is still listed
+    const withoutWeight = await request(app)
+      .get("/api/training/body-weight")
       .set("Authorization", `Bearer ${tokenA}`);
-    expect(delLegacyAgain.status).toBe(404);
+    expect(withoutWeight.body.items[0]).toEqual(merged.body);
 
-    // Deleting record without other measurements soft-deletes it and allows re-recording later
+    // Deleting removes the whole day; deleting again -> 404
+    for (const status of [204, 404]) {
+      const del = await request(app)
+        .delete("/api/training/body-weight/2026-12-10")
+        .set("Authorization", `Bearer ${tokenA}`);
+      expect(del.status).toBe(status);
+    }
+
+    // Deleting allows re-recording later
     const delWeightOnly = await request(app)
       .delete("/api/training/body-weight/2026-12-21")
       .set("Authorization", `Bearer ${tokenA}`);
@@ -373,5 +380,7 @@ describe("B1.2 Runs and body weight", () => {
     await expect(
       bodyWeight.put(userA, "2026-12-21", { weight: 501 }),
     ).rejects.toThrow();
+    for (const bad of [{ waist: 301 }, { arm: 0 }, { waist: null }, {}])
+      await expect(bodyWeight.put(userA, "2026-12-21", bad)).rejects.toThrow();
   });
 });

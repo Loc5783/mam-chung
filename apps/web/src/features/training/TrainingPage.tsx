@@ -2,18 +2,18 @@ import { useState } from "react";
 import { Dumbbell, Footprints } from "lucide-react";
 import { Button, PageHeader, Tabs } from "../../components/ui";
 import { useAddParam } from "../../lib/useAddParam";
+import { BodyTab } from "./BodyTab";
 import { ExerciseManager } from "./ExerciseManager";
 import { HistoryTab } from "./HistoryTab";
 import { PlanTab } from "./PlanTab";
 import { ProgressTab } from "./ProgressTab";
 import { RunForm } from "./RunForm";
-import { WeightTab } from "./WeightTab";
 import { WorkoutForm } from "./WorkoutForm";
 const tabs = [
   ["plan", "Lịch tập"],
   ["history", "Lịch sử"],
   ["progress", "Tiến bộ"],
-  ["weight", "Cân nặng"],
+  ["body", "Số đo"],
 ] as const;
 export default function TrainingPage() {
   const [tab, setTab] = useState<(typeof tabs)[number][0]>("plan");
@@ -42,7 +42,7 @@ export default function TrainingPage() {
       )}
       {tab === "history" && <HistoryTab />}
       {tab === "progress" && <ProgressTab />}
-      {tab === "weight" && <WeightTab />}
+      {tab === "body" && <BodyTab />}
       {adding?.startsWith("workout") && (
         <WorkoutForm planDay={Number(adding.split("-")[1])} onClose={close} />
       )}

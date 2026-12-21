@@ -39,7 +39,16 @@ export type RunningProgress = {
   totalRuns: number;
   totalDistanceKm: number;
 };
-export type BodyWeight = { date: string; weight: number };
+export type BodyMeasure =
+  | "weight"
+  | "waist"
+  | "chest"
+  | "shoulders"
+  | "hips"
+  | "arm"
+  | "thigh"
+  | "calf";
+export type BodyEntry = { date: string } & Partial<Record<BodyMeasure, number>>;
 export type TrainingSummary = {
   sessionsThisWeek: number;
   last: Activity | null;

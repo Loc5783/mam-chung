@@ -163,7 +163,12 @@ const replies: Record<string, unknown> = {
     totalRuns: 1,
     totalDistanceKm: 5,
   },
-  "/training/body-weight": { items: [{ date: "2026-12-01", weight: 62.5 }] },
+  "/training/body-weight": {
+    items: [
+      { date: "2026-11-01", weight: 62, waist: 80 },
+      { date: "2026-12-01", weight: 62.5, waist: 78.5 },
+    ],
+  },
   "/training/summary": { sessionsThisWeek: 3, last: workout },
   "/todos": page([todo]),
   "/todos/summary": { today: 0, overdue: 1, items: [todo] },

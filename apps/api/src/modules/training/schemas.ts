@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { day, objectId, pagination, revision } from "../../core/schemas";
 import { shiftDay } from "../../utils/calendar";
-import { Range } from "./types";
+import { BodyMeasure, Range } from "./types";
 
 export const muscleGroups = [
   "Ngực",
@@ -138,14 +138,39 @@ export const runUpdateSchema = z
   })
   .strict();
 
+const centimetres = z
+  .number()
+  .finite()
+  .gt(0, "Số đo phải lớn hơn 0.")
+  .max(300, "Số đo tối đa 300 cm.")
+  .nullable()
+  .optional();
+
+const bodyMeasureShape = {
+  weight: z
+    .number()
+    .finite()
+    .gt(0, "Cân nặng phải lớn hơn 0.")
+    .max(500, "Cân nặng tối đa 500 kg.")
+    .nullable()
+    .optional(),
+  waist: centimetres,
+  chest: centimetres,
+  shoulders: centimetres,
+  hips: centimetres,
+  arm: centimetres,
+  thigh: centimetres,
+  calf: centimetres,
+} satisfies Record<BodyMeasure, z.ZodTypeAny>;
+
+export const bodyMeasures = Object.keys(bodyMeasureShape) as BodyMeasure[];
+
 export const bodyWeightPutSchema = z
-  .object({
-    weight: z
-      .number()
-      .finite()
-      .gt(0, "Cân nặng phải lớn hơn 0.")
-      .max(500, "Cân nặng tối đa 500 kg."),
-  })
-  .strict();
+  .object(bodyMeasureShape)
+  .strict()
+  .refine(
+    (input) => Object.values(input).some((value) => typeof value === "number"),
+    "Cần ít nhất một số đo.",
+  );
 
 export const revisionBodySchema = z.object({ revision }).strict();

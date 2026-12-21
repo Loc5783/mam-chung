@@ -75,6 +75,14 @@ const trainingItemRef = {
   oneOf: [ref("TrainingWorkout"), ref("TrainingRun")],
 };
 
+const centimetres = {
+  type: "number",
+  exclusiveMinimum: true,
+  minimum: 0,
+  maximum: 300,
+  nullable: true,
+};
+
 export const trainingSchemas = {
   TrainingExerciseInput: obj(
     {
@@ -224,22 +232,31 @@ export const trainingSchemas = {
   ),
   TrainingBodyWeightInput: obj(
     {
-      weight: {
-        type: "number",
-        exclusiveMinimum: true,
-        minimum: 0,
-        maximum: 500,
-      },
+      weight: { ...centimetres, maximum: 500 },
+      waist: centimetres,
+      chest: centimetres,
+      shoulders: centimetres,
+      hips: centimetres,
+      arm: centimetres,
+      thigh: centimetres,
+      calf: centimetres,
     },
-    ["weight"],
+    [],
     true,
   ),
   TrainingBodyWeightEntry: obj(
     {
       date: day,
       weight: { type: "number" },
+      waist: { type: "number" },
+      chest: { type: "number" },
+      shoulders: { type: "number" },
+      hips: { type: "number" },
+      arm: { type: "number" },
+      thigh: { type: "number" },
+      calf: { type: "number" },
     },
-    ["date", "weight"],
+    ["date"],
   ),
   TrainingStrengthPoint: obj(
     {
@@ -399,7 +416,7 @@ export const trainingPaths = {
   },
   "/training/body-weight": {
     get: op(
-      "Lịch sử cân nặng cũ nhất trước",
+      "Lịch sử cân nặng và số đo cơ thể (cm), cũ nhất trước",
       obj({ items: { type: "array", items: ref("TrainingBodyWeightEntry") } }, [
         "items",
       ]),
@@ -408,12 +425,12 @@ export const trainingPaths = {
   },
   "/training/body-weight/{date}": {
     put: op(
-      "Ghi hoặc cập nhật cân nặng theo ngày",
+      "Ghi hoặc cập nhật cân nặng và số đo theo ngày; null để xóa một số",
       ref("TrainingBodyWeightEntry"),
       [dateParam],
       "TrainingBodyWeightInput",
     ),
-    delete: op("Xóa cân nặng theo ngày", {}, [dateParam], undefined, 204),
+    delete: op("Xóa mọi số đo của một ngày", {}, [dateParam], undefined, 204),
   },
   "/training/summary": {
     get: op("Tổng quan tập luyện trong tuần", ref("TrainingSummary")),

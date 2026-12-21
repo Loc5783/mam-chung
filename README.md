@@ -3,7 +3,7 @@
 Ứng dụng web cá nhân giúp theo dõi gọn nhẹ ba nhu cầu hằng ngày trên cùng một nơi:
 
 1. **Sổ chi tiêu (`/finance`)**: một sổ thu/chi duy nhất theo VND nguyên, mục tiêu tiết kiệm có lịch sử góp/hoàn tác, và báo cáo 6 hoặc 12 tháng.
-2. **Tập luyện (`/fitness`)**: lưu trọn buổi tập tạ nhiều bài trong một lần hoặc ghi buổi chạy bộ tự tính tốc độ, theo dõi cân nặng, lịch sử gộp và biểu đồ tiến độ/kỷ lục.
+2. **Tập luyện (`/fitness`)**: lưu trọn buổi tập tạ nhiều bài trong một lần hoặc ghi buổi chạy bộ tự tính tốc độ, theo dõi cân nặng và số đo các vòng cơ thể, lịch sử gộp và biểu đồ tiến độ/kỷ lục.
 3. **Việc cần làm (`/tasks`)**: thêm nhanh, lọc **Hôm nay** / **Tất cả** / **Đã xong**, đánh dấu quan trọng và lặp lại hằng ngày/tuần/tháng không tạo dồn kỳ quá hạn.
 
 Trang **Tổng quan (`/`)** ghép nhanh tình hình thu chi tháng, việc hôm nay/quá hạn và nhịp tập luyện trong tuần. Trang **Cài đặt (`/settings`)** quản lý tên hiển thị, múi giờ IANA, đổi mật khẩu, xóa tài khoản và cài đặt PWA.

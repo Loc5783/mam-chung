@@ -8,7 +8,7 @@ import { bodyWeightPutSchema, rangeQuerySchema, rangeStart } from "./schemas";
 import { BodyWeightEntry, BodyWeightRepository } from "./types";
 
 const notFound = () =>
-  new AppError(404, "NOT_FOUND", "Không tìm thấy bản ghi cân nặng.");
+  new AppError(404, "NOT_FOUND", "Không tìm thấy số đo của ngày này.");
 
 export class BodyWeightService {
   constructor(
@@ -46,17 +46,11 @@ export class BodyWeightService {
         throw new AppError(
           400,
           "FUTURE_DATE",
-          "Không được ghi cân nặng cho ngày trong tương lai.",
+          "Không được ghi số đo cho ngày trong tương lai.",
         );
       }
       const existing = await this.repo.findByDate(userId, date, session);
-      return this.repo.upsertWeight(
-        userId,
-        date,
-        input.weight,
-        existing,
-        session,
-      );
+      return this.repo.upsert(userId, date, input, existing, session);
     });
   }
 
@@ -65,20 +59,14 @@ export class BodyWeightService {
     await this.transactions.run(async (session) => {
       await this.users.lock(userId, session);
       const existing = await this.repo.findByDate(userId, date, session);
-      if (!existing || existing.weight === null) throw notFound();
-
-      const nextRevision = existing.revision + 1;
-      if (existing.hasOtherMeasurements) {
-        await this.repo.clearWeight(userId, existing.id, nextRevision, session);
-      } else {
-        await this.repo.softDelete(
-          userId,
-          existing.id,
-          nextRevision,
-          this.clock.now(),
-          session,
-        );
-      }
+      if (!existing) throw notFound();
+      await this.repo.softDelete(
+        userId,
+        existing.id,
+        existing.revision + 1,
+        this.clock.now(),
+        session,
+      );
     });
   }
 }

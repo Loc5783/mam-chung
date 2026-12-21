@@ -41,10 +41,22 @@ export type Run = {
   revision: number;
 };
 
+export type BodyMeasure =
+  | "weight"
+  | "waist"
+  | "chest"
+  | "shoulders"
+  | "hips"
+  | "arm"
+  | "thigh"
+  | "calf";
+
 export type BodyWeightEntry = {
   date: string;
-  weight: number;
-};
+} & Partial<Record<BodyMeasure, number>>;
+
+/** Null clears a number; one left out stays as it was. */
+export type BodyWeightInput = Partial<Record<BodyMeasure, number | null>>;
 
 export type Page<T> = {
   items: T[];
@@ -245,9 +257,6 @@ export interface RunRepository {
 
 export type StoredBodyMetric = {
   id: string;
-  date: string;
-  weight: number | null;
-  hasOtherMeasurements: boolean;
   revision: number;
 };
 
@@ -263,19 +272,13 @@ export interface BodyWeightRepository {
     date: string,
     session: ClientSession,
   ): Promise<StoredBodyMetric | null>;
-  upsertWeight(
+  upsert(
     userId: string,
     date: string,
-    weight: number,
+    input: BodyWeightInput,
     existing: StoredBodyMetric | null,
     session: ClientSession,
   ): Promise<BodyWeightEntry>;
-  clearWeight(
-    userId: string,
-    metricId: string,
-    nextRevision: number,
-    session: ClientSession,
-  ): Promise<void>;
   softDelete(
     userId: string,
     metricId: string,

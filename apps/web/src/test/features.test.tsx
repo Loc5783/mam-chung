@@ -250,15 +250,39 @@ describe("Tập luyện", () => {
     expect(await screen.findByText("50 kg × 3")).toBeInTheDocument();
     expect(await screen.findByText("Xa nhất")).toBeInTheDocument();
   });
-  it("lưu cân nặng theo ngày", async () => {
+  it("lưu cân nặng cùng các vòng đo, bỏ qua ô trống", async () => {
     open("/fitness");
-    await click(await screen.findByRole("tab", { name: "Cân nặng" }));
+    await click(await screen.findByRole("tab", { name: "Số đo" }));
     await type(screen.getByLabelText("Cân nặng (kg)"), "62,4");
-    await click(button("Lưu cân nặng"));
+    await type(screen.getByLabelText("Bắp tay (cm)"), "31,5");
+    await click(button("Lưu số đo"));
     expect(apiClient.put).toHaveBeenCalledWith(
       `/training/body-weight/${today}`,
-      { weight: 62.4 },
+      { weight: 62.4, arm: 31.5 },
     );
+  });
+  it("sửa ngày đã đo: xóa một số và giữ các số còn lại", async () => {
+    open("/fitness");
+    await click(await screen.findByRole("tab", { name: "Số đo" }));
+    expect(
+      await screen.findByRole("button", { name: /^Bụng.*78,5 cm.*-1,5 cm/ }),
+    ).toBeInTheDocument();
+    await click(button("Sửa số đo ngày 01/12/2026"));
+    expect(screen.getByLabelText("Cân nặng (kg)")).toHaveValue("62,5");
+    await clear(screen.getByLabelText("Bụng (cm)"));
+    await click(button("Lưu số đo"));
+    expect(apiClient.put).toHaveBeenCalledWith(
+      "/training/body-weight/2026-12-01",
+      { weight: 62.5, waist: null },
+    );
+  });
+  it("chặn số đo quá lớn", async () => {
+    open("/fitness");
+    await click(await screen.findByRole("tab", { name: "Số đo" }));
+    await type(screen.getByLabelText("Đùi (cm)"), "550");
+    await click(button("Lưu số đo"));
+    expect(screen.getByRole("alert")).toHaveTextContent("Đùi");
+    expect(apiClient.put).not.toHaveBeenCalled();
   });
 });
 describe("Việc cần làm", () => {
