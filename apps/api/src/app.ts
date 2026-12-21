@@ -23,6 +23,8 @@ import { authRoutes } from "./modules/auth/routes";
 import { userRoutes } from "./modules/users/routes";
 import { financeRoutes } from "./modules/finance/routes";
 import { adminRoutes } from "./modules/admin/routes";
+import { createTrainingRouter } from "./modules/training";
+import { createTodosRouter } from "./modules/todos";
 export function createApp() {
   const app = express();
   app.disable("x-powered-by");
@@ -93,6 +95,8 @@ export function createApp() {
   app.use("/api", createReportsRouter());
   app.use("/api", planningRoutes());
   app.use("/api", financeRoutes());
+  app.use("/api", createTrainingRouter());
+  app.use("/api", createTodosRouter());
   app.use("/api/admin", adminRoutes());
   app.use((_req, _res, next) =>
     next(new AppError(404, "NOT_FOUND", "Không tìm thấy tài nguyên.")),
