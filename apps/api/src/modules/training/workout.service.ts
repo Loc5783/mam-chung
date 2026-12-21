@@ -12,16 +12,18 @@ import {
 import {
   ExerciseLookup,
   ExerciseSummary,
-  StoredWorkout,
   StoredWorkoutSet,
   Workout,
-  WorkoutExercise,
   WorkoutRepository,
   WorkoutSetWrite,
 } from "./types";
+import { formatStoredWorkout } from "./workout.presenter";
 
 const notFound = () =>
   new AppError(404, "NOT_FOUND", "Không tìm thấy buổi tập.");
+
+const exerciseNotFound = () =>
+  new AppError(404, "NOT_FOUND", "Không tìm thấy bài tập.");
 
 const staleRevision = () =>
   new AppError(
@@ -54,49 +56,6 @@ function assertNotFutureDate(date: string, today: string) {
   }
 }
 
-export function formatStoredWorkout(stored: StoredWorkout): Workout {
-  const groups = new Map<
-    string,
-    { order: number; name: string; sets: StoredWorkoutSet[] }
-  >();
-  let fallbackOrder = 0;
-
-  for (const set of stored.sets) {
-    let group = groups.get(set.exerciseId);
-    if (!group) {
-      group = {
-        order: set.exerciseOrder ?? 1000000 + fallbackOrder++,
-        name: set.exerciseName,
-        sets: [],
-      };
-      groups.set(set.exerciseId, group);
-    } else if (set.exerciseOrder !== null && set.exerciseOrder < group.order) {
-      group.order = set.exerciseOrder;
-    }
-    group.sets.push(set);
-  }
-
-  const exercises: WorkoutExercise[] = [...groups.entries()]
-    .sort((a, b) => a[1].order - b[1].order)
-    .map(([exerciseId, group]) => ({
-      exerciseId,
-      name: group.name,
-      sets: [...group.sets]
-        .sort((a, b) => a.setNumber - b.setNumber)
-        .map((s) => ({ weight: s.weight, reps: s.reps })),
-    }));
-
-  return {
-    id: stored.id,
-    kind: "strength",
-    date: stored.date,
-    durationMinutes: stored.durationMinutes,
-    notes: stored.notes,
-    revision: stored.revision,
-    exercises,
-  };
-}
-
 export class WorkoutService {
   constructor(
     private readonly workouts: WorkoutRepository,
@@ -115,18 +74,6 @@ export class WorkoutService {
       const today = todayInZone(this.clock.now(), user.timezone);
       assertNotFutureDate(input.date, today);
 
-      const sessionId = this.workouts.createSessionHeader
-        ? await this.workouts.createSessionHeader(
-            userId,
-            {
-              date: input.date,
-              durationMinutes: input.durationMinutes,
-              notes: input.notes,
-            },
-            session,
-          )
-        : undefined;
-
       const exerciseMap = await this.exercises.findAccessibleByIds(
         userId,
         input.exercises.map((e) => e.exerciseId),
@@ -137,7 +84,7 @@ export class WorkoutService {
       for (let order = 0; order < input.exercises.length; order++) {
         const item = input.exercises[order];
         const ex = exerciseMap.get(item.exerciseId);
-        if (!ex) throw notFound();
+        if (!ex) throw exerciseNotFound();
 
         for (let idx = 0; idx < item.sets.length; idx++) {
           const lift = item.sets[idx];
@@ -159,7 +106,6 @@ export class WorkoutService {
       const stored = await this.workouts.create(
         userId,
         {
-          sessionId,
           date: input.date,
           durationMinutes: input.durationMinutes,
           notes: input.notes,
@@ -221,7 +167,7 @@ export class WorkoutService {
         const ex =
           liveExercises.get(item.exerciseId) ??
           previousExercises.get(item.exerciseId);
-        if (!ex) throw notFound();
+        if (!ex) throw exerciseNotFound();
 
         for (let idx = 0; idx < item.sets.length; idx++) {
           const setNumber = idx + 1;

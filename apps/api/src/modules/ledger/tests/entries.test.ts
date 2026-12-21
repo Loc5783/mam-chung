@@ -207,6 +207,12 @@ test("legacy rows at local midnight, literal search and archived wallet", async 
     ).body;
   expect((await list("")).total).toBe(2);
   expect((await list("COFF")).total).toBe(1);
+  expect((await list(" coffee ")).total).toBe(1);
+  await api
+    .get(path)
+    .query({ search: "x".repeat(101) })
+    .set("actor", userId)
+    .expect(400);
   expect((await list("a.b")).items).toEqual([
     expect.objectContaining({ date: "2026-01-01", note: "Coffee — A.B" }),
   ]);

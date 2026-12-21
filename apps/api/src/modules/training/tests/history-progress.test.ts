@@ -245,6 +245,13 @@ describe("B1.3 Training history and progress", () => {
       expect(allPages[i - 1].date >= allPages[i].date).toBe(true);
     }
 
+    // On a shared date the item saved last comes first, whatever its kind
+    expect(
+      allPages
+        .filter((item) => ["2026-12-12", "2026-12-16"].includes(item.date))
+        .map((item) => item.kind),
+    ).toEqual(["run", "strength", "run", "strength"]);
+
     // Out-of-range page returns empty items with accurate total
     const emptyPage = await request(app)
       .get("/api/training/history?page=10&limit=3")

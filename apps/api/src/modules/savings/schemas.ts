@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { money, day, pagination } from "../../core/schemas";
-const notes = z.string().optional();
+const notes = z.string().max(1000).optional();
 export const goal = z
   .object({
     name: z.string().trim().min(1).max(100),

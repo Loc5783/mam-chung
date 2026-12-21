@@ -253,27 +253,20 @@ export class MongoTodoRepository implements TodoRepository {
       status: { $nin: ["DONE", "CANCELLED"] },
     };
 
-    const [todayCount, overdueCount, topRows] = await Promise.all([
-      TodoTask.countDocuments({
-        ...openBase,
-        deadline: today,
-      }).session(session),
-      TodoTask.countDocuments({
-        ...openBase,
-        deadline: { $ne: null, $lt: today },
-      }).session(session),
-      TodoTask.aggregate([
-        {
-          $match: {
-            ...openBase,
-            deadline: { $ne: null, $lte: today },
-          },
-        },
-        openRankStage,
-        openSortStage,
-        { $limit: 5 },
-      ]).session(session),
-    ]);
+    const todayCount = await TodoTask.countDocuments({
+      ...openBase,
+      deadline: today,
+    }).session(session);
+    const overdueCount = await TodoTask.countDocuments({
+      ...openBase,
+      deadline: { $ne: null, $lt: today },
+    }).session(session);
+    const topRows = await TodoTask.aggregate([
+      { $match: { ...openBase, deadline: { $ne: null, $lte: today } } },
+      openRankStage,
+      openSortStage,
+      { $limit: 5 },
+    ]).session(session);
 
     return {
       today: todayCount,

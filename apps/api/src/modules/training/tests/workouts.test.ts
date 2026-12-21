@@ -305,7 +305,11 @@ describe("B1.1 Exercises and atomic strength workouts", () => {
           },
         ],
       }),
-    ).rejects.toMatchObject({ status: 404, code: "NOT_FOUND" });
+    ).rejects.toMatchObject({
+      status: 404,
+      code: "NOT_FOUND",
+      message: "Không tìm thấy bài tập.",
+    });
 
     expect(await TrainingSession.countDocuments({})).toBe(0);
     expect(await TrainingSet.countDocuments({})).toBe(0);

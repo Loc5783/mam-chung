@@ -167,15 +167,9 @@ export type StoredWorkout = {
 };
 
 export interface WorkoutRepository {
-  createSessionHeader?(
-    userId: string,
-    input: { date: string; durationMinutes: number | null; notes: string },
-    session: ClientSession,
-  ): Promise<string>;
   create(
     userId: string,
     input: {
-      sessionId?: string;
       date: string;
       durationMinutes: number | null;
       notes: string;

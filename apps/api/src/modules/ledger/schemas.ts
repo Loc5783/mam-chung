@@ -27,6 +27,6 @@ export const query = pagination
     ...summary.shape,
     type: type.optional(),
     categoryId: objectId.optional(),
-    search: z.string().optional(),
+    search: z.string().trim().max(100).optional(),
   })
   .strict();

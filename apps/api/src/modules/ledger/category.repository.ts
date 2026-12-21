@@ -13,7 +13,9 @@ export class MongoCategoryRepository implements CategoryRepository {
       await LedgerCategory.find({
         userId: { $in: [null, userId] },
         deletedAt: null,
-      }).session(s)
+      })
+        .sort({ type: 1, createdAt: 1, _id: 1 })
+        .session(s)
     ).map((c) => ({
       id: String(c._id),
       type: c.type,

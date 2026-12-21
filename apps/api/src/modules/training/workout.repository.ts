@@ -8,7 +8,7 @@ import {
   WorkoutSetWrite,
 } from "./types";
 
-const toStoredSet = (
+export const toStoredSet = (
   doc: InstanceType<typeof TrainingSet>,
 ): StoredWorkoutSet => ({
   exerciseId: doc.exerciseId.toString(),
@@ -24,12 +24,17 @@ const toStoredSet = (
 });
 
 export class MongoWorkoutRepository implements WorkoutRepository {
-  async createSessionHeader(
+  async create(
     userId: string,
-    input: { date: string; durationMinutes: number | null; notes: string },
+    input: {
+      date: string;
+      durationMinutes: number | null;
+      notes: string;
+      sets: WorkoutSetWrite[];
+    },
     session: ClientSession,
-  ): Promise<string> {
-    const [createdSession] = await TrainingSession.create(
+  ): Promise<StoredWorkout> {
+    const [header] = await TrainingSession.create(
       [
         {
           userId,
@@ -41,31 +46,7 @@ export class MongoWorkoutRepository implements WorkoutRepository {
       ],
       { session },
     );
-    return createdSession.id as string;
-  }
-
-  async create(
-    userId: string,
-    input: {
-      sessionId?: string;
-      date: string;
-      durationMinutes: number | null;
-      notes: string;
-      sets: WorkoutSetWrite[];
-    },
-    session: ClientSession,
-  ): Promise<StoredWorkout> {
-    const sessionId =
-      input.sessionId ??
-      (await this.createSessionHeader(
-        userId,
-        {
-          date: input.date,
-          durationMinutes: input.durationMinutes,
-          notes: input.notes,
-        },
-        session,
-      ));
+    const sessionId = header.id as string;
 
     const createdSets = await TrainingSet.create(
       input.sets.map((s) => ({

@@ -1,91 +1,48 @@
-import { ClientSession } from "mongoose";
+import { ClientSession, Types } from "mongoose";
 import { TrainingRun, TrainingSession, TrainingSet } from "./models";
 import { toRunDto } from "./run.repository";
 import {
-  SetType,
   StoredWorkoutSet,
   TrainingHistoryRepository,
   TrainingItem,
   TrainingSummary,
 } from "./types";
-import { formatStoredWorkout } from "./workout.service";
+import { formatStoredWorkout } from "./workout.presenter";
+import { toStoredSet } from "./workout.repository";
 
-type SortKey = {
-  id: string;
+type HistoryKey = {
+  _id: Types.ObjectId;
   date: string;
   createdAt: Date;
-  kind: "strength" | "run";
+  kind: TrainingItem["kind"];
 };
 
-const descendingSort = { date: -1, createdAt: -1, _id: -1 } as const;
+type HistoryFilter = {
+  userId: Types.ObjectId;
+  deletedAt: null;
+  date?: { $gte?: string; $lte: string };
+};
 
-function comesBefore(a: SortKey, b: SortKey): boolean {
-  if (a.date !== b.date) return a.date > b.date;
-  const ta = a.createdAt.getTime();
-  const tb = b.createdAt.getTime();
-  if (ta !== tb) return ta > tb;
-  if (a.id !== b.id) return a.id > b.id;
-  return a.kind === "strength";
-}
-
-const toStoredSet = (
-  doc: InstanceType<typeof TrainingSet>,
-): StoredWorkoutSet => ({
-  exerciseId: doc.exerciseId.toString(),
-  exerciseName: doc.exerciseName,
-  muscleGroup: doc.muscleGroup,
-  exerciseOrder: doc.exerciseOrder ?? null,
-  setNumber: doc.setNumber,
-  weight: doc.weight,
-  reps: doc.reps,
-  done: doc.done ?? true,
-  setType: (doc.setType ?? "working") as SetType,
-  rpe: doc.rpe ?? null,
+const activeFor = (userId: string): HistoryFilter => ({
+  userId: new Types.ObjectId(userId),
+  deletedAt: null,
 });
 
-async function hydrateWorkouts(
-  userId: string,
-  sessions: InstanceType<typeof TrainingSession>[],
-  session: ClientSession,
-) {
-  if (sessions.length === 0) return new Map<string, TrainingItem>();
+const newestFirst = (a: HistoryKey, b: HistoryKey) =>
+  b.date.localeCompare(a.date) ||
+  b.createdAt.getTime() - a.createdAt.getTime() ||
+  b._id.toString().localeCompare(a._id.toString());
 
-  const sets = await TrainingSet.find({
-    userId,
-    sessionId: { $in: sessions.map((w) => w._id) },
-    deletedAt: null,
-  })
-    .sort({ createdAt: 1, _id: 1 })
-    .session(session);
-
-  const setsBySession = new Map<string, StoredWorkoutSet[]>();
-  for (const s of sets) {
-    const sid = s.sessionId.toString();
-    let bucket = setsBySession.get(sid);
-    if (!bucket) {
-      bucket = [];
-      setsBySession.set(sid, bucket);
-    }
-    bucket.push(toStoredSet(s));
-  }
-
-  return new Map<string, TrainingItem>(
-    sessions.map((w) => {
-      const id = w.id as string;
-      return [
-        id,
-        formatStoredWorkout({
-          id,
-          date: w.date,
-          durationMinutes: w.durationMinutes ?? null,
-          notes: w.notes ?? "",
-          revision: w.revision ?? 0,
-          sets: setsBySession.get(id) ?? [],
-        }),
-      ];
-    }),
-  );
-}
+const keyStages = (
+  filter: HistoryFilter,
+  kind: TrainingItem["kind"],
+  limit: number,
+) => [
+  { $match: filter },
+  { $sort: { date: -1 as const, createdAt: -1 as const, _id: -1 as const } },
+  { $limit: limit },
+  { $project: { date: 1, createdAt: 1, kind: { $literal: kind } } },
+];
 
 export class MongoTrainingHistoryRepository implements TrainingHistoryRepository {
   async historyPage(
@@ -94,160 +51,11 @@ export class MongoTrainingHistoryRepository implements TrainingHistoryRepository
     limit: number,
     session: ClientSession,
   ): Promise<{ items: TrainingItem[]; total: number }> {
-    const filter = { userId, deletedAt: null };
-    const [workoutTotal, runTotal] = await Promise.all([
-      TrainingSession.countDocuments(filter).session(session),
-      TrainingRun.countDocuments(filter).session(session),
-    ]);
-    const total = workoutTotal + runTotal;
-    const skip = (page - 1) * limit;
-
-    if (total === 0 || skip >= total) {
-      return { items: [], total };
-    }
-
-    let low = Math.max(0, skip - runTotal);
-    let high = Math.min(skip, workoutTotal);
-
-    while (low < high) {
-      const i = Math.floor((low + high) / 2);
-      const j = skip - i;
-      const [wDoc, rDoc] = await Promise.all([
-        TrainingSession.findOne(filter)
-          .select({ date: 1, createdAt: 1 })
-          .sort(descendingSort)
-          .skip(i)
-          .session(session),
-        TrainingRun.findOne(filter)
-          .select({ date: 1, createdAt: 1 })
-          .sort(descendingSort)
-          .skip(j - 1)
-          .session(session),
-      ]);
-
-      const wKey: SortKey = {
-        id: wDoc!.id as string,
-        date: wDoc!.date,
-        createdAt: wDoc!.createdAt,
-        kind: "strength",
-      };
-      const rKey: SortKey = {
-        id: rDoc!.id as string,
-        date: rDoc!.date,
-        createdAt: rDoc!.createdAt,
-        kind: "run",
-      };
-
-      if (comesBefore(wKey, rKey)) {
-        low = i + 1;
-      } else {
-        high = i;
-      }
-    }
-
-    const workoutSkip = low;
-    const runSkip = skip - workoutSkip;
-
-    const [workoutDocs, runDocs] = await Promise.all([
-      workoutSkip < workoutTotal
-        ? TrainingSession.find(filter)
-            .sort(descendingSort)
-            .skip(workoutSkip)
-            .limit(limit)
-            .session(session)
-        : Promise.resolve([]),
-      runSkip < runTotal
-        ? TrainingRun.find(filter)
-            .sort(descendingSort)
-            .skip(runSkip)
-            .limit(limit)
-            .session(session)
-        : Promise.resolve([]),
-    ]);
-
-    type Tagged =
-      | {
-          key: SortKey;
-          doc: InstanceType<typeof TrainingSession>;
-          kind: "strength";
-        }
-      | { key: SortKey; doc: InstanceType<typeof TrainingRun>; kind: "run" };
-
-    const merged: Tagged[] = [];
-    let wi = 0;
-    let ri = 0;
-    while (
-      merged.length < limit &&
-      (wi < workoutDocs.length || ri < runDocs.length)
-    ) {
-      if (wi < workoutDocs.length && ri < runDocs.length) {
-        const w = workoutDocs[wi];
-        const r = runDocs[ri];
-        const wKey: SortKey = {
-          id: w.id as string,
-          date: w.date,
-          createdAt: w.createdAt,
-          kind: "strength",
-        };
-        const rKey: SortKey = {
-          id: r.id as string,
-          date: r.date,
-          createdAt: r.createdAt,
-          kind: "run",
-        };
-        if (comesBefore(wKey, rKey)) {
-          merged.push({ key: wKey, doc: w, kind: "strength" });
-          wi++;
-        } else {
-          merged.push({ key: rKey, doc: r, kind: "run" });
-          ri++;
-        }
-      } else if (wi < workoutDocs.length) {
-        const w = workoutDocs[wi++];
-        merged.push({
-          key: {
-            id: w.id as string,
-            date: w.date,
-            createdAt: w.createdAt,
-            kind: "strength",
-          },
-          doc: w,
-          kind: "strength",
-        });
-      } else {
-        const r = runDocs[ri++];
-        merged.push({
-          key: {
-            id: r.id as string,
-            date: r.date,
-            createdAt: r.createdAt,
-            kind: "run",
-          },
-          doc: r,
-          kind: "run",
-        });
-      }
-    }
-
-    const selectedWorkouts = merged
-      .filter(
-        (m): m is Extract<Tagged, { kind: "strength" }> =>
-          m.kind === "strength",
-      )
-      .map((m) => m.doc);
-    const hydratedWorkouts = await hydrateWorkouts(
-      userId,
-      selectedWorkouts,
-      session,
-    );
-
-    const items: TrainingItem[] = merged.map((entry) =>
-      entry.kind === "strength"
-        ? hydratedWorkouts.get(entry.key.id)!
-        : toRunDto(entry.doc),
-    );
-
-    return { items, total };
+    const filter = activeFor(userId);
+    return {
+      total: await this.count(filter, session),
+      items: await this.newest(filter, (page - 1) * limit, limit, session),
+    };
   }
 
   async summary(
@@ -256,66 +64,104 @@ export class MongoTrainingHistoryRepository implements TrainingHistoryRepository
     today: string,
     session: ClientSession,
   ): Promise<TrainingSummary> {
-    const weekFilter = {
+    const active = activeFor(userId);
+    const sessionsThisWeek = await this.count(
+      { ...active, date: { $gte: weekStart, $lte: today } },
+      session,
+    );
+    const [last] = await this.newest(
+      { ...active, date: { $lte: today } },
+      0,
+      1,
+      session,
+    );
+    return { sessionsThisWeek, last: last ?? null };
+  }
+
+  private async count(filter: HistoryFilter, session: ClientSession) {
+    const workouts =
+      await TrainingSession.countDocuments(filter).session(session);
+    const runs = await TrainingRun.countDocuments(filter).session(session);
+    return workouts + runs;
+  }
+
+  private async newest(
+    filter: HistoryFilter,
+    skip: number,
+    limit: number,
+    session: ClientSession,
+  ): Promise<TrainingItem[]> {
+    // MongoDB forbids $unionWith in a transaction, so take the sort keys that
+    // can reach this page from each collection and load full items afterwards.
+    const reach = skip + limit;
+    const workoutKeys = await TrainingSession.aggregate<HistoryKey>(
+      keyStages(filter, "strength", reach),
+    ).session(session);
+    const runKeys = await TrainingRun.aggregate<HistoryKey>(
+      keyStages(filter, "run", reach),
+    ).session(session);
+    const keys = [...workoutKeys, ...runKeys]
+      .sort(newestFirst)
+      .slice(skip, reach);
+
+    const idsOf = (kind: TrainingItem["kind"]) =>
+      keys.filter((key) => key.kind === kind).map((key) => key._id);
+    const items = new Map<string, TrainingItem>();
+    for (const item of [
+      ...(await this.workouts(filter.userId, idsOf("strength"), session)),
+      ...(await this.runs(filter.userId, idsOf("run"), session)),
+    ])
+      items.set(item.id, item);
+    return keys.map((key) => items.get(key._id.toString())!);
+  }
+
+  private async workouts(
+    userId: Types.ObjectId,
+    ids: Types.ObjectId[],
+    session: ClientSession,
+  ): Promise<TrainingItem[]> {
+    if (ids.length === 0) return [];
+    const headers = await TrainingSession.find({
+      _id: { $in: ids },
       userId,
-      deletedAt: null,
-      date: { $gte: weekStart, $lte: today },
-    };
-    const upToTodayFilter = {
+    }).session(session);
+    const sets = await TrainingSet.find({
       userId,
+      sessionId: { $in: ids },
       deletedAt: null,
-      date: { $lte: today },
-    };
+    })
+      .sort({ createdAt: 1, _id: 1 })
+      .session(session);
 
-    const [workoutsWeek, runsWeek, latestWorkout, latestRun] =
-      await Promise.all([
-        TrainingSession.countDocuments(weekFilter).session(session),
-        TrainingRun.countDocuments(weekFilter).session(session),
-        TrainingSession.findOne(upToTodayFilter)
-          .sort(descendingSort)
-          .session(session),
-        TrainingRun.findOne(upToTodayFilter)
-          .sort(descendingSort)
-          .session(session),
-      ]);
-
-    const sessionsThisWeek = workoutsWeek + runsWeek;
-
-    if (!latestWorkout && !latestRun) {
-      return { sessionsThisWeek, last: null };
+    const setsByWorkout = new Map<string, StoredWorkoutSet[]>();
+    for (const set of sets) {
+      const workoutId = set.sessionId.toString();
+      const bucket = setsByWorkout.get(workoutId) ?? [];
+      bucket.push(toStoredSet(set));
+      setsByWorkout.set(workoutId, bucket);
     }
+    return headers.map((header) =>
+      formatStoredWorkout({
+        id: header.id as string,
+        date: header.date,
+        durationMinutes: header.durationMinutes ?? null,
+        notes: header.notes ?? "",
+        revision: header.revision ?? 0,
+        sets: setsByWorkout.get(header.id as string) ?? [],
+      }),
+    );
+  }
 
-    if (latestWorkout && latestRun) {
-      const wKey: SortKey = {
-        id: latestWorkout.id as string,
-        date: latestWorkout.date,
-        createdAt: latestWorkout.createdAt,
-        kind: "strength",
-      };
-      const rKey: SortKey = {
-        id: latestRun.id as string,
-        date: latestRun.date,
-        createdAt: latestRun.createdAt,
-        kind: "run",
-      };
-      if (comesBefore(wKey, rKey)) {
-        const map = await hydrateWorkouts(userId, [latestWorkout], session);
-        return {
-          sessionsThisWeek,
-          last: map.get(latestWorkout.id as string)!,
-        };
-      }
-      return { sessionsThisWeek, last: toRunDto(latestRun) };
-    }
-
-    if (latestWorkout) {
-      const map = await hydrateWorkouts(userId, [latestWorkout], session);
-      return {
-        sessionsThisWeek,
-        last: map.get(latestWorkout.id as string)!,
-      };
-    }
-
-    return { sessionsThisWeek, last: toRunDto(latestRun!) };
+  private async runs(
+    userId: Types.ObjectId,
+    ids: Types.ObjectId[],
+    session: ClientSession,
+  ): Promise<TrainingItem[]> {
+    if (ids.length === 0) return [];
+    const rows = await TrainingRun.find({
+      _id: { $in: ids },
+      userId,
+    }).session(session);
+    return rows.map(toRunDto);
   }
 }
