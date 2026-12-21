@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Dumbbell, ExternalLink, Footprints } from "lucide-react";
 import { Button, Card, Segmented } from "../../components/ui";
 import { useToday } from "../../lib/day";
+import { ExerciseImage } from "./ExerciseImage";
 import { PlanExercise, planDays, planRules, planWeeks, setsIn } from "./plan";
 import { usePlanWeek, weekdayOf } from "./planWeek";
 const weekItems = planWeeks.map(
@@ -21,8 +22,11 @@ function ExerciseRow({
     <li>
       <details className="plan-row">
         <summary>
-          <span className="plan-sets">
-            <b>{e.sets[week - 1]}</b> hiệp
+          <span className="plan-picture">
+            <ExerciseImage name={e.image} alt="" />
+            <span className="plan-sets">
+              <b>{e.sets[week - 1]}</b> hiệp
+            </span>
           </span>
           <span className="row-main">
             <span>{e.name}</span>
@@ -34,6 +38,7 @@ function ExerciseRow({
           </span>
         </summary>
         <div className="plan-more">
+          <ExerciseImage name={e.image} alt={`Minh họa ${e.name}`} />
           {e.heavy && <p>Bài nặng: luôn dừng khi còn dư ít nhất 2 lần.</p>}
           {e.drop && week === 4 && <p>Hiệp cuối làm thêm drop set.</p>}
           <p>{e.how}</p>

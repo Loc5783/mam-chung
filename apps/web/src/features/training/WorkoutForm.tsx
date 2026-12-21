@@ -19,6 +19,7 @@ import {
   useExercises,
   useTraining,
 } from "./api";
+import { ExerciseImage } from "./ExerciseImage";
 import { NewExercise } from "./ExerciseManager";
 import { PlanExercise, planDays } from "./plan";
 import { usePlanWeek } from "./planWeek";
@@ -59,7 +60,10 @@ function ExerciseEditor({
   return (
     <section className="exercise" aria-label={value.name}>
       <div className="card-header">
-        <h3>{value.name}</h3>
+        <div className="exercise-title">
+          {value.plan && <ExerciseImage name={value.plan.image} alt="" />}
+          <h3>{value.name}</h3>
+        </div>
         <IconButton label={`Bỏ ${value.name}`} onClick={onRemove}>
           <Trash2 size={17} />
         </IconButton>

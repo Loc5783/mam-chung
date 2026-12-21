@@ -8,6 +8,8 @@ export type PlanExercise = {
   rest: number;
   target: string;
   how: string;
+  /** File in public/exercises. */
+  image: string;
   swap: string;
   video: string;
   /** Always leaves two reps in reserve, whatever the week says. */
@@ -88,6 +90,7 @@ const search = (name: string) =>
   `https://www.youtube.com/results?search_query=${encodeURIComponent(`${name} proper form`)}`;
 const inclinePress = {
   name: "Incline DB Press",
+  image: "incline-db-press",
   vi: "Đẩy tạ đơn ghế dốc 30°",
   reps: "8–12",
   rest: 120,
@@ -97,6 +100,7 @@ const inclinePress = {
 };
 const lateralRaise = {
   name: "DB Lateral Raise",
+  image: "db-lateral-raise",
   vi: "Dang vai tạ đơn",
   target: "Vai giữa",
   swap: "Dang vai cáp",
@@ -104,12 +108,14 @@ const lateralRaise = {
 };
 const reverseFly = {
   name: "DB Reverse Fly",
+  image: "db-reverse-fly",
   vi: "Dang tạ đơn vai sau",
   target: "Vai sau",
   video: page("bent-over-dumbbell-reverse-fly"),
 };
 const overhead = {
   name: "Overhead Extension",
+  image: "overhead-extension",
   vi: "Duỗi tay sau qua đầu",
   sets: [2, 3, 3, 3, 2],
   reps: "10–15",
@@ -121,6 +127,7 @@ const overhead = {
 } satisfies PlanExercise;
 const pushdown = {
   name: "Rope Pushdown",
+  image: "rope-pushdown",
   vi: "Đẩy dây xuống",
   sets: [1, 2, 2, 2, 1],
   reps: "10–15",
@@ -139,6 +146,7 @@ export const planDays: PlanDay[] = [
     exercises: [
       {
         name: "Squat",
+        image: "squat",
         vi: "Squat với đòn",
         sets: [2, 3, 3, 3, 2],
         reps: "6–10",
@@ -151,6 +159,7 @@ export const planDays: PlanDay[] = [
       },
       {
         name: "Romanian Deadlift",
+        image: "romanian-deadlift",
         vi: "Kéo đòn chân gần thẳng",
         sets: [2, 2, 3, 3, 2],
         reps: "8–10",
@@ -163,6 +172,7 @@ export const planDays: PlanDay[] = [
       },
       {
         name: "Leg Press",
+        image: "leg-press",
         vi: "Đạp đùi máy",
         sets: [1, 2, 2, 3, 1],
         reps: "10–15",
@@ -174,6 +184,7 @@ export const planDays: PlanDay[] = [
       },
       {
         name: "Leg Extension",
+        image: "leg-extension",
         vi: "Đá đùi trước máy",
         sets: [2, 2, 3, 3, 2],
         reps: "12–15",
@@ -186,6 +197,7 @@ export const planDays: PlanDay[] = [
       },
       {
         name: "Seated Leg Curl",
+        image: "seated-leg-curl",
         vi: "Ngồi gập đùi sau",
         sets: [2, 3, 3, 3, 2],
         reps: "10–15",
@@ -197,6 +209,7 @@ export const planDays: PlanDay[] = [
       },
       {
         name: "Standing Calf Raise",
+        image: "standing-calf-raise",
         vi: "Đứng nhón bắp chân",
         sets: [2, 3, 3, 4, 2],
         reps: "8–12",
@@ -221,6 +234,7 @@ export const planDays: PlanDay[] = [
       },
       {
         name: "Bench Press",
+        image: "bench-press",
         vi: "Đẩy đòn ghế ngang",
         sets: [2, 2, 3, 3, 2],
         reps: "6–10",
@@ -233,6 +247,7 @@ export const planDays: PlanDay[] = [
       },
       {
         name: "High-to-Low Cable Fly",
+        image: "high-to-low-cable-fly",
         vi: "Ép cáp từ trên xuống",
         sets: [2, 2, 3, 3, 2],
         reps: "12–15",
@@ -263,6 +278,7 @@ export const planDays: PlanDay[] = [
     exercises: [
       {
         name: "Lat Pulldown",
+        image: "lat-pulldown",
         vi: "Kéo xô trước ngực",
         sets: [2, 3, 3, 3, 2],
         reps: "8–12",
@@ -274,6 +290,7 @@ export const planDays: PlanDay[] = [
       },
       {
         name: "Machine Row",
+        image: "machine-row",
         vi: "Chèo máy tựa ngực",
         sets: [2, 3, 3, 3, 2],
         reps: "8–12",
@@ -285,6 +302,7 @@ export const planDays: PlanDay[] = [
       },
       {
         name: "Straight Arm Pulldown",
+        image: "straight-arm-pulldown",
         vi: "Kéo cáp tay thẳng",
         sets: [1, 1, 2, 2, 1],
         reps: "12–15",
@@ -304,6 +322,7 @@ export const planDays: PlanDay[] = [
       },
       {
         name: "Incline DB Curl",
+        image: "incline-db-curl",
         vi: "Cuốn tay ghế dốc",
         sets: [2, 2, 2, 3, 2],
         reps: "8–12",
@@ -315,6 +334,7 @@ export const planDays: PlanDay[] = [
       },
       {
         name: "Hammer Curl",
+        image: "hammer-curl",
         vi: "Cuốn tạ kiểu búa",
         sets: [1, 2, 2, 2, 1],
         reps: "10–15",
@@ -326,6 +346,7 @@ export const planDays: PlanDay[] = [
       },
       {
         name: "Pallof Press",
+        image: "pallof-press",
         vi: "Đẩy cáp chống xoay",
         sets: [1, 1, 2, 2, 1],
         reps: "10–12 mỗi bên",
@@ -357,6 +378,7 @@ export const planDays: PlanDay[] = [
       },
       {
         name: "Machine Row, khuỷu mở",
+        image: "machine-row",
         vi: "Chèo máy về giữa ngực",
         sets: [2, 2, 2, 3, 2],
         reps: "8–12",
@@ -368,6 +390,7 @@ export const planDays: PlanDay[] = [
       },
       {
         name: "Decline DB Press",
+        image: "decline-db-press",
         vi: "Đẩy tạ đơn ghế dốc xuống",
         sets: [1, 1, 2, 2, 1],
         reps: "8–12",
@@ -379,6 +402,7 @@ export const planDays: PlanDay[] = [
       },
       {
         name: "Lat Pulldown, tay hẹp",
+        image: "lat-pulldown",
         vi: "Kéo xô tay cầm chữ V",
         sets: [2, 2, 3, 3, 2],
         reps: "10–12",
@@ -390,6 +414,7 @@ export const planDays: PlanDay[] = [
       },
       {
         name: "Standing Cable Fly",
+        image: "high-to-low-cable-fly",
         vi: "Ép ngực với cáp ngang vai",
         sets: [1, 2, 2, 2, 1],
         reps: "12–15",
@@ -401,6 +426,7 @@ export const planDays: PlanDay[] = [
       },
       {
         name: "Cable Lateral Raise",
+        image: "cable-lateral-raise",
         vi: "Dang vai cáp một bên",
         sets: [2, 3, 3, 3, 2],
         reps: "12–15",
@@ -422,6 +448,7 @@ export const planDays: PlanDay[] = [
     exercises: [
       {
         name: "Seated DB Shoulder Press",
+        image: "seated-db-shoulder-press",
         vi: "Ngồi đẩy vai tạ đơn",
         sets: [2, 2, 3, 3, 2],
         reps: "8–12",
@@ -448,6 +475,7 @@ export const planDays: PlanDay[] = [
       },
       {
         name: "Barbell Curl",
+        image: "barbell-curl",
         vi: "Cuốn tay với đòn",
         sets: [2, 2, 3, 3, 2],
         reps: "8–12",
@@ -461,6 +489,7 @@ export const planDays: PlanDay[] = [
       { ...pushdown, drop: true },
       {
         name: "Cable Crunch",
+        image: "cable-crunch",
         vi: "Gập bụng với cáp",
         sets: [2, 2, 2, 3, 2],
         reps: "10–15",
@@ -472,6 +501,7 @@ export const planDays: PlanDay[] = [
       },
       {
         name: "Hanging Knee Raise",
+        image: "hanging-knee-raise",
         vi: "Treo người nâng gối",
         sets: [2, 2, 2, 2, 1],
         reps: "8–15",

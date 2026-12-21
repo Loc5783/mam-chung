@@ -9,3 +9,6 @@ coverage/
 
 backups/
 !.env.production.example
+
+# Third-party exercise pictures, kept on this machine only
+apps/web/public/exercises/
