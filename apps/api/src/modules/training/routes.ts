@@ -31,6 +31,7 @@ export function trainingRoutes(controller: TrainingController): Router {
   router.delete("/training/runs/:id", asyncHandler(controller.deleteRun));
 
   router.get("/training/history", asyncHandler(controller.history));
+  router.get("/training/plan-log", asyncHandler(controller.planLog));
   router.get(
     "/training/progress/strength",
     asyncHandler(controller.strengthProgress),

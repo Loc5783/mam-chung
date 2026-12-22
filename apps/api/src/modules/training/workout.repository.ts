@@ -1,6 +1,7 @@
 import { ClientSession } from "mongoose";
 import { TrainingSession, TrainingSet } from "./models";
 import {
+  PlanSlot,
   SetType,
   StoredWorkout,
   StoredWorkoutSet,
@@ -23,6 +24,13 @@ export const toStoredSet = (
   rpe: doc.rpe ?? null,
 });
 
+/** Both numbers, or no programme slot at all. */
+export const planOf = (doc: {
+  planWeek?: number | null;
+  planDay?: number | null;
+}): PlanSlot | null =>
+  doc.planWeek && doc.planDay ? { week: doc.planWeek, day: doc.planDay } : null;
+
 export class MongoWorkoutRepository implements WorkoutRepository {
   async create(
     userId: string,
@@ -30,6 +38,7 @@ export class MongoWorkoutRepository implements WorkoutRepository {
       date: string;
       durationMinutes: number | null;
       notes: string;
+      plan: PlanSlot | null;
       sets: WorkoutSetWrite[];
     },
     session: ClientSession,
@@ -42,6 +51,8 @@ export class MongoWorkoutRepository implements WorkoutRepository {
           durationMinutes: input.durationMinutes,
           notes: input.notes,
           revision: 0,
+          planWeek: input.plan?.week ?? null,
+          planDay: input.plan?.day ?? null,
         },
       ],
       { session },
@@ -72,6 +83,8 @@ export class MongoWorkoutRepository implements WorkoutRepository {
       durationMinutes: input.durationMinutes,
       notes: input.notes,
       revision: 0,
+      plan: input.plan,
+      editedAt: null,
       sets: createdSets.map(toStoredSet),
     };
   }
@@ -102,6 +115,8 @@ export class MongoWorkoutRepository implements WorkoutRepository {
       durationMinutes: w.durationMinutes ?? null,
       notes: w.notes ?? "",
       revision: w.revision ?? 0,
+      plan: planOf(w),
+      editedAt: w.editedAt ?? null,
       sets: sets.map(toStoredSet),
     };
   }
@@ -114,6 +129,8 @@ export class MongoWorkoutRepository implements WorkoutRepository {
       durationMinutes: number | null;
       notes: string;
       nextRevision: number;
+      plan: PlanSlot | null;
+      editedAt: Date | null;
       sets: WorkoutSetWrite[];
     },
     now: Date,
@@ -151,6 +168,9 @@ export class MongoWorkoutRepository implements WorkoutRepository {
           durationMinutes: input.durationMinutes,
           notes: input.notes,
           revision: input.nextRevision,
+          planWeek: input.plan?.week ?? null,
+          planDay: input.plan?.day ?? null,
+          editedAt: input.editedAt,
         },
       },
       { session },
@@ -162,6 +182,8 @@ export class MongoWorkoutRepository implements WorkoutRepository {
       durationMinutes: input.durationMinutes,
       notes: input.notes,
       revision: input.nextRevision,
+      plan: input.plan,
+      editedAt: input.editedAt,
       sets: createdSets.map(toStoredSet),
     };
   }

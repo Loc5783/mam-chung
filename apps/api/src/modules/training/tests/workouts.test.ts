@@ -747,3 +747,138 @@ describe("B1.1 Exercises and atomic strength workouts", () => {
     void (null as unknown as ExerciseRepository);
   });
 });
+
+describe("Programme slots and edit marks", () => {
+  it("keeps the programme slot, marks only real edits, and lists programme sessions", async () => {
+    const { app, workouts } = buildTestApp();
+    const call = (method: "get" | "post" | "put" | "delete", url: string) =>
+      request(app)
+        [method](`/api/training${url}`)
+        .set("Authorization", `Bearer ${tokenA}`);
+    const workout = {
+      date: "2026-12-21",
+      durationMinutes: 60,
+      notes: "ổn",
+      exercises: [
+        {
+          exerciseId: squatId,
+          sets: [
+            { weight: 60, reps: 8 },
+            { weight: 60, reps: 6 },
+          ],
+        },
+      ],
+    };
+
+    const created = await call("post", "/workouts").send({
+      ...workout,
+      plan: { week: 1, day: 1 },
+    });
+    expect(created.status).toBe(201);
+    expect(created.body.plan).toEqual({ week: 1, day: 1 });
+    expect(created.body.editedAt).toBeNull();
+    const id = created.body.id as string;
+
+    // Same numbers, only spaces around the note and a new label: not an edit.
+    const relabelled = await call("put", `/workouts/${id}`).send({
+      ...workout,
+      notes: "  ổn  ",
+      plan: { week: 2, day: 1 },
+      revision: 0,
+    });
+    expect(relabelled.status).toBe(200);
+    expect(relabelled.body.plan).toEqual({ week: 2, day: 1 });
+    expect(relabelled.body.editedAt).toBeNull();
+
+    const edited = await call("put", `/workouts/${id}`).send({
+      ...workout,
+      exercises: [
+        {
+          exerciseId: squatId,
+          sets: [
+            { weight: 60, reps: 9 },
+            { weight: 60, reps: 6 },
+          ],
+        },
+      ],
+      plan: { week: 2, day: 1 },
+      revision: 1,
+    });
+    expect(edited.status).toBe(200);
+    expect(edited.body.editedAt).toBe(fixedNow.toISOString());
+    const history = await call("get", "/history");
+    expect(history.body.items[0]).toMatchObject({
+      id,
+      plan: { week: 2, day: 1 },
+      editedAt: fixedNow.toISOString(),
+    });
+
+    for (const plan of [
+      { week: 6, day: 1 },
+      { week: 1, day: 0 },
+      { week: 1.5, day: 1 },
+    ]) {
+      const bad = await call("post", "/workouts").send({ ...workout, plan });
+      expect(bad.status).toBe(400);
+    }
+
+    // Saved before programme slots existed, so the fields are missing.
+    const { insertedId } = await TrainingSession.collection.insertOne({
+      userId: new mongoose.Types.ObjectId(userA),
+      date: "2026-12-01",
+      durationMinutes: null,
+      notes: "",
+      deletedAt: null,
+      revision: 0,
+      createdAt: new Date("2026-12-01T10:00:00.000Z"),
+      updatedAt: new Date("2026-12-01T10:00:00.000Z"),
+    });
+    await TrainingSet.create({
+      userId: userA,
+      sessionId: insertedId,
+      exerciseId: benchId,
+      exerciseName: "Bench Press",
+      muscleGroup: "Ngực",
+      setNumber: 1,
+      weight: 40,
+      reps: 10,
+    });
+    const legacyId = insertedId.toString();
+    const legacy = await call("get", `/workouts/${legacyId}`);
+    expect(legacy.body).toMatchObject({ plan: null, editedAt: null });
+    const labelled = await call("put", `/workouts/${legacyId}`).send({
+      date: "2026-12-01",
+      durationMinutes: null,
+      notes: "",
+      exercises: [{ exerciseId: benchId, sets: [{ weight: 40, reps: 10 }] }],
+      plan: { week: 1, day: 3 },
+      revision: 0,
+    });
+    expect(labelled.body).toMatchObject({
+      plan: { week: 1, day: 3 },
+      editedAt: null,
+    });
+
+    const removed = await call("post", "/workouts").send({
+      ...workout,
+      date: "2026-12-14",
+      plan: { week: 1, day: 5 },
+    });
+    expect(
+      (
+        await call("delete", `/workouts/${removed.body.id}`).send({
+          revision: 0,
+        })
+      ).status,
+    ).toBe(204);
+    await call("post", "/workouts").send({ ...workout, date: "2026-12-10" });
+    await workouts.create(userB, { ...workout, plan: { week: 1, day: 1 } });
+
+    const log = await call("get", "/plan-log");
+    expect(log.status).toBe(200);
+    expect(log.body.items).toEqual([
+      { workoutId: legacyId, date: "2026-12-01", week: 1, day: 3 },
+      { workoutId: id, date: "2026-12-21", week: 2, day: 1 },
+    ]);
+  });
+});

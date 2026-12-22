@@ -83,6 +83,21 @@ export const workoutExerciseInputSchema = z
   })
   .strict();
 
+export const planSlotSchema = z
+  .object({
+    week: z
+      .number()
+      .int("Tuần trong lịch phải là số nguyên.")
+      .min(1, "Tuần trong lịch từ 1 đến 5.")
+      .max(5, "Tuần trong lịch từ 1 đến 5."),
+    day: z
+      .number()
+      .int("Ngày trong lịch phải là số nguyên.")
+      .min(1, "Ngày trong lịch từ 1 đến 7.")
+      .max(7, "Ngày trong lịch từ 1 đến 7."),
+  })
+  .strict();
+
 const workoutFields = {
   date: day,
   durationMinutes: z
@@ -97,6 +112,8 @@ const workoutFields = {
     .array(workoutExerciseInputSchema)
     .min(1, "Buổi tập cần ít nhất 1 bài tập.")
     .max(30, "Buổi tập tối đa 30 bài tập."),
+  /** The programme week and day this workout follows, if any. */
+  plan: planSlotSchema.nullable().default(null),
 };
 
 export const workoutCreateSchema = z.object(workoutFields).strict();

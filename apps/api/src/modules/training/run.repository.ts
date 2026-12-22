@@ -11,6 +11,7 @@ export const toRunDto = (doc: InstanceType<typeof TrainingRun>): Run => ({
   paceSecondsPerKm: doc.paceSecondsPerKm,
   notes: doc.notes ?? "",
   revision: doc.revision ?? 0,
+  editedAt: doc.editedAt ? doc.editedAt.toISOString() : null,
 });
 
 export class MongoRunRepository implements RunRepository {
@@ -65,6 +66,7 @@ export class MongoRunRepository implements RunRepository {
       paceSecondsPerKm: number;
       notes: string;
       nextRevision: number;
+      editedAt: Date | null;
     },
     session: ClientSession,
   ): Promise<Run> {
@@ -78,6 +80,7 @@ export class MongoRunRepository implements RunRepository {
           paceSecondsPerKm: input.paceSecondsPerKm,
           notes: input.notes,
           revision: input.nextRevision,
+          editedAt: input.editedAt,
         },
       },
       { new: true, session },

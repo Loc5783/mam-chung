@@ -14,6 +14,11 @@ export type LiftSet = {
   reps: number;
 };
 
+/** A week (1 to 5) and day (1 is Monday) of the programme. */
+export type PlanSlot = { week: number; day: number };
+
+export type PlanLogEntry = PlanSlot & { workoutId: string; date: string };
+
 export type WorkoutExercise = {
   exerciseId: string;
   name: string;
@@ -28,6 +33,10 @@ export type Workout = {
   notes: string;
   revision: number;
   exercises: WorkoutExercise[];
+  /** The programme week and day it follows, or null. */
+  plan: PlanSlot | null;
+  /** When its numbers were last changed, or null if never. */
+  editedAt: string | null;
 };
 
 export type Run = {
@@ -39,6 +48,8 @@ export type Run = {
   paceSecondsPerKm: number;
   notes: string;
   revision: number;
+  /** When its numbers were last changed, or null if never. */
+  editedAt: string | null;
 };
 
 export type BodyMeasure =
@@ -176,6 +187,9 @@ export type StoredWorkout = {
   notes: string;
   revision: number;
   sets: StoredWorkoutSet[];
+  /** Missing on workouts saved before these fields existed. */
+  plan?: PlanSlot | null;
+  editedAt?: Date | null;
 };
 
 export interface WorkoutRepository {
@@ -185,6 +199,7 @@ export interface WorkoutRepository {
       date: string;
       durationMinutes: number | null;
       notes: string;
+      plan: PlanSlot | null;
       sets: WorkoutSetWrite[];
     },
     session: ClientSession,
@@ -202,6 +217,8 @@ export interface WorkoutRepository {
       durationMinutes: number | null;
       notes: string;
       nextRevision: number;
+      plan: PlanSlot | null;
+      editedAt: Date | null;
       sets: WorkoutSetWrite[];
     },
     now: Date,
@@ -243,6 +260,7 @@ export interface RunRepository {
       paceSecondsPerKm: number;
       notes: string;
       nextRevision: number;
+      editedAt: Date | null;
     },
     session: ClientSession,
   ): Promise<Run>;
@@ -301,6 +319,8 @@ export interface TrainingHistoryRepository {
     today: string,
     session: ClientSession,
   ): Promise<TrainingSummary>;
+  /** Workouts that follow the programme, oldest first. */
+  planLog(userId: string, session: ClientSession): Promise<PlanLogEntry[]>;
 }
 
 export interface ProgressRepository {

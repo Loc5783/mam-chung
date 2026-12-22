@@ -2,13 +2,14 @@ import { ClientSession, Types } from "mongoose";
 import { TrainingRun, TrainingSession, TrainingSet } from "./models";
 import { toRunDto } from "./run.repository";
 import {
+  PlanLogEntry,
   StoredWorkoutSet,
   TrainingHistoryRepository,
   TrainingItem,
   TrainingSummary,
 } from "./types";
 import { formatStoredWorkout } from "./workout.presenter";
-import { toStoredSet } from "./workout.repository";
+import { planOf, toStoredSet } from "./workout.repository";
 
 type HistoryKey = {
   _id: Types.ObjectId;
@@ -76,6 +77,26 @@ export class MongoTrainingHistoryRepository implements TrainingHistoryRepository
       session,
     );
     return { sessionsThisWeek, last: last ?? null };
+  }
+
+  async planLog(
+    userId: string,
+    session: ClientSession,
+  ): Promise<PlanLogEntry[]> {
+    const rows = await TrainingSession.find({
+      ...activeFor(userId),
+      planWeek: { $ne: null },
+      planDay: { $ne: null },
+    })
+      .sort({ date: 1, createdAt: 1, _id: 1 })
+      .select({ date: 1, planWeek: 1, planDay: 1 })
+      .session(session);
+    return rows.map((row) => ({
+      workoutId: row.id as string,
+      date: row.date,
+      week: row.planWeek!,
+      day: row.planDay!,
+    }));
   }
 
   private async count(filter: HistoryFilter, session: ClientSession) {
@@ -147,6 +168,8 @@ export class MongoTrainingHistoryRepository implements TrainingHistoryRepository
         durationMinutes: header.durationMinutes ?? null,
         notes: header.notes ?? "",
         revision: header.revision ?? 0,
+        plan: planOf(header),
+        editedAt: header.editedAt ?? null,
         sets: setsByWorkout.get(header.id as string) ?? [],
       }),
     );

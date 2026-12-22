@@ -384,3 +384,34 @@ describe("B1.2 Runs and body weight", () => {
       await expect(bodyWeight.put(userA, "2026-12-21", bad)).rejects.toThrow();
   });
 });
+
+describe("Edit marks on runs", () => {
+  it("marks a run as edited only when its numbers change", async () => {
+    const { app } = buildTestApp();
+    const call = (method: "post" | "put", url: string) =>
+      request(app)
+        [method](`/api/training${url}`)
+        .set("Authorization", `Bearer ${tokenA}`);
+    const run = {
+      date: "2026-12-20",
+      distanceKm: 5,
+      durationSeconds: 1500,
+      notes: "Chạy công viên",
+    };
+    const created = await call("post", "/runs").send(run);
+    expect(created.body.editedAt).toBeNull();
+    const same = await call("put", `/runs/${created.body.id}`).send({
+      ...run,
+      notes: " Chạy công viên ",
+      revision: 0,
+    });
+    expect(same.status).toBe(200);
+    expect(same.body.editedAt).toBeNull();
+    const edited = await call("put", `/runs/${created.body.id}`).send({
+      ...run,
+      distanceKm: 5.5,
+      revision: 1,
+    });
+    expect(edited.body.editedAt).toBe(fixedNow.toISOString());
+  });
+});

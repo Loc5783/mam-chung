@@ -195,6 +195,8 @@ type Exercise = {
 
 type LiftSet = { weight: number; reps: number };
 
+type PlanSlot = { week: number; day: number }; // tuần 1–5, ngày 1–7 (1 là Thứ 2)
+
 type Workout = {
   id: string;
   kind: "strength";
@@ -203,6 +205,8 @@ type Workout = {
   notes: string;
   revision: number;
   exercises: { exerciseId: string; name: string; sets: LiftSet[] }[];
+  plan: PlanSlot | null; // buổi này theo ngày nào của lịch tập
+  editedAt: string | null; // lần cuối sửa số liệu (ISO), null nếu chưa sửa
 };
 
 type Run = {
@@ -214,6 +218,7 @@ type Run = {
   paceSecondsPerKm: number;
   notes: string;
   revision: number;
+  editedAt: string | null;
 };
 
 type StrengthProgress = {
@@ -233,26 +238,27 @@ type RunningProgress = {
 
 ### Endpoints
 
-| Method | Endpoint                           | Vào                                                                                                                                      | Ra                                                               |
-| ------ | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| GET    | `/api/training/exercises`          | –                                                                                                                                        | `200 { items: Exercise[] }`                                      |
-| POST   | `/api/training/exercises`          | `{ name (1..100), muscleGroup }`                                                                                                         | `201 Exercise`                                                   |
-| DELETE | `/api/training/exercises/:id`      | –                                                                                                                                        | `204` (bài mặc định trả `403 SYSTEM_EXERCISE`)                   |
-| GET    | `/api/training/exercises/:id/last` | `excludeWorkoutId?`                                                                                                                      | `200 { date: string \| null; sets: LiftSet[] }`                  |
-| POST   | `/api/training/workouts`           | `{ date, durationMinutes?, notes?, exercises: { exerciseId, sets: LiftSet[] }[] }`                                                       | `201 Workout`                                                    |
-| GET    | `/api/training/workouts/:id`       | –                                                                                                                                        | `200 Workout`                                                    |
-| PUT    | `/api/training/workouts/:id`       | Như `POST`, thêm `revision`                                                                                                              | `200 Workout`                                                    |
-| DELETE | `/api/training/workouts/:id`       | `{ revision }`                                                                                                                           | `204`                                                            |
-| POST   | `/api/training/runs`               | `{ date, distanceKm, durationSeconds, notes? }`                                                                                          | `201 Run`                                                        |
-| PUT    | `/api/training/runs/:id`           | Như `POST`, thêm `revision`                                                                                                              | `200 Run`                                                        |
-| DELETE | `/api/training/runs/:id`           | `{ revision }`                                                                                                                           | `204`                                                            |
-| GET    | `/api/training/history`            | `page?`, `limit?`                                                                                                                        | `200 Page<Workout \| Run>` (mới nhất trước)                      |
-| GET    | `/api/training/progress/strength`  | `exerciseId`, `range?`                                                                                                                   | `200 StrengthProgress`                                           |
-| GET    | `/api/training/progress/running`   | `range?`                                                                                                                                 | `200 RunningProgress`                                            |
-| GET    | `/api/training/body-weight`        | `range?`                                                                                                                                 | `200 { items: BodyEntry[] }` (cũ nhất trước)                     |
-| PUT    | `/api/training/body-weight/:date`  | `{ weight? (kg, >0, ≤500), waist?, chest?, shoulders?, hips?, arm?, thigh?, calf? (cm, >0, ≤300) }`, ít nhất một số; `null` để xóa số đó | `200 BodyEntry` (chỉ gồm các số đã đo)                           |
-| DELETE | `/api/training/body-weight/:date`  | –                                                                                                                                        | `204`                                                            |
-| GET    | `/api/training/summary`            | –                                                                                                                                        | `200 { sessionsThisWeek: number; last: Workout \| Run \| null }` |
+| Method | Endpoint                           | Vào                                                                                                                                      | Ra                                                                                    |
+| ------ | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| GET    | `/api/training/exercises`          | –                                                                                                                                        | `200 { items: Exercise[] }`                                                           |
+| POST   | `/api/training/exercises`          | `{ name (1..100), muscleGroup }`                                                                                                         | `201 Exercise`                                                                        |
+| DELETE | `/api/training/exercises/:id`      | –                                                                                                                                        | `204` (bài mặc định trả `403 SYSTEM_EXERCISE`)                                        |
+| GET    | `/api/training/exercises/:id/last` | `excludeWorkoutId?`                                                                                                                      | `200 { date: string \| null; sets: LiftSet[] }`                                       |
+| POST   | `/api/training/workouts`           | `{ date, durationMinutes?, notes?, plan?: PlanSlot \| null, exercises: { exerciseId, sets: LiftSet[] }[] }`                              | `201 Workout`                                                                         |
+| GET    | `/api/training/workouts/:id`       | –                                                                                                                                        | `200 Workout`                                                                         |
+| PUT    | `/api/training/workouts/:id`       | Như `POST`, thêm `revision`                                                                                                              | `200 Workout`                                                                         |
+| DELETE | `/api/training/workouts/:id`       | `{ revision }`                                                                                                                           | `204`                                                                                 |
+| POST   | `/api/training/runs`               | `{ date, distanceKm, durationSeconds, notes? }`                                                                                          | `201 Run`                                                                             |
+| PUT    | `/api/training/runs/:id`           | Như `POST`, thêm `revision`                                                                                                              | `200 Run`                                                                             |
+| DELETE | `/api/training/runs/:id`           | `{ revision }`                                                                                                                           | `204`                                                                                 |
+| GET    | `/api/training/history`            | `page?`, `limit?`                                                                                                                        | `200 Page<Workout \| Run>` (mới nhất trước)                                           |
+| GET    | `/api/training/plan-log`           | –                                                                                                                                        | `200 { items: { workoutId, date, week, day }[] }` (cũ nhất trước, chỉ buổi có `plan`) |
+| GET    | `/api/training/progress/strength`  | `exerciseId`, `range?`                                                                                                                   | `200 StrengthProgress`                                                                |
+| GET    | `/api/training/progress/running`   | `range?`                                                                                                                                 | `200 RunningProgress`                                                                 |
+| GET    | `/api/training/body-weight`        | `range?`                                                                                                                                 | `200 { items: BodyEntry[] }` (cũ nhất trước)                                          |
+| PUT    | `/api/training/body-weight/:date`  | `{ weight? (kg, >0, ≤500), waist?, chest?, shoulders?, hips?, arm?, thigh?, calf? (cm, >0, ≤300) }`, ít nhất một số; `null` để xóa số đó | `200 BodyEntry` (chỉ gồm các số đã đo)                                                |
+| DELETE | `/api/training/body-weight/:date`  | –                                                                                                                                        | `204`                                                                                 |
+| GET    | `/api/training/summary`            | –                                                                                                                                        | `200 { sessionsThisWeek: number; last: Workout \| Run \| null }`                      |
 
 Quy tắc:
 
@@ -260,6 +266,7 @@ Quy tắc:
 - **Nguyên tử:** buổi tập tạ lưu toàn bộ buổi và hiệp trong một transaction; trùng bài trong cùng buổi trả `400 DUPLICATE_EXERCISE`; sai bài tập rollback toàn bộ buổi.
 - **Tốc độ chạy:** `paceSecondsPerKm = Math.round(durationSeconds / distanceKm)`.
 - **Tiến độ & kỷ lục:** hiệp tốt nhất xét mức tạ cao nhất → nhiều lần lặp hơn → ngày sớm hơn (bỏ hiệp khởi động/chưa hoàn thành; bài `0 kg` xét theo số lần). `record` của bài tạ tính trên toàn bộ lịch sử kể cả ngoài `range`. Tuần trong `summary` bắt đầu từ thứ Hai theo múi giờ tài khoản.
+- **Nhãn lịch và dấu sửa:** `plan` bỏ trống là `null`. `editedAt` chỉ đổi khi số liệu đổi: với buổi tập là ngày, số phút, ghi chú, bài, hiệp, kg, số lần; với buổi chạy là ngày, quãng đường, thời gian, ghi chú. Chỉ đổi `plan` hoặc khoảng trắng ở ghi chú thì không tính là sửa.
 - **Xung đột phiên bản:** sai `revision` khi sửa/xóa trả `409 TRAINING_CHANGED`.
 
 ---

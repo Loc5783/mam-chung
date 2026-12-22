@@ -90,6 +90,10 @@ export class TrainingController {
     res.sendStatus(204);
   };
 
+  planLog = async (req: Request, res: Response) => {
+    res.json(await this.historyService.planLog(req.user!.id, req.query));
+  };
+
   summary = async (req: Request, res: Response) => {
     res.json(await this.historyService.summary(req.user!.id, req.query));
   };

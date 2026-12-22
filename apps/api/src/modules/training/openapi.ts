@@ -122,6 +122,19 @@ export const trainingSchemas = {
     ["exerciseId", "sets"],
     true,
   ),
+  TrainingPlanSlot: obj(
+    {
+      week: { type: "integer", minimum: 1, maximum: 5 },
+      day: {
+        type: "integer",
+        minimum: 1,
+        maximum: 7,
+        description: "1 là Thứ 2",
+      },
+    },
+    ["week", "day"],
+    true,
+  ),
   TrainingWorkoutInput: obj(
     {
       date: day,
@@ -139,6 +152,7 @@ export const trainingSchemas = {
         maxItems: 30,
         items: ref("TrainingWorkoutExerciseInput"),
       },
+      plan: { ...ref("TrainingPlanSlot"), nullable: true },
     },
     ["date", "exercises"],
     true,
@@ -160,6 +174,7 @@ export const trainingSchemas = {
         maxItems: 30,
         items: ref("TrainingWorkoutExerciseInput"),
       },
+      plan: { ...ref("TrainingPlanSlot"), nullable: true },
       revision,
     },
     ["date", "exercises", "revision"],
@@ -184,8 +199,20 @@ export const trainingSchemas = {
           ["exerciseId", "name", "sets"],
         ),
       },
+      plan: { ...ref("TrainingPlanSlot"), nullable: true },
+      editedAt: { type: "string", format: "date-time", nullable: true },
     },
-    ["id", "kind", "date", "durationMinutes", "notes", "revision", "exercises"],
+    [
+      "id",
+      "kind",
+      "date",
+      "durationMinutes",
+      "notes",
+      "revision",
+      "exercises",
+      "plan",
+      "editedAt",
+    ],
   ),
   TrainingRunInput: obj(
     {
@@ -218,6 +245,7 @@ export const trainingSchemas = {
       paceSecondsPerKm: { type: "integer" },
       notes: { type: "string" },
       revision,
+      editedAt: { type: "string", format: "date-time", nullable: true },
     },
     [
       "id",
@@ -228,6 +256,7 @@ export const trainingSchemas = {
       "paceSecondsPerKm",
       "notes",
       "revision",
+      "editedAt",
     ],
   ),
   TrainingBodyWeightInput: obj(
@@ -401,6 +430,28 @@ export const trainingPaths = {
         ["items", "total", "page", "limit"],
       ),
       pageQueries,
+    ),
+  },
+  "/training/plan-log": {
+    get: op(
+      "Các buổi tập theo lịch, cũ nhất trước",
+      obj(
+        {
+          items: {
+            type: "array",
+            items: obj(
+              {
+                workoutId: id,
+                date: day,
+                week: { type: "integer" },
+                day: { type: "integer" },
+              },
+              ["workoutId", "date", "week", "day"],
+            ),
+          },
+        },
+        ["items"],
+      ),
     ),
   },
   "/training/progress/strength": {

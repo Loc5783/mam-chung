@@ -12,6 +12,7 @@ import {
 import {
   ExerciseLookup,
   ExerciseSummary,
+  LiftSet,
   StoredWorkoutSet,
   Workout,
   WorkoutRepository,
@@ -44,6 +45,26 @@ function assertUniqueExercises(items: { exerciseId: string }[]) {
     }
     seen.add(item.exerciseId);
   }
+}
+
+/** True when both list the same exercises, sets, weights and reps in order. */
+function sameExercises(
+  saved: { exerciseId: string; sets: LiftSet[] }[],
+  sent: { exerciseId: string; sets: LiftSet[] }[],
+) {
+  return (
+    saved.length === sent.length &&
+    saved.every(
+      (e, i) =>
+        e.exerciseId === sent[i].exerciseId &&
+        e.sets.length === sent[i].sets.length &&
+        e.sets.every(
+          (s, j) =>
+            s.weight === sent[i].sets[j].weight &&
+            s.reps === sent[i].sets[j].reps,
+        ),
+    )
+  );
 }
 
 function assertNotFutureDate(date: string, today: string) {
@@ -109,6 +130,7 @@ export class WorkoutService {
           date: input.date,
           durationMinutes: input.durationMinutes,
           notes: input.notes,
+          plan: input.plan,
           sets,
         },
         session,
@@ -188,6 +210,14 @@ export class WorkoutService {
         }
       }
 
+      // A new programme label alone is not an edit of what was done.
+      const before = formatStoredWorkout(existing);
+      const changed =
+        before.date !== input.date ||
+        before.durationMinutes !== input.durationMinutes ||
+        before.notes !== input.notes ||
+        !sameExercises(before.exercises, input.exercises);
+
       const stored = await this.workouts.replace(
         userId,
         workoutId,
@@ -196,6 +226,8 @@ export class WorkoutService {
           durationMinutes: input.durationMinutes,
           notes: input.notes,
           nextRevision: existing.revision + 1,
+          plan: input.plan,
+          editedAt: changed ? now : (existing.editedAt ?? null),
           sets,
         },
         now,

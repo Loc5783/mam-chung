@@ -38,6 +38,11 @@ const sessionSchema = new Schema(
     endTime: { type: Date, default: null },
     mood: { type: Number, default: null },
     bodyWeight: { type: Number, default: null },
+    /** The programme week (1 to 5) and day (1 is Monday) it follows. */
+    planWeek: { type: Number, default: null },
+    planDay: { type: Number, default: null },
+    /** When its numbers were last changed. */
+    editedAt: { type: Date, default: null },
     revision: { type: Number, default: 0 },
   },
   timestamps,
@@ -113,6 +118,8 @@ const runSchema = new Schema(
     distanceKm: { type: Number, required: true },
     durationSeconds: { type: Number, required: true },
     paceSecondsPerKm: { type: Number, required: true },
+    /** When its numbers were last changed. */
+    editedAt: { type: Date, default: null },
     notes: { type: String, default: "" },
     revision: { type: Number, default: 0 },
   },

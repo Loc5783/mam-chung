@@ -45,5 +45,7 @@ export function formatStoredWorkout(stored: StoredWorkout): Workout {
     notes: stored.notes,
     revision: stored.revision,
     exercises,
+    plan: stored.plan ?? null,
+    editedAt: stored.editedAt ? stored.editedAt.toISOString() : null,
   };
 }

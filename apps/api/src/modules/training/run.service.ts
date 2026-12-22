@@ -81,6 +81,12 @@ export class RunService {
         todayInZone(this.clock.now(), user.timezone),
       );
 
+      const changed =
+        existing.date !== input.date ||
+        existing.distanceKm !== input.distanceKm ||
+        existing.durationSeconds !== input.durationSeconds ||
+        existing.notes !== input.notes;
+
       return this.repo.update(
         userId,
         runId,
@@ -94,6 +100,11 @@ export class RunService {
           ),
           notes: input.notes,
           nextRevision: existing.revision + 1,
+          editedAt: changed
+            ? this.clock.now()
+            : existing.editedAt
+              ? new Date(existing.editedAt)
+              : null,
         },
         session,
       );
