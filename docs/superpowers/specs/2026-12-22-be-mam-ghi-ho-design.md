@@ -45,7 +45,7 @@ Ngày 22/12/2026. Mình đưa người dùng ba mức cho Bé Mầm có AI: câu
 
 ## Web
 
-- **Bấm Bé Mầm:** vẫn nảy, kêu "pop", bắn pháo giấy và nói một câu ngẫu nhiên như cũ. Thêm: mở hoặc đóng khung "Bé Mầm ghi hộ" nằm dưới vòng tròn, trên các nút "Ghi khoản mới". Mở ra thì con trỏ nằm sẵn trong ô gõ.
+- **Bấm Bé Mầm:** vẫn nảy, kêu "pop", bắn pháo giấy và nói một câu ngẫu nhiên như cũ. Thêm: mở khung "Bé Mầm ghi hộ" nằm dưới vòng tròn, trên các nút "Ghi khoản mới". Mở ra thì con trỏ nằm sẵn trong ô gõ.
 - **Ô gõ:** chữ mờ "Ví dụ: ăn trưa 45k, mai mua sữa, cân 68,5kg". Nút "Ghi". Enter cũng là Ghi. Có nút đóng khung.
 - **Đang đọc:** nút Ghi bận, Bé Mầm nói "Để mình xem nào… ✍️".
 - **Kết quả:** mỗi mục một thẻ sửa được, có nút bỏ thẻ.
@@ -78,6 +78,8 @@ Ngày 22/12/2026. Mình đưa người dùng ba mức cho Bé Mầm có AI: câu
 
 ## Mình tự quyết (người dùng chưa nói)
 
+- Bấm Bé Mầm khi khung đang mở thì khung vẫn mở. Chỉ nút đóng mới đóng khung, để lỡ chạm Bé Mầm cho vui cũng không mất các thẻ đang sửa.
+- Mỗi lần bấm Ghi, các thẻ cũ được thay bằng thẻ của câu mới.
 - Loại chi hoặc thu chưa có danh mục nào thì không đưa cho Claude chọn.
 - Lưu hết thì xóa câu đã gõ, khung vẫn mở để ghi tiếp.
 - Trên màn hình hẹp, khung nằm dưới các thẻ số liệu. Mở khung thì con trỏ vào ô gõ, nên trình duyệt tự cuộn tới.
