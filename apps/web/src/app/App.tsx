@@ -6,6 +6,7 @@ import {
   Route,
   Routes,
   useLocation,
+  useNavigate,
 } from "react-router-dom";
 import {
   CheckSquare,
@@ -20,7 +21,7 @@ import { PageBoundary, RouteFocus } from "../components/ui/PageBoundary";
 import { AuthBootstrap, AuthGate } from "../features/auth/AuthGate";
 import { AuthPage } from "../features/auth/AuthPage";
 import { PwaStatus } from "../features/pwa/PwaStatus";
-import { useIndicator } from "../lib/motion";
+import { leave, useEntrance, useIndicator } from "../lib/motion";
 const HomePage = lazy(() => import("../features/home/HomePage"));
 const LedgerPage = lazy(() => import("../features/ledger/LedgerPage"));
 const TrainingPage = lazy(() => import("../features/training/TrainingPage"));
@@ -35,7 +36,9 @@ const navigation = [
 ];
 function Layout() {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const nav = useIndicator<HTMLElement>(".active");
+  const main = useEntrance<HTMLElement>();
   // On the root element so dialogs, drawn outside the layout, match the page.
   useLayoutEffect(() => {
     document.documentElement.dataset.section = pathname.slice(1) || "home";
@@ -48,7 +51,25 @@ function Layout() {
         </Link>
         <nav ref={nav} className="slider" aria-label="Điều hướng chính">
           {navigation.map(({ to, label, rest, icon: Icon }) => (
-            <NavLink key={to} to={to} end>
+            <NavLink
+              key={to}
+              to={to}
+              end
+              onClick={(event) => {
+                // New tabs, and the open page itself, work as before.
+                if (
+                  event.button !== 0 ||
+                  event.metaKey ||
+                  event.ctrlKey ||
+                  event.shiftKey ||
+                  event.altKey ||
+                  to === pathname
+                )
+                  return;
+                event.preventDefault();
+                leave(() => navigate(to));
+              }}
+            >
               <Icon size={20} aria-hidden="true" />
               <span>
                 {label}
@@ -58,7 +79,7 @@ function Layout() {
           ))}
         </nav>
       </aside>
-      <main id="main-content" tabIndex={-1}>
+      <main ref={main} id="main-content" tabIndex={-1}>
         <PageBoundary key={pathname}>
           <Suspense fallback={<Skeleton />}>
             <Outlet />

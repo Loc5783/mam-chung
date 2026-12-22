@@ -8,7 +8,7 @@ import {
 import { Check, Sprout, X } from "lucide-react";
 import { useUiStore } from "../../app/store";
 import { errorMessage } from "../../lib/apiClient";
-import { useCountUp, useIndicator } from "../../lib/motion";
+import { leave, useCountUp, useIndicator } from "../../lib/motion";
 import { Modal } from "./Modal";
 import { moveTabFocus } from "./tabs";
 
@@ -164,7 +164,9 @@ export function Tabs<T extends string>({
           role="tab"
           aria-selected={value === key}
           tabIndex={value === key ? 0 : -1}
-          onClick={() => onChange(key)}
+          onClick={() => {
+            if (key !== value) leave(() => onChange(key), "tab");
+          }}
         >
           {text}
         </button>

@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../app/App";
 import { useAuthStore } from "../features/auth/store";
 import { apiClient } from "../lib/apiClient";
@@ -46,6 +46,10 @@ beforeEach(() => {
     timezone: "Asia/Ho_Chi_Minh",
     createdAt: "2026-10-02T00:00:00Z",
   });
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  delete (Element.prototype as { animate?: unknown }).animate;
 });
 describe("Chi tiêu", () => {
   it("ghi khoản chi với ngày mặc định là hôm nay", async () => {
@@ -377,6 +381,24 @@ describe("Tập luyện", () => {
       screen.queryByText(weekLabel(mondayOf(shiftDay(today, -14)))),
     ).toBeNull();
     expect(button("Xem thêm")).toBeInTheDocument();
+  });
+  it("mở ngăn tuần cũ thì các dòng của ngăn đó chạy vào", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    const animate = vi.fn();
+    Element.prototype.animate = animate as typeof Element.prototype.animate;
+    history([lift("a", today, 40), lift("b", shiftDay(today, -7), 50)], 2);
+    open("/fitness");
+    await click(await screen.findByRole("tab", { name: "Lịch sử" }));
+    const lastWeek = (await screen.findByText(/^Tuần trước/)).closest(
+      "details",
+    )!;
+    animate.mockClear();
+    await click(within(lastWeek).getByText(/^Tuần trước/));
+    await waitFor(() =>
+      expect(animate.mock.contexts).toContain(
+        lastWeek.querySelector(".rows > li"),
+      ),
+    );
   });
   it("không còn chỗ ghi hay xem chạy bộ", async () => {
     localStorage.clear();

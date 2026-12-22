@@ -232,16 +232,15 @@ main:focus {
 }
 .page > * {
   min-width: 0;
-  animation: rise 0.5s var(--glide) backwards;
 }
-.page > :nth-child(2) {
-  animation-delay: 0.06s;
-}
-.page > :nth-child(3) {
-  animation-delay: 0.12s;
-}
-.page > :nth-child(n + 4) {
-  animation-delay: 0.18s;
+/* Leaving a page or tab: the old content fades out to the right first. */
+main[data-leaving="page"] .page,
+main[data-leaving="tab"] .tabs ~ * {
+  opacity: 0;
+  translate: 24px 0;
+  transition:
+    opacity 0.15s ease-in,
+    translate 0.15s ease-in;
 }
 .page-header,
 .card-header {
@@ -771,22 +770,9 @@ input.amount-input:not([type="radio"]) {
   padding: 8px 12px;
   border-radius: 16px;
   transition: background 0.2s;
-  animation: enter 0.45s var(--glide) backwards;
 }
 .rows > li:hover {
   background: var(--raised);
-}
-.rows > li:nth-child(2) {
-  animation-delay: 0.05s;
-}
-.rows > li:nth-child(3) {
-  animation-delay: 0.1s;
-}
-.rows > li:nth-child(4) {
-  animation-delay: 0.15s;
-}
-.rows > li:nth-child(n + 5) {
-  animation-delay: 0.2s;
 }
 .row-main {
   flex: 1;

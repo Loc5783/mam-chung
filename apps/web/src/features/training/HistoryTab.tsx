@@ -11,6 +11,7 @@ import {
 import { apiClient } from "../../lib/apiClient";
 import { useAuthStore } from "../auth/store";
 import { relativeDay, useToday } from "../../lib/day";
+import { slideIn } from "../../lib/motion";
 import { useKey, usePages, useSave } from "../../lib/query";
 import {
   editedLabel,
@@ -106,7 +107,17 @@ export function HistoryTab() {
             <div className="weeks">
               {weeks.map((week, i) => (
                 <details key={week.monday} className="week" open={i === 0}>
-                  <summary>
+                  <summary
+                    onClick={(event) => {
+                      const box = event.currentTarget
+                        .parentElement as HTMLDetailsElement;
+                      // Opening a week brings its rows in, as on a new page.
+                      if (!box.open)
+                        requestAnimationFrame(() =>
+                          slideIn(box.querySelectorAll(".rows > li")),
+                        );
+                    }}
+                  >
                     <ChevronRight size={18} aria-hidden="true" />
                     <span className="week-title">
                       {weekTitle(week.monday, today)}

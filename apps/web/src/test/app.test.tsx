@@ -2,7 +2,7 @@ import { fakeGet } from "./fakeApi";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { App } from "../app/App";
 import { useAuthStore, Profile } from "../features/auth/store";
@@ -42,6 +42,10 @@ beforeEach(() => {
   vi.restoreAllMocks();
   vi.spyOn(apiClient, "get").mockImplementation(fakeGet);
   useAuthStore.getState().clear();
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  delete (Element.prototype as { animate?: unknown }).animate;
 });
 describe("Tài khoản và giao diện", () => {
   it.each(["/preview", "/admin", "/couple", "/shared", "/invite/abc"])(
@@ -136,6 +140,21 @@ describe("Tài khoản và giao diện", () => {
         { timeout: 10000 },
       ),
     ).toBeInTheDocument();
+  });
+  it("chuyển trang qua menu thì mờ trang cũ, bấm lại trang đang mở thì không", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    Element.prototype.animate = vi.fn() as typeof Element.prototype.animate;
+    renderApp("/fitness", true);
+    await screen.findByRole("heading", { name: "Tập luyện" });
+    const main = document.querySelector("main")!;
+    await userEvent.click(screen.getByRole("link", { name: "Tập luyện" }));
+    expect(main.dataset.leaving).toBeUndefined();
+    await userEvent.click(screen.getByRole("link", { name: /Việc/ }));
+    expect(main.dataset.leaving).toBe("page");
+    expect(
+      await screen.findByRole("heading", { name: "Việc cần làm" }),
+    ).toBeInTheDocument();
+    expect(main.dataset.leaving).toBeUndefined();
   });
   it("cài đặt tắt rồi bật lại hiệu ứng chuyển động", async () => {
     localStorage.removeItem("mam-chung-motion");
