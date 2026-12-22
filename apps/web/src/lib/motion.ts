@@ -1,8 +1,23 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-/** True when the person asked for less motion, or motion cannot be shown. */
+const motionKey = "mam-chung-motion";
+/** The web's own motion switch in Cài đặt: on unless turned off there. */
+export const motionOn = () => localStorage.getItem(motionKey) !== "off";
+/** Marks the page with the switch, so the CSS motion stops with it. */
+export function applyMotion() {
+  document.documentElement.dataset.motion = motionOn() ? "on" : "off";
+}
+export function setMotion(on: boolean) {
+  if (on) localStorage.removeItem(motionKey);
+  else localStorage.setItem(motionKey, "off");
+  applyMotion();
+}
+/**
+ * True when motion is switched off, or cannot be shown. The system's reduced
+ * motion setting is not read: the switch decides, so motion shows even when
+ * Windows has its own animations turned off.
+ */
 export const isCalm = () =>
-  typeof window.matchMedia !== "function" ||
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  typeof window.matchMedia !== "function" || !motionOn();
 export const pause = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, isCalm() ? 0 : ms));
 /** Runs from the last shown number to the new one. */

@@ -15,6 +15,7 @@ import { useAuthStore, Profile } from "../auth/store";
 import { useUiStore } from "../../app/store";
 import { Button, Card, PageHeader, Skeleton } from "../../components/ui";
 import { Modal } from "../../components/ui/Modal";
+import { motionOn, setMotion } from "../../lib/motion";
 const profileSchema = z.object({
   name: z
     .string()
@@ -133,6 +134,29 @@ function ProfileForm({ user }: { user: Profile }) {
   );
 }
 
+function MotionCard() {
+  const [on, setOn] = useState(motionOn);
+  return (
+    <Card>
+      <h2>Hiệu ứng</h2>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={on}
+          onChange={(e) => {
+            setMotion(e.target.checked);
+            setOn(e.target.checked);
+          }}
+        />
+        Hiệu ứng chuyển động
+      </label>
+      <p className="muted">
+        Chữ, nút và biểu đồ chạy vào khi mở trang. Tắt nếu bạn muốn web đứng
+        yên.
+      </p>
+    </Card>
+  );
+}
 export default function SettingsPage() {
   const local = useAuthStore((s) => s.local);
   const user = useAuthStore((s) => s.user)!;
@@ -207,6 +231,7 @@ export default function SettingsPage() {
             <ProfileForm user={profile.data} />
           )}
         </Card>
+        <MotionCard />
         {!local && (
           <div className="stack">
             <Card>

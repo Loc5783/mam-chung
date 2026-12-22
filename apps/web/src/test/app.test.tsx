@@ -137,6 +137,21 @@ describe("Tài khoản và giao diện", () => {
       ),
     ).toBeInTheDocument();
   });
+  it("cài đặt tắt rồi bật lại hiệu ứng chuyển động", async () => {
+    localStorage.removeItem("mam-chung-motion");
+    vi.spyOn(apiClient, "get").mockResolvedValue({ data: profile });
+    renderApp("/settings", true);
+    const box = await screen.findByRole("checkbox", {
+      name: "Hiệu ứng chuyển động",
+    });
+    expect(box).toBeChecked();
+    await userEvent.click(box);
+    expect(box).not.toBeChecked();
+    expect(document.documentElement.dataset.motion).toBe("off");
+    await userEvent.click(box);
+    expect(box).toBeChecked();
+    expect(document.documentElement.dataset.motion).toBe("on");
+  });
   it("cập nhật tên hồ sơ và lưu tên mới", async () => {
     vi.spyOn(apiClient, "get").mockResolvedValue({ data: profile });
     const put = vi

@@ -1,6 +1,7 @@
-import { expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { shiftDay, shiftMonth, todayIn } from "../lib/day";
 import { formatShortMoney, parseDecimal, parseMoney } from "../lib/format";
+import { applyMotion, isCalm, setMotion } from "../lib/motion";
 it("hôm nay theo múi giờ tài khoản, không theo máy", () => {
   const now = new Date("2026-12-31T18:00:00Z");
   expect(todayIn("Asia/Ho_Chi_Minh", now)).toBe("2027-01-01");
@@ -16,4 +17,27 @@ it("đọc và viết số kiểu Việt Nam", () => {
   expect(parseDecimal("42,5")).toBe(42.5);
   expect(parseDecimal("")).toBeNaN();
   expect(formatShortMoney(1500000)).toBe("1,5 tr");
+});
+describe("công tắc hiệu ứng", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+  it("theo công tắc của web, không theo cài đặt Windows", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    expect(isCalm()).toBe(false);
+    setMotion(false);
+    expect(isCalm()).toBe(true);
+    expect(document.documentElement.dataset.motion).toBe("off");
+    expect(localStorage.getItem("mam-chung-motion")).toBe("off");
+    setMotion(true);
+    expect(isCalm()).toBe(false);
+    expect(document.documentElement.dataset.motion).toBe("on");
+    expect(localStorage.getItem("mam-chung-motion")).toBeNull();
+  });
+  it("mở web thì gắn trạng thái công tắc lên trang", () => {
+    localStorage.setItem("mam-chung-motion", "off");
+    applyMotion();
+    expect(document.documentElement.dataset.motion).toBe("off");
+  });
 });
