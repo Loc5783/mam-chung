@@ -191,6 +191,8 @@ describe("Tập luyện", () => {
       date: today,
       durationMinutes: null,
       notes: "",
+      // A single exercise is not a programme day.
+      plan: null,
       exercises: [
         {
           exerciseId: "bench",
@@ -216,6 +218,7 @@ describe("Tập luyện", () => {
     expect(apiClient.post).toHaveBeenCalledWith(
       "/training/workouts",
       expect.objectContaining({
+        plan: { week: 1, day: 1 },
         exercises: [{ exerciseId: "squat", sets: [{ weight: 60, reps: 8 }] }],
       }),
     );
@@ -244,7 +247,11 @@ describe("Tập luyện", () => {
     await click(button("Lưu"));
     expect(apiClient.put).toHaveBeenCalledWith(
       "/training/workouts/w1",
-      expect.objectContaining({ revision: 3, durationMinutes: 45 }),
+      expect.objectContaining({
+        revision: 3,
+        durationMinutes: 45,
+        plan: { week: 1, day: 1 },
+      }),
     );
     expect(apiClient.get).toHaveBeenCalledWith(
       "/training/exercises/bench/last",
@@ -252,6 +259,39 @@ describe("Tập luyện", () => {
         params: { excludeWorkoutId: "w1" },
       },
     );
+  });
+  it("lịch sử ghi buổi nào trong lịch và đã sửa", async () => {
+    open("/fitness");
+    await click(await screen.findByRole("tab", { name: "Lịch sử" }));
+    const line = await screen.findByText(/Tuần 1 · Thứ 2: Chân/);
+    expect(line).toHaveTextContent(
+      "01/12/2026 · Tuần 1 · Thứ 2: Chân · 45 phút · Đã sửa",
+    );
+    // The run was never edited.
+    expect(screen.getByText(/30\/11\/2026/)).not.toHaveTextContent("Đã sửa");
+  });
+  it("sửa buổi tập: bỏ nhãn lịch tập", async () => {
+    open("/fitness");
+    await click(await screen.findByRole("tab", { name: "Lịch sử" }));
+    await click(await find(/Đẩy ngực: 42,5\skg/));
+    const slot = screen.getByLabelText("Buổi trong lịch tập");
+    expect(slot).toHaveValue("1-1");
+    await selectOptions(slot, "");
+    await click(button("Lưu"));
+    expect(apiClient.put).toHaveBeenCalledWith(
+      "/training/workouts/w1",
+      expect.objectContaining({ plan: null }),
+    );
+  });
+  it("lịch tập đánh dấu ngày đã ghi", async () => {
+    localStorage.clear();
+    open("/fitness");
+    await click(await screen.findByRole("radio", { name: "T2 ✓" }));
+    expect(await screen.findByText("Đã ghi 01/12/2026")).toBeInTheDocument();
+    expect(screen.getByText("1/5 buổi")).toBeInTheDocument();
+    await click(screen.getByRole("radio", { name: "Tuần 2" }));
+    expect(screen.getByRole("radio", { name: "T2" })).toBeChecked();
+    expect(screen.queryByText(/Đã ghi \d/)).not.toBeInTheDocument();
   });
   it("ghi buổi chạy và tính tốc độ", async () => {
     open("/fitness?add=run");

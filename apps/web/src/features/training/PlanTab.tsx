@@ -1,15 +1,21 @@
 import { useState } from "react";
-import { Dumbbell, ExternalLink, Footprints } from "lucide-react";
+import { Check, Dumbbell, ExternalLink, Footprints } from "lucide-react";
 import { Button, Card, Segmented } from "../../components/ui";
-import { useToday } from "../../lib/day";
+import { formatDay, useToday } from "../../lib/day";
+import { useTraining } from "./api";
 import { ExerciseImage } from "./ExerciseImage";
-import { PlanExercise, planDays, planRules, planWeeks, setsIn } from "./plan";
-import { usePlanWeek, weekdayOf } from "./planWeek";
+import {
+  PlanExercise,
+  planDays,
+  planRules,
+  planWeeks,
+  setsIn,
+  trainingDays,
+} from "./plan";
+import { loggedDays, usePlanWeek, weekdayOf } from "./planWeek";
+import { PlanLogEntry } from "./types";
 const weekItems = planWeeks.map(
   (_, i) => [String(i + 1), `Tuần ${i + 1}`] as const,
-);
-const dayItems = planDays.map(
-  (d) => [String(d.day), d.day === 7 ? "CN" : `T${d.day + 1}`] as const,
 );
 function ExerciseRow({
   exercise: e,
@@ -65,12 +71,22 @@ export function PlanTab({
   onRun: () => void;
 }) {
   const today = useToday();
-  const { week: current, started, setWeek } = usePlanWeek(today);
+  const { week: current, start, started, setWeek } = usePlanWeek(today);
+  const log = useTraining<{ items: PlanLogEntry[] }>("plan-log").data;
   const [chosenWeek, setChosenWeek] = useState<number | null>(null);
   const [chosenDay, setChosenDay] = useState(weekdayOf(today));
   const week = chosenWeek ?? current;
   const day = planDays[chosenDay - 1];
   const info = planWeeks[week - 1];
+  const logged = loggedDays(log?.items ?? [], week, start);
+  const dayItems = planDays.map(
+    (d) =>
+      [
+        String(d.day),
+        `${d.day === 7 ? "CN" : `T${d.day + 1}`}${logged.has(d.day) ? " ✓" : ""}`,
+      ] as const,
+  );
+  const loggedOn = logged.get(day.day);
   return (
     <>
       <Segmented
@@ -104,6 +120,10 @@ export function PlanTab({
             <dd>{planDays.reduce((n, d) => n + setsIn(d, week), 0)} hiệp</dd>
           </div>
           <div>
+            <dt className="muted">Đã ghi</dt>
+            <dd>{`${trainingDays.filter((d) => logged.has(d.day)).length}/${trainingDays.length} buổi`}</dd>
+          </div>
+          <div>
             <dt className="muted">Mức gắng sức</dt>
             <dd>{info.rir}</dd>
           </div>
@@ -128,6 +148,12 @@ export function PlanTab({
             {day.exercises.length > 0 && (
               <p className="muted">
                 {day.exercises.length} bài, {setsIn(day, week)} hiệp
+              </p>
+            )}
+            {loggedOn && (
+              <p className="logged">
+                <Check size={16} aria-hidden="true" /> Đã ghi{" "}
+                {formatDay(loggedOn)}
               </p>
             )}
           </div>

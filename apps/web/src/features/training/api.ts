@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { formatDay, todayIn } from "../../lib/day";
 import { formatNumber, formatPace } from "../../lib/format";
 import { getData, useKey } from "../../lib/query";
 import { Activity, Exercise, LiftSet, TrainingSummary } from "./types";
@@ -31,3 +32,16 @@ export const activityTitle = (item: Activity) =>
   item.kind === "run"
     ? `Chạy ${formatNumber(item.distanceKm)} km · ${formatPace(item.paceSecondsPerKm)}`
     : item.exercises.map((e) => e.name).join(", ");
+/** "Đã sửa 14:05" for an edit made today, otherwise "Đã sửa 21/12/2026". */
+export function editedLabel(iso: string, timeZone: string, today: string) {
+  const at = new Date(iso);
+  const day = todayIn(timeZone, at);
+  if (day !== today) return `Đã sửa ${formatDay(day)}`;
+  const time = new Intl.DateTimeFormat("vi-VN", {
+    timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(at);
+  return `Đã sửa ${time}`;
+}

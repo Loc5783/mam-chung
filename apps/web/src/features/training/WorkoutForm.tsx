@@ -21,9 +21,9 @@ import {
 } from "./api";
 import { ExerciseImage } from "./ExerciseImage";
 import { NewExercise } from "./ExerciseManager";
-import { PlanExercise, planDays } from "./plan";
+import { PlanExercise, planDays, planWeeks, trainingDays } from "./plan";
 import { usePlanWeek } from "./planWeek";
-import { LastResult, LiftSet, Workout } from "./types";
+import { LastResult, LiftSet, PlanSlot, Workout } from "./types";
 type DraftSet = { weight: string; reps: string };
 type DraftExercise = {
   exerciseId: string;
@@ -143,6 +143,7 @@ export function WorkoutForm({
     workout?.durationMinutes ? String(workout.durationMinutes) : "",
   );
   const [notes, setNotes] = useState(workout?.notes ?? "");
+  const [plan, setPlan] = useState<PlanSlot | null>(workout?.plan ?? null);
   const [creating, setCreating] = useState(false);
   const [adding, setAdding] = useState(false);
   const [problem, setProblem] = useState("");
@@ -200,6 +201,7 @@ export function WorkoutForm({
   };
   const fill = (day: number) => {
     if (!started) setWeek(week);
+    setPlan({ week, day });
     void add(
       ...(planDays.find((d) => d.day === day)?.exercises.flatMap(builtIn) ??
         []),
@@ -250,6 +252,7 @@ export function WorkoutForm({
       date,
       durationMinutes: minutes,
       notes: notes.trim(),
+      plan,
       exercises: input,
     });
   };
@@ -267,14 +270,12 @@ export function WorkoutForm({
           <fieldset disabled={adding || !exercises.data}>
             <legend className="field-title">Điền cả buổi, tuần {week}</legend>
             <div className="plan-days">
-              {planDays
-                .filter((d) => d.exercises.length)
-                .map((d) => (
-                  <button type="button" key={d.day} onClick={() => fill(d.day)}>
-                    <b>{d.label}</b>
-                    <span>{d.title}</span>
-                  </button>
-                ))}
+              {trainingDays.map((d) => (
+                <button type="button" key={d.day} onClick={() => fill(d.day)}>
+                  <b>{d.label}</b>
+                  <span>{d.title}</span>
+                </button>
+              ))}
             </div>
           </fieldset>
         )}
@@ -357,6 +358,27 @@ export function WorkoutForm({
             </Button>
           </div>
         )}
+        <label>
+          Buổi trong lịch tập
+          <select
+            value={plan ? `${plan.week}-${plan.day}` : ""}
+            onChange={(e) => {
+              const [week, day] = e.target.value.split("-").map(Number);
+              setPlan(e.target.value ? { week, day } : null);
+            }}
+          >
+            <option value="">Không theo lịch</option>
+            {planWeeks.map((_, i) => (
+              <optgroup key={i} label={`Tuần ${i + 1}`}>
+                {trainingDays.map((d) => (
+                  <option key={d.day} value={`${i + 1}-${d.day}`}>
+                    {`${d.label}: ${d.title}`}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </label>
         <div className="form-row">
           <label>
             Ngày

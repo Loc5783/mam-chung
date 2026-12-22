@@ -1,3 +1,4 @@
+import type { PlanSlot } from "./types";
 /** The five-week programme. Sets are listed for weeks 1 to 5. */
 export type PlanExercise = {
   /** Same as the built-in exercise's name, which links the two. */
@@ -523,3 +524,10 @@ export const planDays: PlanDay[] = [
 ];
 export const setsIn = (day: PlanDay, week: number) =>
   day.exercises.reduce((sum, e) => sum + e.sets[week - 1], 0);
+/** Days with exercises, which a workout can follow. */
+export const trainingDays = planDays.filter((d) => d.exercises.length);
+/** "Tuần 1 · Thứ 2: Chân" */
+export function planLabel({ week, day }: PlanSlot) {
+  const { label, title } = planDays[day - 1];
+  return `Tuần ${week} · ${label}: ${title}`;
+}

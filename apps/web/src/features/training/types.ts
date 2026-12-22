@@ -5,6 +5,9 @@ export type Exercise = {
   isSystem: boolean;
 };
 export type LiftSet = { weight: number; reps: number };
+/** A week (1 to 5) and day (1 is Monday) of the programme. */
+export type PlanSlot = { week: number; day: number };
+export type PlanLogEntry = PlanSlot & { workoutId: string; date: string };
 export type Workout = {
   id: string;
   kind: "strength";
@@ -13,6 +16,9 @@ export type Workout = {
   notes: string;
   revision: number;
   exercises: { exerciseId: string; name: string; sets: LiftSet[] }[];
+  plan: PlanSlot | null;
+  /** When its numbers were last changed. */
+  editedAt: string | null;
 };
 export type Run = {
   id: string;
@@ -23,6 +29,7 @@ export type Run = {
   paceSecondsPerKm: number;
   notes: string;
   revision: number;
+  editedAt: string | null;
 };
 export type Activity = Workout | Run;
 export type LastResult = { date: string | null; sets: LiftSet[] };

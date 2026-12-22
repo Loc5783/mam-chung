@@ -9,10 +9,12 @@ import {
   MoreButton,
 } from "../../components/ui";
 import { apiClient } from "../../lib/apiClient";
+import { useAuthStore } from "../auth/store";
 import { relativeDay, useToday } from "../../lib/day";
 import { formatDuration } from "../../lib/format";
 import { useKey, usePages, useSave } from "../../lib/query";
-import { activityTitle, formatSet, trainingData } from "./api";
+import { activityTitle, editedLabel, formatSet, trainingData } from "./api";
+import { planLabel } from "./plan";
 import { RunForm } from "./RunForm";
 import { Activity } from "./types";
 import { WorkoutForm } from "./WorkoutForm";
@@ -39,6 +41,7 @@ function RemoveActivity({
 }
 export function HistoryTab() {
   const today = useToday();
+  const timeZone = useAuthStore((s) => s.user!.timezone);
   const key = useKey("training");
   const history = usePages<Activity>(key("history"), "/training/history");
   const [editing, setEditing] = useState<Activity | null>(null);
@@ -67,12 +70,20 @@ export function HistoryTab() {
                       onClick={() => setEditing(item)}
                     >
                       <span className="muted">
-                        {relativeDay(item.date, today)}
-                        {item.kind === "run"
-                          ? ` · ${formatDuration(item.durationSeconds)}`
-                          : item.durationMinutes
-                            ? ` · ${item.durationMinutes} phút`
-                            : ""}
+                        {[
+                          relativeDay(item.date, today),
+                          item.kind === "strength" &&
+                            item.plan &&
+                            planLabel(item.plan),
+                          item.kind === "run"
+                            ? formatDuration(item.durationSeconds)
+                            : item.durationMinutes &&
+                              `${item.durationMinutes} phút`,
+                          item.editedAt &&
+                            editedLabel(item.editedAt, timeZone, today),
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </span>
                       {item.kind === "run" ? (
                         <span>{activityTitle(item)}</span>

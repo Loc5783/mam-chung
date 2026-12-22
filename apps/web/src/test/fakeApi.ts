@@ -108,6 +108,8 @@ export const workout: Workout = {
       sets: [{ weight: 42.5, reps: 8 }],
     },
   ],
+  plan: { week: 1, day: 1 },
+  editedAt: "2026-12-01T07:05:00.000Z",
 };
 export const run: Run = {
   id: "r1",
@@ -118,6 +120,7 @@ export const run: Run = {
   paceSecondsPerKm: 300,
   notes: "",
   revision: 1,
+  editedAt: null,
 };
 export const todo: Todo = {
   id: "t1",
@@ -165,6 +168,9 @@ const replies: Record<string, unknown> = {
   },
   "/training/exercises/squat/last": { date: null, sets: [] },
   "/training/history": page([workout, run]),
+  "/training/plan-log": {
+    items: [{ workoutId: "w1", date: "2026-12-01", week: 1, day: 1 }],
+  },
   "/training/progress/strength": {
     exerciseId: "bench",
     name: "Đẩy ngực",

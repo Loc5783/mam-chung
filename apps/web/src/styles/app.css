@@ -1264,6 +1264,14 @@ summary {
   color: var(--accent);
   font-weight: 500;
 }
+.logged {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--accent);
+  font-size: 0.88rem;
+  font-weight: 500;
+}
 
 /* Workout form */
 .time-row {

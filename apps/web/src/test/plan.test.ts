@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import { planDays, setsIn } from "../features/training/plan";
-import { weekAt, weekdayOf } from "../features/training/planWeek";
+import { editedLabel } from "../features/training/api";
+import { planDays, planLabel, setsIn } from "../features/training/plan";
+import { loggedDays, weekAt, weekdayOf } from "../features/training/planWeek";
 it("số hiệp mỗi ngày khớp lịch gốc", () => {
   const byDay = [1, 2, 3, 4, 5].map((week) =>
     planDays.map((day) => setsIn(day, week)),
@@ -26,4 +27,42 @@ it("tuần tự tăng vào thứ Hai và dừng ở tuần 5", () => {
   expect(weekAt("2026-12-21", "2026-12-27")).toBe(1);
   expect(weekAt("2026-12-21", "2026-12-28")).toBe(2);
   expect(weekAt("2026-12-21", "2027-03-01")).toBe(5);
+});
+it("ghi rõ buổi nào trong lịch", () => {
+  expect(planLabel({ week: 1, day: 1 })).toBe("Tuần 1 · Thứ 2: Chân");
+  expect(planLabel({ week: 5, day: 6 })).toBe(
+    "Tuần 5 · Thứ 7: Vai, tay và bụng",
+  );
+});
+it("sửa hôm nay thì ghi giờ, hôm khác thì ghi ngày, theo múi giờ", () => {
+  const zone = "Asia/Ho_Chi_Minh";
+  expect(editedLabel("2026-12-21T07:05:00.000Z", zone, "2026-12-21")).toBe(
+    "Đã sửa 14:05",
+  );
+  // 18:30 UTC is already the next morning in Vietnam.
+  expect(editedLabel("2026-12-20T18:30:00.000Z", zone, "2026-12-21")).toBe(
+    "Đã sửa 01:30",
+  );
+  expect(editedLabel("2026-12-20T07:05:00.000Z", zone, "2026-12-21")).toBe(
+    "Đã sửa 20/12/2026",
+  );
+});
+it("ngày đã ghi của một tuần, chỉ tính từ khi bắt đầu lịch", () => {
+  const items = [
+    { workoutId: "a", date: "2026-11-02", week: 1, day: 1 },
+    { workoutId: "b", date: "2026-12-21", week: 1, day: 1 },
+    { workoutId: "c", date: "2026-12-23", week: 1, day: 3 },
+    { workoutId: "d", date: "2026-12-28", week: 2, day: 1 },
+  ];
+  expect(loggedDays(items, 1, "2026-12-21")).toEqual(
+    new Map([
+      [1, "2026-12-21"],
+      [3, "2026-12-23"],
+    ]),
+  );
+  // An earlier round of the programme counts only when no start is kept.
+  expect(loggedDays(items.slice(0, 1), 1, "2026-12-21").size).toBe(0);
+  expect(loggedDays(items.slice(0, 1), 1, null)).toEqual(
+    new Map([[1, "2026-11-02"]]),
+  );
 });
