@@ -380,8 +380,10 @@ describe("Simplified end-to-end HTTP workflows", () => {
     expect(strengthProgress).toEqual({
       exerciseId: bench.id,
       name: "Bench Press",
-      points: [{ date: today, weight: 65, reps: 5 }],
+      // 65x5 is the heaviest set; 60x8 gives the higher estimate (76 kg)
+      points: [{ date: today, weight: 65, reps: 5, e1rm: 76 }],
       record: { date: today, weight: 65, reps: 5 },
+      bestE1rm: { date: today, weight: 60, reps: 8, e1rm: 76 },
     });
 
     const runningProgress = (
@@ -415,6 +417,7 @@ describe("Simplified end-to-end HTTP workflows", () => {
       name: "Bench Press",
       points: [],
       record: null,
+      bestE1rm: null,
     });
     expect(
       (await call(stranger, "get", "/training/progress/running")).body,
