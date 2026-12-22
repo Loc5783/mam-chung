@@ -15,6 +15,7 @@ import { useAuthStore, Profile } from "../auth/store";
 import { useUiStore } from "../../app/store";
 import { Button, Card, PageHeader, Skeleton } from "../../components/ui";
 import { Modal } from "../../components/ui/Modal";
+import { useSound } from "../../lib/fun";
 import { motionOn, setMotion } from "../../lib/motion";
 const profileSchema = z.object({
   name: z
@@ -136,9 +137,10 @@ function ProfileForm({ user }: { user: Profile }) {
 
 function MotionCard() {
   const [on, setOn] = useState(motionOn);
+  const [sound, setSound] = useSound();
   return (
     <Card>
-      <h2>Hiệu ứng</h2>
+      <h2>Hiệu ứng và âm thanh</h2>
       <label className="check">
         <input
           type="checkbox"
@@ -151,8 +153,20 @@ function MotionCard() {
         Hiệu ứng chuyển động
       </label>
       <p className="muted">
-        Chữ, nút và biểu đồ chạy vào khi mở trang. Tắt nếu bạn muốn web đứng
-        yên.
+        Chữ, nút và biểu đồ chạy vào khi mở trang, sao lấp lánh, pháo giấy bắn
+        khi xong việc. Tắt nếu bạn muốn web đứng yên.
+      </p>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={sound}
+          onChange={(e) => setSound(e.target.checked)}
+        />
+        Âm thanh vui nhộn
+      </label>
+      <p className="muted">
+        Tiếng "pop" khi tick việc, tiếng chuông khi gắn sao, nhạc vui khi xong
+        hết việc.
       </p>
     </Card>
   );

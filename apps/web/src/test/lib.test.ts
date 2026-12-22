@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { shiftDay, shiftMonth, todayIn } from "../lib/day";
 import { formatShortMoney, parseDecimal, parseMoney } from "../lib/format";
 import { applyMotion, isCalm, setMotion } from "../lib/motion";
@@ -49,5 +49,80 @@ describe("số trang rút gọn", () => {
     expect(pageList(1, 5)).toEqual([1, 2, "gap", 5]);
     expect(pageList(4, 7)).toEqual([1, "gap", 3, 4, 5, "gap", 7]);
     expect(pageList(3, 5)).toEqual([1, 2, 3, 4, 5]);
+  });
+});
+describe("âm thanh vui nhộn", () => {
+  // A fresh module each time, so no sound player is kept from an earlier test.
+  beforeEach(() => vi.resetModules());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+  it("mặc định bật, tắt thì nhớ khóa off", async () => {
+    const { setSound, soundOn } = await import("../lib/fun");
+    expect(soundOn()).toBe(true);
+    setSound(false);
+    expect(localStorage.getItem("mam-chung-sound")).toBe("off");
+    expect(soundOn()).toBe(false);
+    setSound(true);
+    expect(localStorage.getItem("mam-chung-sound")).toBeNull();
+  });
+  it("không có Web Audio thì im lặng", async () => {
+    vi.stubGlobal("AudioContext", undefined);
+    const { play } = await import("../lib/fun");
+    expect(() => play("pop")).not.toThrow();
+  });
+  it("play tạo nốt khi bật, im khi tắt", async () => {
+    let notes = 0;
+    const param = { setValueAtTime() {}, exponentialRampToValueAtTime() {} };
+    vi.stubGlobal(
+      "AudioContext",
+      class {
+        state = "running";
+        currentTime = 0;
+        destination = {};
+        resume = async () => {};
+        createOscillator() {
+          notes++;
+          return { frequency: param, connect() {}, start() {}, stop() {} };
+        }
+        createGain() {
+          return { gain: param, connect() {} };
+        }
+      },
+    );
+    const { play, setSound } = await import("../lib/fun");
+    play("pop");
+    expect(notes).toBe(1);
+    setSound(false);
+    play("pop");
+    expect(notes).toBe(1);
+  });
+});
+describe("pháo giấy", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    vi.stubGlobal("requestAnimationFrame", () => 0);
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+      setTransform() {},
+    } as unknown as CanvasRenderingContext2D);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    localStorage.clear();
+    document.body.innerHTML = "";
+  });
+  it("bắn khi bật hiệu ứng", async () => {
+    const { burst } = await import("../lib/fun");
+    burst(10, 10);
+    expect(document.querySelector("canvas")).not.toBeNull();
+  });
+  it("không chạy khi tắt hiệu ứng", async () => {
+    setMotion(false);
+    const { burst } = await import("../lib/fun");
+    burst(10, 10);
+    expect(document.querySelector("canvas")).toBeNull();
   });
 });

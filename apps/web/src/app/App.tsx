@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 import { Card, Skeleton, Toast } from "../components/ui";
 import { BrandMark } from "../components/ui/BrandMark";
+import { Starfield } from "../components/fun/Starfield";
+import { play } from "../lib/fun";
 import { PageBoundary, RouteFocus } from "../components/ui/PageBoundary";
 import { AuthBootstrap, AuthGate } from "../features/auth/AuthGate";
 import { AuthPage } from "../features/auth/AuthPage";
@@ -45,6 +47,7 @@ function Layout() {
   }, [pathname]);
   return (
     <div className="layout">
+      <Starfield />
       <aside className="sidebar">
         <div>
           <Link className="brand" to="/" aria-label="Mầm Chung">
@@ -72,6 +75,7 @@ function Layout() {
                   )
                     return;
                   event.preventDefault();
+                  play("click");
                   leave(() => navigate(to));
                 }}
               >

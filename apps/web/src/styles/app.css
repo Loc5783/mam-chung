@@ -172,6 +172,29 @@ main:focus {
   top: 12px;
 }
 
+/* Starry night behind everything, and the confetti above it. */
+.starfield {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.starfield i {
+  position: absolute;
+  border-radius: 50%;
+  background: #fff;
+  animation: star-twinkle 3s ease-in-out infinite;
+}
+.confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
 /* Layout */
 .sidebar {
   position: fixed;
@@ -1809,6 +1832,17 @@ select.auto-width {
 @keyframes twinkle {
   50% {
     opacity: 0.15;
+  }
+}
+@keyframes star-twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.25);
   }
 }
 @keyframes shake {

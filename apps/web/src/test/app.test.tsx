@@ -179,6 +179,21 @@ describe("Tài khoản và giao diện", () => {
     expect(box).toBeChecked();
     expect(document.documentElement.dataset.motion).toBe("on");
   });
+  it("cài đặt tắt và bật âm thanh vui nhộn", async () => {
+    localStorage.removeItem("mam-chung-sound");
+    vi.spyOn(apiClient, "get").mockResolvedValue({ data: profile });
+    renderApp("/settings", true);
+    const box = await screen.findByRole("checkbox", {
+      name: "Âm thanh vui nhộn",
+    });
+    expect(box).toBeChecked();
+    await userEvent.click(box);
+    expect(box).not.toBeChecked();
+    expect(localStorage.getItem("mam-chung-sound")).toBe("off");
+    await userEvent.click(box);
+    expect(box).toBeChecked();
+    expect(localStorage.getItem("mam-chung-sound")).toBeNull();
+  });
   it("cập nhật tên hồ sơ và lưu tên mới", async () => {
     vi.spyOn(apiClient, "get").mockResolvedValue({ data: profile });
     const put = vi
