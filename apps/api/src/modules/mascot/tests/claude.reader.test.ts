@@ -1,10 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
-import {
-  aiError,
-  ClaudeReader,
-  instructions,
-  outputSchema,
-} from "../claude.reader";
+import { aiError, ClaudeReader } from "../claude.reader";
+import { instructions, outputSchema } from "../prompt";
 import { ReaderInput } from "../types";
 
 type Call = { url: string; init: RequestInit };
@@ -79,7 +75,7 @@ type Schema = {
       items: {
         anyOf: {
           properties: {
-            kind: { const: string };
+            kind: { enum: string[] };
             category?: { enum: string[] };
           };
         }[];
@@ -125,7 +121,7 @@ describe("Claude đọc câu ghi hộ", () => {
   it("không có danh mục chi thì khuôn và lời dặn không có khoản chi", () => {
     const schema = outputSchema([], ["Lương"]) as unknown as Schema;
     expect(
-      schema.properties.items.items.anyOf.map((k) => k.properties.kind.const),
+      schema.properties.items.items.anyOf.map((k) => k.properties.kind.enum[0]),
     ).toEqual(["income", "todo", "weight"]);
     expect(
       instructions({ today: "2026-12-22", expense: [], income: ["Lương"] }),

@@ -7,7 +7,7 @@ export type ReaderInput = {
   income: string[];
 };
 export interface SentenceReader {
-  /** The items Claude found, unchecked; [] when Claude declines. Throws AppError AI_* on failure. */
+  /** The items the AI found, unchecked; [] when it declines. Throws AppError AI_* on failure. */
   read(input: ReaderInput): Promise<unknown[]>;
 }
 export type ParsedItem =
