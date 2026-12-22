@@ -75,6 +75,10 @@ export class TrainingController {
     res.json(await this.progressService.running(req.user!.id, req.query));
   };
 
+  weeklyProgress = async (req: Request, res: Response) => {
+    res.json(await this.progressService.weekly(req.user!.id, req.query));
+  };
+
   listBodyWeight = async (req: Request, res: Response) => {
     res.json(await this.bodyWeight.list(req.user!.id, req.query));
   };

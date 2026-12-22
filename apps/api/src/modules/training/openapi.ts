@@ -295,14 +295,47 @@ export const trainingSchemas = {
     },
     ["date", "weight", "reps"],
   ),
+  TrainingStrengthLift: obj(
+    {
+      date: day,
+      weight: { type: "number" },
+      reps: { type: "integer" },
+      e1rm: {
+        type: "number",
+        description: "1RM ước tính theo Epley (kg), 0 nếu không có tạ",
+      },
+    },
+    ["date", "weight", "reps", "e1rm"],
+  ),
   TrainingStrengthProgress: obj(
     {
       exerciseId: id,
       name: { type: "string" },
-      points: { type: "array", items: ref("TrainingStrengthPoint") },
+      points: { type: "array", items: ref("TrainingStrengthLift") },
       record: { ...ref("TrainingStrengthPoint"), nullable: true },
+      bestE1rm: { ...ref("TrainingStrengthLift"), nullable: true },
     },
-    ["exerciseId", "name", "points", "record"],
+    ["exerciseId", "name", "points", "record", "bestE1rm"],
+  ),
+  TrainingWeek: obj(
+    {
+      week: { ...day, description: "Thứ 2 của tuần" },
+      sessions: { type: "integer" },
+      sets: { type: "integer" },
+      volume: { type: "number", description: "Tổng kg × số lần" },
+      groups: {
+        type: "array",
+        items: obj(
+          {
+            group: { type: "string", enum: [...muscleGroups] },
+            sets: { type: "integer" },
+            volume: { type: "number" },
+          },
+          ["group", "sets", "volume"],
+        ),
+      },
+    },
+    ["week", "sessions", "sets", "volume", "groups"],
   ),
   TrainingRunningProgress: obj(
     {
@@ -459,6 +492,13 @@ export const trainingPaths = {
       { name: "exerciseId", in: "query", required: true, schema: id },
       rangeQuery,
     ]),
+  },
+  "/training/progress/weekly": {
+    get: op(
+      "Số hiệp và khối lượng mỗi tuần theo nhóm cơ, tuần cũ nhất trước",
+      obj({ weeks: { type: "array", items: ref("TrainingWeek") } }, ["weeks"]),
+      [rangeQuery],
+    ),
   },
   "/training/progress/running": {
     get: op("Tiến độ chạy bộ theo khoảng", ref("TrainingRunningProgress"), [

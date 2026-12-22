@@ -40,6 +40,10 @@ export function trainingRoutes(controller: TrainingController): Router {
     "/training/progress/running",
     asyncHandler(controller.runningProgress),
   );
+  router.get(
+    "/training/progress/weekly",
+    asyncHandler(controller.weeklyProgress),
+  );
 
   router.get("/training/body-weight", asyncHandler(controller.listBodyWeight));
   router.put(

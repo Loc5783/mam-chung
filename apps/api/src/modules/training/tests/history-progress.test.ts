@@ -340,11 +340,14 @@ describe("B1.3 Training history and progress", () => {
     expect(strength30d.body).toEqual({
       exerciseId: benchId,
       name: "Bench Press",
+      // weight and reps stay the heaviest set; e1rm is the day's best estimate
       points: [
-        { date: "2026-12-05", weight: 60, reps: 8 },
-        { date: "2026-12-10", weight: 62.5, reps: 1 },
+        { date: "2026-12-05", weight: 60, reps: 8, e1rm: 76 },
+        { date: "2026-12-10", weight: 62.5, reps: 1, e1rm: 76 },
       ],
       record: { date: "2026-08-10", weight: 65, reps: 2 },
+      // 65x2 estimates 69.3 kg; the earlier of two 60x8 sets wins the tie
+      bestE1rm: { date: "2026-12-05", weight: 60, reps: 8, e1rm: 76 },
     });
 
     // When 62.5x1 vs 60x8 is the all-time comparison (test on a custom exercise + tie-break earliest date)
@@ -403,6 +406,34 @@ describe("B1.3 Training history and progress", () => {
       date: "2026-12-12",
       weight: 0,
       reps: 14,
+    });
+    expect(pullupProgress.body.bestE1rm).toBeNull();
+    expect(pullupProgress.body.points[0].e1rm).toBe(0);
+
+    // The best estimate is all-time, like the record, and rounds to 0.1 kg
+    const front = await exercises.create(userA, {
+      name: "Front Squat",
+      muscleGroup: "Chân",
+    });
+    await workouts.create(userA, {
+      date: "2026-08-01",
+      exercises: [{ exerciseId: front.id, sets: [{ weight: 100, reps: 5 }] }],
+    });
+    await workouts.create(userA, {
+      date: "2026-12-15",
+      exercises: [{ exerciseId: front.id, sets: [{ weight: 90, reps: 5 }] }],
+    });
+    const front30d = await request(app)
+      .get(`/api/training/progress/strength?exerciseId=${front.id}&range=30d`)
+      .set("Authorization", `Bearer ${tokenA}`);
+    expect(front30d.body.points).toEqual([
+      { date: "2026-12-15", weight: 90, reps: 5, e1rm: 105 },
+    ]);
+    expect(front30d.body.bestE1rm).toEqual({
+      date: "2026-08-01",
+      weight: 100,
+      reps: 5,
+      e1rm: 116.7,
     });
 
     // Running progress within selected range
@@ -499,5 +530,136 @@ describe("B1.3 Training history and progress", () => {
     expect((await history.history(userA)).total).toBe(3);
     expect((await history.summary(userA)).sessionsThisWeek).toBe(1);
     expect((await progress.running(userA)).totalRuns).toBe(1);
+  });
+
+  it("adds up sets and volume per muscle group by week", async () => {
+    const { app, workouts, progress } = buildTestApp();
+    const empty = await progress.weekly(userB, { range: "all" });
+    expect(empty.weeks).toEqual([
+      { week: "2026-12-21", sessions: 0, sets: 0, volume: 0, groups: [] },
+    ]);
+
+    // Before the 30-day range, but in the same week as its first day:
+    // that week is counted whole.
+    await workouts.create(userA, {
+      date: "2026-11-18",
+      exercises: [{ exerciseId: benchId, sets: [{ weight: 40, reps: 10 }] }],
+    });
+    // A week earlier still: outside the 30-day view.
+    await workouts.create(userA, {
+      date: "2026-11-10",
+      exercises: [{ exerciseId: benchId, sets: [{ weight: 40, reps: 10 }] }],
+    });
+    // Sunday night and Monday in Vietnam belong to two weeks.
+    await workouts.create(userA, {
+      date: "2026-12-20",
+      exercises: [
+        {
+          exerciseId: benchId,
+          sets: [
+            { weight: 50, reps: 10 },
+            { weight: 50, reps: 10 },
+          ],
+        },
+      ],
+    });
+    await workouts.create(userA, {
+      date: "2026-12-21",
+      exercises: [
+        { exerciseId: benchId, sets: [{ weight: 50, reps: 10 }] },
+        {
+          exerciseId: pullupId,
+          sets: [
+            { weight: 0, reps: 8 },
+            { weight: 0, reps: 8 },
+            { weight: 0, reps: 8 },
+          ],
+        },
+      ],
+    });
+    const removed = await workouts.create(userA, {
+      date: "2026-12-21",
+      exercises: [{ exerciseId: benchId, sets: [{ weight: 100, reps: 5 }] }],
+    });
+    await workouts.remove(userA, removed.id, { revision: 0 });
+    const [warmupOnly] = await TrainingSession.create([
+      { userId: userA, date: "2026-12-21" },
+    ]);
+    await TrainingSet.create({
+      userId: userA,
+      sessionId: warmupOnly._id,
+      exerciseId: benchId,
+      exerciseName: "Bench Press",
+      muscleGroup: "Ngực",
+      setNumber: 1,
+      weight: 40,
+      reps: 10,
+      setType: "warmup",
+    });
+    await workouts.create(userB, {
+      date: "2026-12-21",
+      exercises: [{ exerciseId: benchId, sets: [{ weight: 80, reps: 5 }] }],
+    });
+
+    const res = await request(app)
+      .get("/api/training/progress/weekly?range=30d")
+      .set("Authorization", `Bearer ${tokenA}`);
+    expect(res.status).toBe(200);
+    expect(res.body.weeks.map((w: { week: string }) => w.week)).toEqual([
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14",
+      "2026-12-21",
+    ]);
+    expect(res.body.weeks[0]).toEqual({
+      week: "2026-11-16",
+      sessions: 1,
+      sets: 1,
+      volume: 400,
+      groups: [{ group: "Ngực", sets: 1, volume: 400 }],
+    });
+    expect(res.body.weeks[1]).toEqual({
+      week: "2026-11-23",
+      sessions: 0,
+      sets: 0,
+      volume: 0,
+      groups: [],
+    });
+    expect(res.body.weeks[4]).toEqual({
+      week: "2026-12-14",
+      sessions: 1,
+      sets: 2,
+      volume: 1000,
+      groups: [{ group: "Ngực", sets: 2, volume: 1000 }],
+    });
+    expect(res.body.weeks[5]).toEqual({
+      week: "2026-12-21",
+      sessions: 1,
+      sets: 4,
+      volume: 500,
+      groups: [
+        { group: "Lưng", sets: 3, volume: 0 },
+        { group: "Ngực", sets: 1, volume: 500 },
+      ],
+    });
+    const all = await progress.weekly(userA, { range: "all" });
+    expect(all.weeks.map((w) => w.week)).toEqual([
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14",
+      "2026-12-21",
+    ]);
+    expect(
+      (
+        await request(app)
+          .get("/api/training/progress/weekly?range=7d")
+          .set("Authorization", `Bearer ${tokenA}`)
+      ).status,
+    ).toBe(400);
   });
 });

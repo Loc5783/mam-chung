@@ -89,12 +89,40 @@ export type StrengthPoint = {
   reps: number;
 };
 
+/** A set with its estimated one-rep max (Epley, kg, 0 without weight). */
+export type StrengthLift = StrengthPoint & { e1rm: number };
+
 export type StrengthProgress = {
   exerciseId: string;
   name: string;
-  points: StrengthPoint[];
+  /** Each day's heaviest set, with that day's best estimate. */
+  points: StrengthLift[];
   record: StrengthPoint | null;
+  /** The set with the best estimate ever, or null without weight. */
+  bestE1rm: StrengthLift | null;
 };
+
+/** A counted set: done, not a warm-up, in a workout that still exists. */
+export type CountedSet = {
+  date: string;
+  sessionId: string;
+  muscleGroup: string;
+  weight: number;
+  reps: number;
+};
+
+export type TrainingWeek = {
+  /** Monday of the week. */
+  week: string;
+  sessions: number;
+  sets: number;
+  /** Kilograms times reps. */
+  volume: number;
+  /** Only groups with sets, most sets first. */
+  groups: { group: string; sets: number; volume: number }[];
+};
+
+export type WeeklyTraining = { weeks: TrainingWeek[] };
 
 export type RunningPoint = {
   date: string;
@@ -341,4 +369,10 @@ export interface ProgressRepository {
     to: string,
     session: ClientSession,
   ): Promise<Run[]>;
+  listSetsInRange(
+    userId: string,
+    from: string | undefined,
+    to: string,
+    session: ClientSession,
+  ): Promise<CountedSet[]>;
 }

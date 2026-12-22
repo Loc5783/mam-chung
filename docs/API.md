@@ -221,11 +221,27 @@ type Run = {
   editedAt: string | null;
 };
 
+type StrengthLift = {
+  date: string;
+  weight: number;
+  reps: number;
+  e1rm: number;
+};
+
 type StrengthProgress = {
   exerciseId: string;
   name: string;
-  points: { date: string; weight: number; reps: number }[];
+  points: StrengthLift[]; // hiệp nặng nhất mỗi ngày, e1rm là 1RM ước tính cao nhất trong ngày
   record: { date: string; weight: number; reps: number } | null;
+  bestE1rm: StrengthLift | null; // 1RM ước tính cao nhất mọi lúc, null nếu không có tạ
+};
+
+type TrainingWeek = {
+  week: string; // Thứ 2 của tuần
+  sessions: number;
+  sets: number;
+  volume: number; // tổng kg × số lần
+  groups: { group: string; sets: number; volume: number }[]; // nhóm có hiệp, nhiều hiệp nhất trước
 };
 
 type RunningProgress = {
@@ -255,6 +271,7 @@ type RunningProgress = {
 | GET    | `/api/training/plan-log`           | –                                                                                                                                        | `200 { items: { workoutId, date, week, day }[] }` (cũ nhất trước, chỉ buổi có `plan`) |
 | GET    | `/api/training/progress/strength`  | `exerciseId`, `range?`                                                                                                                   | `200 StrengthProgress`                                                                |
 | GET    | `/api/training/progress/running`   | `range?`                                                                                                                                 | `200 RunningProgress`                                                                 |
+| GET    | `/api/training/progress/weekly`    | `range?`                                                                                                                                 | `200 { weeks: TrainingWeek[] }` (cũ nhất trước)                                       |
 | GET    | `/api/training/body-weight`        | `range?`                                                                                                                                 | `200 { items: BodyEntry[] }` (cũ nhất trước)                                          |
 | PUT    | `/api/training/body-weight/:date`  | `{ weight? (kg, >0, ≤500), waist?, chest?, shoulders?, hips?, arm?, thigh?, calf? (cm, >0, ≤300) }`, ít nhất một số; `null` để xóa số đó | `200 BodyEntry` (chỉ gồm các số đã đo)                                                |
 | DELETE | `/api/training/body-weight/:date`  | –                                                                                                                                        | `204`                                                                                 |
@@ -266,6 +283,8 @@ Quy tắc:
 - **Nguyên tử:** buổi tập tạ lưu toàn bộ buổi và hiệp trong một transaction; trùng bài trong cùng buổi trả `400 DUPLICATE_EXERCISE`; sai bài tập rollback toàn bộ buổi.
 - **Tốc độ chạy:** `paceSecondsPerKm = Math.round(durationSeconds / distanceKm)`.
 - **Tiến độ & kỷ lục:** hiệp tốt nhất xét mức tạ cao nhất → nhiều lần lặp hơn → ngày sớm hơn (bỏ hiệp khởi động/chưa hoàn thành; bài `0 kg` xét theo số lần). `record` của bài tạ tính trên toàn bộ lịch sử kể cả ngoài `range`. Tuần trong `summary` bắt đầu từ thứ Hai theo múi giờ tài khoản.
+- **1RM ước tính (Epley):** `e1rm = kg × (1 + số lần ÷ 30)`, 1 lần thì bằng số kg, làm tròn 0,1 kg; chính xác nhất khi ≤ 12 lần.
+- **Theo tuần:** tính hiệp đã làm, không tính hiệp khởi động và buổi đã xóa. Có đủ mọi tuần từ tuần chứa ngày đầu khoảng (với `all` là tuần của buổi đầu tiên) đến tuần này; tuần đầu tính trọn tuần. `sessions` chỉ đếm buổi có hiệp được tính.
 - **Nhãn lịch và dấu sửa:** `plan` bỏ trống là `null`. `editedAt` chỉ đổi khi số liệu đổi: với buổi tập là ngày, số phút, ghi chú, bài, hiệp, kg, số lần; với buổi chạy là ngày, quãng đường, thời gian, ghi chú. Chỉ đổi `plan` hoặc khoảng trắng ở ghi chú thì không tính là sửa.
 - **Xung đột phiên bản:** sai `revision` khi sửa/xóa trả `409 TRAINING_CHANGED`.
 

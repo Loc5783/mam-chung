@@ -7,6 +7,7 @@ import {
 } from "./models";
 import { toRunDto } from "./run.repository";
 import {
+  CountedSet,
   ExerciseSummary,
   ProgressRepository,
   Run,
@@ -72,6 +73,40 @@ export class MongoProgressRepository implements ProgressRepository {
       }
     }
     return points;
+  }
+
+  async listSetsInRange(
+    userId: string,
+    from: string | undefined,
+    to: string,
+    session: ClientSession,
+  ): Promise<CountedSet[]> {
+    const workouts = await TrainingSession.find({
+      userId,
+      deletedAt: null,
+      date: { ...(from ? { $gte: from } : {}), $lte: to },
+    })
+      .select({ date: 1 })
+      .session(session);
+    if (workouts.length === 0) return [];
+
+    const dates = new Map(workouts.map((w) => [w.id as string, w.date]));
+    const sets = await TrainingSet.find({
+      userId,
+      sessionId: { $in: [...dates.keys()] },
+      deletedAt: null,
+      done: { $ne: false },
+      setType: { $ne: "warmup" },
+    })
+      .select({ sessionId: 1, muscleGroup: 1, weight: 1, reps: 1 })
+      .session(session);
+    return sets.map((s) => ({
+      date: dates.get(s.sessionId.toString())!,
+      sessionId: s.sessionId.toString(),
+      muscleGroup: s.muscleGroup,
+      weight: s.weight,
+      reps: s.reps,
+    }));
   }
 
   async listRunsInRange(
