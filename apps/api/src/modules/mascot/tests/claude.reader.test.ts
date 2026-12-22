@@ -172,6 +172,27 @@ describe("Claude đọc câu ghi hộ", () => {
     await expect(reader.read(input)).rejects.toMatchObject({ code });
   });
 
+  it("tài khoản Console chưa có tiền (lỗi 400 của Claude) thì báo hết tiền", async () => {
+    replies.push(() =>
+      json(400, {
+        type: "error",
+        error: {
+          type: "invalid_request_error",
+          message:
+            "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.",
+        },
+      }),
+    );
+    await expect(reader.read(input)).rejects.toMatchObject({
+      status: 503,
+      code: "AI_NO_CREDIT",
+    });
+    fail(400, "invalid_request_error");
+    await expect(reader.read(input)).rejects.toMatchObject({
+      code: "AI_FAILED",
+    });
+  });
+
   it("mất mạng, quá giờ, chưa đăng nhập và lỗi khác", async () => {
     offline();
     await expect(reader.read(input)).rejects.toMatchObject({

@@ -90,7 +90,10 @@ export function aiError(error: unknown): unknown {
     error instanceof Anthropic.PaymentRequiredError ||
     error instanceof Anthropic.EnforcedSpendLimitReachedError ||
     error instanceof Anthropic.ContractSpendLimitReachedError ||
-    (error instanceof Anthropic.APIError && error.type === "billing_error")
+    (error instanceof Anthropic.APIError && error.type === "billing_error") ||
+    // A Console organization with no credits answers 400 with this message.
+    (error instanceof Anthropic.BadRequestError &&
+      /credit balance is too low/i.test(error.apiMessage ?? ""))
   )
     return new AppError(
       503,
