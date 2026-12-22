@@ -21,6 +21,7 @@ import { TodoList } from "../todos/TodoList";
 import { Todo, TodoStatsData, TodoSummary } from "../todos/types";
 import { useTrainingSummary } from "../training/api";
 import { cheerLine, streakDays } from "./cheer";
+import { Helper } from "./Helper";
 import { Mascot } from "./Mascot";
 import { Rings } from "./Rings";
 /** How many tasks were finished today, once known. */
@@ -81,6 +82,7 @@ export default function HomePage() {
   const streak = useStreak(today);
   const notify = useUiStore((s) => s.notify);
   const [sound, setSound] = useSound();
+  const [helper, setHelper] = useState(false);
   const last = training.data?.last;
   const left = todos.data ? todos.data.today + todos.data.overdue : 0;
   const finished = done ?? 0;
@@ -188,6 +190,8 @@ export default function HomePage() {
                         happy={finished > 0}
                         bloom={left === 0 && finished > 0}
                         lifting={last?.date === today}
+                        expanded={helper}
+                        onTap={() => setHelper(true)}
                       >
                         <span className="mascot-date">
                           <small>{weekday}</small>
@@ -201,6 +205,7 @@ export default function HomePage() {
             </Loaded>
           )}
         </Loaded>
+        {helper && <Helper onClose={() => setHelper(false)} />}
         <div className="quick">
           <Link
             className="button button-primary"

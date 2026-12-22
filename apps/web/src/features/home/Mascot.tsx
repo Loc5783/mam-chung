@@ -19,11 +19,17 @@ export function Mascot({
   happy,
   bloom,
   lifting,
+  onTap,
+  expanded,
   children,
 }: {
   happy: boolean;
   bloom: boolean;
   lifting: boolean;
+  /** Runs after the bounce and the quote, to open what Bé Mầm offers. */
+  onTap?: () => void;
+  /** Whether what Bé Mầm opens is open now. */
+  expanded?: boolean;
   /** Shown under Bé Mầm, inside the same button. */
   children?: ReactNode;
 }) {
@@ -50,11 +56,13 @@ export function Mascot({
         type="button"
         className="mascot"
         aria-label="Bé Mầm"
-        title="Chạm vào Bé Mầm!"
+        aria-expanded={expanded}
+        title="Chạm vào Bé Mầm để nhờ ghi hộ"
         onClick={(event) => {
           play("pop");
           say(quotes[Math.floor(Math.random() * quotes.length)]);
           burstAt(event.currentTarget, 14, ["#3CE8B5", "#FFD166", "#FF6B9D"]);
+          onTap?.();
         }}
       >
         <span

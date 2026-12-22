@@ -649,3 +649,161 @@ describe("Việc cần làm", () => {
     });
   });
 });
+describe("Bé Mầm ghi hộ", () => {
+  const tomorrow = shiftDay(today, 1);
+  const sentence = "ăn trưa 45k, mai mua sữa, cân 68,5kg";
+  const items = [
+    {
+      kind: "expense",
+      amount: 45000,
+      categoryId: "food",
+      date: today,
+      note: "ăn trưa",
+    },
+    { kind: "todo", title: "Mua sữa", deadline: tomorrow, important: false },
+    { kind: "weight", kg: 68.5, date: today },
+  ];
+  const panel = () => screen.queryByRole("region", { name: "Bé Mầm ghi hộ" });
+  const card = (name: string) => screen.queryByRole("group", { name });
+  function reply(parsed: unknown[] = items) {
+    vi.mocked(apiClient.post).mockImplementation(async (url) =>
+      url === "/mascot/parse" ? { data: { items: parsed } } : { data: {} },
+    );
+  }
+  async function ask(text = sentence) {
+    open("/");
+    await click(await find("Bé Mầm"));
+    await type(screen.getByLabelText("Câu muốn ghi"), text);
+    await click(button("Ghi"));
+  }
+  it("chạm Bé Mầm mở khung ghi hộ, chạm lần nữa vẫn mở, nút đóng thì đóng", async () => {
+    open("/");
+    await click(await find("Bé Mầm"));
+    expect(panel()).toBeInTheDocument();
+    expect(screen.getByLabelText("Câu muốn ghi")).toHaveFocus();
+    expect(button("Bé Mầm")).toHaveAttribute("aria-expanded", "true");
+    await click(button("Bé Mầm"));
+    expect(panel()).toBeInTheDocument();
+    await click(button("Đóng khung ghi hộ"));
+    expect(panel()).not.toBeInTheDocument();
+    expect(button("Bé Mầm")).toHaveAttribute("aria-expanded", "false");
+  });
+  it("đọc câu thành thẻ, sửa rồi lưu đúng chỗ", async () => {
+    reply();
+    await ask();
+    expect(apiClient.post).toHaveBeenCalledWith(
+      "/mascot/parse",
+      { text: sentence },
+      { timeout: 60000 },
+    );
+    const money = await screen.findByRole("group", { name: "Khoản chi" });
+    const amount = within(money).getByLabelText("Số tiền (đ)");
+    expect(amount).toHaveValue("45.000");
+    expect(within(money).getByLabelText("Danh mục")).toHaveValue("food");
+    expect(within(money).getByLabelText("Ghi chú")).toHaveValue("ăn trưa");
+    expect(
+      within(card("Việc cần làm")!).getByLabelText("Tên việc"),
+    ).toHaveValue("Mua sữa");
+    expect(
+      within(card("Cân nặng")!).getByLabelText("Cân nặng (kg)"),
+    ).toHaveValue("68,5");
+    await clear(amount);
+    await type(amount, "50000");
+    await click(button("Lưu 3 mục"));
+    expect(
+      await screen.findByText("Xong! Đã ghi 3 mục ✨"),
+    ).toBeInTheDocument();
+    expect(apiClient.post).toHaveBeenCalledWith("/ledger/entries", {
+      type: "expense",
+      amount: 50000,
+      categoryId: "food",
+      date: today,
+      note: "ăn trưa",
+    });
+    expect(apiClient.post).toHaveBeenCalledWith("/todos", {
+      title: "Mua sữa",
+      deadline: tomorrow,
+      important: false,
+      recurrence: "none",
+    });
+    expect(apiClient.put).toHaveBeenCalledWith(
+      `/training/body-weight/${today}`,
+      { weight: 68.5 },
+    );
+    for (const name of ["Khoản chi", "Việc cần làm", "Cân nặng"])
+      expect(card(name)).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Câu muốn ghi")).toHaveValue("");
+  });
+  it("lưu lỗi thì dừng, giữ các thẻ chưa lưu", async () => {
+    vi.mocked(apiClient.post).mockImplementation(async (url) => {
+      if (url === "/mascot/parse") return { data: { items } };
+      if (url === "/todos")
+        throw fail(500, "INTERNAL_ERROR", "Có lỗi xảy ra, vui lòng thử lại.");
+      return { data: {} };
+    });
+    await ask();
+    await click(await find("Lưu 3 mục"));
+    expect(
+      await screen.findByText("Có lỗi xảy ra, vui lòng thử lại."),
+    ).toBeInTheDocument();
+    expect(card("Khoản chi")).not.toBeInTheDocument();
+    expect(card("Việc cần làm")).toBeInTheDocument();
+    expect(card("Cân nặng")).toBeInTheDocument();
+    expect(apiClient.put).not.toHaveBeenCalled();
+  });
+  it("thẻ thiếu số tiền thì chưa lưu", async () => {
+    reply();
+    await ask();
+    const money = await screen.findByRole("group", { name: "Khoản chi" });
+    await clear(within(money).getByLabelText("Số tiền (đ)"));
+    await click(button("Lưu 3 mục"));
+    expect(screen.getByText("Mục 1: Nhập số tiền.")).toBeInTheDocument();
+    expect(apiClient.post).not.toHaveBeenCalledWith(
+      "/ledger/entries",
+      expect.anything(),
+    );
+  });
+  it("bỏ thẻ, hủy và câu chưa hiểu", async () => {
+    reply();
+    await ask();
+    await click(await find("Bỏ mục 1"));
+    expect(card("Khoản chi")).not.toBeInTheDocument();
+    expect(button("Lưu 2 mục")).toBeInTheDocument();
+    await click(button("Hủy"));
+    expect(card("Việc cần làm")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Câu muốn ghi")).toHaveValue(sentence);
+    reply([]);
+    await click(button("Ghi"));
+    expect(
+      await screen.findByText(
+        'Mình chưa hiểu câu này. Bạn ghi kèm số tiền hoặc tên việc nhé, ví dụ "ăn trưa 45k".',
+      ),
+    ).toBeInTheDocument();
+  });
+  it("báo rõ khi chưa nối Claude và khóa nút Ghi khi đang đọc", async () => {
+    let refuse: (reason: unknown) => void = () => {};
+    vi.mocked(apiClient.post).mockImplementation((url) =>
+      url === "/mascot/parse"
+        ? new Promise((_, reject) => {
+            refuse = reject;
+          })
+        : Promise.resolve({ data: {} }),
+    );
+    await ask();
+    expect(await find("Đang đọc…")).toBeDisabled();
+    expect(screen.getByText("Để mình xem nào… ✍️")).toBeInTheDocument();
+    refuse(
+      fail(
+        503,
+        "AI_NOT_CONNECTED",
+        "Bé Mầm chưa được nối với tài khoản Claude, nên chưa ghi hộ được.",
+      ),
+    );
+    expect(
+      await screen.findByText(
+        "Bé Mầm chưa được nối với tài khoản Claude, nên chưa ghi hộ được.",
+      ),
+    ).toBeInTheDocument();
+    expect(button("Ghi")).toBeEnabled();
+  });
+});

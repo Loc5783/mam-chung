@@ -817,6 +817,33 @@ main[data-leaving="tab"] .tabs ~ * {
   flex-wrap: wrap;
   gap: 12px;
 }
+/* Bé Mầm ghi hộ: one sentence in, cards to check, then Lưu. */
+.helper-ask {
+  display: flex;
+  gap: 10px;
+}
+.helper-ask input {
+  flex: 1;
+}
+.draft {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--glass-line);
+  border-radius: 18px;
+  background: rgb(14 11 30 / 0.45);
+}
+.draft-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.draft-head h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
 
 /* Controls */
 .button,
