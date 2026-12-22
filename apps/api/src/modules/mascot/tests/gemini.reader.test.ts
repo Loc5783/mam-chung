@@ -1,5 +1,12 @@
+process.env.NODE_ENV = "test";
+process.env.MONGODB_URI = "mongodb://127.0.0.1/test?replicaSet=rs0";
+process.env.JWT_SECRET = "test-secret-longer-than-thirty-two-characters";
+
 import { GoogleGenAI } from "@google/genai";
+import { env } from "../../../config/env";
+import { ClaudeReader } from "../claude.reader";
 import { GeminiReader, geminiHttpOptions } from "../gemini.reader";
+import { pickReader } from "../index";
 import { ReaderInput } from "../types";
 
 type Call = { url: string; init: RequestInit };
@@ -189,5 +196,17 @@ describe("Gemini đọc câu ghi hộ", () => {
         "Máy chủ không kết nối được tới Gemini. Bạn kiểm tra mạng rồi thử lại nhé.",
     });
     expect(calls).toHaveLength(1);
+  });
+});
+
+describe("Chọn AI đọc câu", () => {
+  it("có khóa Gemini thì dùng Gemini, không có thì dùng Claude", () => {
+    expect(pickReader("test-key")).toBeInstanceOf(GeminiReader);
+    expect(pickReader(undefined)).toBeInstanceOf(ClaudeReader);
+  });
+
+  it("bài kiểm tra không lấy khóa Gemini trong apps/api/.env", () => {
+    expect(process.env.GEMINI_API_KEY).toBe("");
+    expect(env.GEMINI_API_KEY).toBeUndefined();
   });
 });

@@ -11,6 +11,12 @@ const schema = z.object({
   REGISTRATION_OPEN: z.enum(["true", "1", "false", "0"]).optional(),
   /** Opens this account without a password. For one person on their own machine. */
   LOCAL_USER_EMAIL: z.string().trim().toLowerCase().email().optional(),
+  /** Bé Mầm reads sentences with Gemini when this is set. Blank means unset. */
+  GEMINI_API_KEY: z
+    .string()
+    .trim()
+    .optional()
+    .transform((key) => key || undefined),
   ENABLE_API_DOCS: z
     .union([z.boolean(), z.string()])
     .optional()

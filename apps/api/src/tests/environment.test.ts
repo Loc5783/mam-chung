@@ -100,3 +100,12 @@ test("production từ chối chế độ mở thẳng không cần đăng nhập
     parseEnvironment({ ...production, LOCAL_USER_EMAIL: "a@example.test" }),
   ).toThrow(/LOCAL_USER_EMAIL/);
 });
+test("GEMINI_API_KEY không bắt buộc, được cắt khoảng trắng, để trống coi như không có", () => {
+  expect(parseEnvironment(production).GEMINI_API_KEY).toBeUndefined();
+  expect(
+    parseEnvironment({ ...production, GEMINI_API_KEY: "   " }).GEMINI_API_KEY,
+  ).toBeUndefined();
+  expect(
+    parseEnvironment({ ...production, GEMINI_API_KEY: " abc " }).GEMINI_API_KEY,
+  ).toBe("abc");
+});
