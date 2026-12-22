@@ -310,7 +310,38 @@ describe("Tập luyện", () => {
     open("/fitness");
     await click(await screen.findByRole("tab", { name: "Tiến bộ" }));
     expect(await screen.findByText("50 kg × 3")).toBeInTheDocument();
+    const best = (await screen.findByText("1RM ước tính cao nhất")).closest(
+      "div",
+    )!;
+    expect(best).toHaveTextContent("55 kg");
+    expect(best).toHaveTextContent("01/10/2026");
+    // 55 kg against the latest body weight of 62,5 kg.
+    expect(await screen.findByText("0,88 lần")).toBeInTheDocument();
     expect(await screen.findByText("Xa nhất")).toBeInTheDocument();
+  });
+  it("số hiệp mỗi nhóm cơ so với mức khuyên và khối lượng mỗi tuần", async () => {
+    open("/fitness");
+    await click(await screen.findByRole("tab", { name: "Tiến bộ" }));
+    const card = await screen.findByRole("region", {
+      name: "Số hiệp mỗi nhóm cơ",
+    });
+    const row = (group: string) => within(card).getByText(group).closest("li");
+    expect(row("Ngực")).toHaveTextContent("12 hiệp");
+    expect(row("Ngực")).toHaveTextContent("Trong khoảng khuyên");
+    expect(row("Chân")).toHaveTextContent("Nhiều hơn khuyên");
+    // Groups with no sets still get a row.
+    expect(row("Bụng")).toHaveTextContent("0 hiệp");
+    await click(within(card).getByRole("button", { name: "Tuần trước" }));
+    expect(row("Ngực")).toHaveTextContent("6 hiệp");
+    expect(row("Ngực")).toHaveTextContent("Chưa đủ");
+    expect(
+      within(card).getByRole("button", { name: "Tuần trước" }),
+    ).toBeDisabled();
+    const volume = screen.getByRole("region", { name: "Khối lượng mỗi tuần" });
+    expect(
+      within(volume).getByText("Tuần này").closest("div"),
+    ).toHaveTextContent("9.000 kg");
+    expect(within(volume).getByText("+125%")).toBeInTheDocument();
   });
   it("lưu cân nặng cùng các vòng đo, bỏ qua ô trống", async () => {
     open("/fitness");

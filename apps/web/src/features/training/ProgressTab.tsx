@@ -10,7 +10,8 @@ import {
   useTraining,
   useTrainingSummary,
 } from "./api";
-import { Range, RunningProgress, StrengthProgress } from "./types";
+import { BodyEntry, Range, RunningProgress, StrengthProgress } from "./types";
+import { WeeklyCards } from "./WeeklyCards";
 export function RangePicker({
   value,
   onChange,
@@ -46,6 +47,12 @@ function Strength({ range }: { range: Range }) {
     { exerciseId, range },
     !!exerciseId,
   );
+  const bodyWeight = [
+    ...(useTraining<{ items: BodyEntry[] }>("body-weight", { range: "all" })
+      .data?.items ?? []),
+  ]
+    .reverse()
+    .find((e) => e.weight)?.weight;
   return (
     <Card>
       <div className="card-header">
@@ -74,25 +81,50 @@ function Strength({ range }: { range: Range }) {
           <Loaded query={progress}>
             {(data) => {
               // Exercises done without weights are followed by reps instead.
-              const measure = data.points.some((p) => p.weight > 0)
-                ? ("weight" as const)
-                : ("reps" as const);
-              const unit = measure === "weight" ? "kg" : "lần";
+              const lifted = data.points.some((p) => p.weight > 0);
+              const best = data.bestE1rm;
               return (
                 <>
-                  {data.record && (
-                    <p>
-                      Kỷ lục: <b>{formatSet(data.record)}</b>{" "}
-                      <span className="muted">
-                        ({formatDay(data.record.date)})
-                      </span>
-                    </p>
-                  )}
+                  <dl className="stats">
+                    {best && (
+                      <div className="stat">
+                        <dt>1RM ước tính cao nhất</dt>
+                        <dd>
+                          {formatNumber(best.e1rm)} kg
+                          <small>
+                            {formatSet(best)}, {formatDay(best.date)}
+                          </small>
+                        </dd>
+                      </div>
+                    )}
+                    {data.record && (
+                      <div className="stat">
+                        <dt>Hiệp nặng nhất</dt>
+                        <dd>
+                          {formatSet(data.record)}
+                          <small>{formatDay(data.record.date)}</small>
+                        </dd>
+                      </div>
+                    )}
+                    {best && bodyWeight && (
+                      <div className="stat">
+                        <dt>So với cân nặng</dt>
+                        <dd>
+                          {formatNumber(
+                            Math.round((best.e1rm / bodyWeight) * 100) / 100,
+                          )}{" "}
+                          lần
+                          <small>cân nặng {formatNumber(bodyWeight)} kg</small>
+                        </dd>
+                      </div>
+                    )}
+                  </dl>
                   {data.points.length ? (
                     <>
                       <p className="muted">
-                        Hiệp tốt nhất mỗi ngày,{" "}
-                        {measure === "weight" ? "theo số kg" : "theo số lần"}
+                        {lifted
+                          ? "1RM ước tính mỗi ngày: mức tạ nâng được 1 lần, tính theo Epley, kg × (1 + số lần ÷ 30). Chính xác nhất khi hiệp từ 12 lần trở xuống."
+                          : "Số lần nhiều nhất mỗi ngày."}
                       </p>
                       <TrendChart
                         kind="line"
@@ -101,21 +133,32 @@ function Strength({ range }: { range: Range }) {
                         x="date"
                         series={[
                           {
-                            key: measure,
-                            name: "Tốt nhất",
+                            key: lifted ? "e1rm" : "reps",
+                            name: lifted ? "1RM ước tính" : "Số lần",
                             color: chartColors.training,
                           },
                         ]}
                         formatX={shortDay}
                         formatTipX={formatDay}
-                        formatY={(v) => `${formatNumber(v)} ${unit}`}
+                        formatY={(v) =>
+                          `${formatNumber(v)} ${lifted ? "kg" : "lần"}`
+                        }
                       />
                       <DataTable
-                        head={["Ngày", "Hiệp tốt nhất"]}
-                        rows={data.points.map((p) => [
-                          formatDay(p.date),
-                          formatSet(p),
-                        ])}
+                        head={
+                          lifted
+                            ? ["Ngày", "Hiệp nặng nhất", "1RM ước tính"]
+                            : ["Ngày", "Hiệp tốt nhất"]
+                        }
+                        rows={data.points.map((p) =>
+                          lifted
+                            ? [
+                                formatDay(p.date),
+                                formatSet(p),
+                                `${formatNumber(p.e1rm)} kg`,
+                              ]
+                            : [formatDay(p.date), formatSet(p)],
+                        )}
                       />
                     </>
                   ) : (
@@ -223,6 +266,7 @@ export function ProgressTab() {
     <>
       <RangePicker value={range} onChange={setRange} />
       <Strength range={range} />
+      <WeeklyCards range={range} />
       <Running range={range} />
     </>
   );

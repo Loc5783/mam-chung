@@ -34,11 +34,24 @@ export type Run = {
 export type Activity = Workout | Run;
 export type LastResult = { date: string | null; sets: LiftSet[] };
 export type Range = "30d" | "90d" | "1y" | "all";
+/** A set with its estimated one-rep max in kg (0 without weight). */
+export type StrengthLift = LiftSet & { date: string; e1rm: number };
 export type StrengthProgress = {
   exerciseId: string;
   name: string;
-  points: (LiftSet & { date: string })[];
+  /** Each day's heaviest set, with that day's best estimate. */
+  points: StrengthLift[];
   record: (LiftSet & { date: string }) | null;
+  bestE1rm: StrengthLift | null;
+};
+export type TrainingWeek = {
+  /** Monday of the week. */
+  week: string;
+  sessions: number;
+  sets: number;
+  /** Kilograms times reps. */
+  volume: number;
+  groups: { group: string; sets: number; volume: number }[];
 };
 export type RunningProgress = {
   points: { date: string; distanceKm: number; paceSecondsPerKm: number }[];

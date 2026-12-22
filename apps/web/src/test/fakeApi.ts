@@ -174,8 +174,33 @@ const replies: Record<string, unknown> = {
   "/training/progress/strength": {
     exerciseId: "bench",
     name: "Đẩy ngực",
-    points: [{ date: "2026-12-01", weight: 42.5, reps: 8 }],
+    points: [{ date: "2026-12-01", weight: 42.5, reps: 8, e1rm: 53.8 }],
     record: { date: "2026-10-01", weight: 50, reps: 3 },
+    bestE1rm: { date: "2026-10-01", weight: 50, reps: 3, e1rm: 55 },
+  },
+  "/training/progress/weekly": {
+    weeks: [
+      {
+        week: "2026-11-23",
+        sessions: 2,
+        sets: 9,
+        volume: 4000,
+        groups: [
+          { group: "Ngực", sets: 6, volume: 2500 },
+          { group: "Chân", sets: 3, volume: 1500 },
+        ],
+      },
+      {
+        week: "2026-11-30",
+        sessions: 3,
+        sets: 34,
+        volume: 9000,
+        groups: [
+          { group: "Chân", sets: 22, volume: 3000 },
+          { group: "Ngực", sets: 12, volume: 6000 },
+        ],
+      },
+    ],
   },
   "/training/progress/running": {
     points: [{ date: "2026-11-30", distanceKm: 5, paceSecondsPerKm: 300 }],
