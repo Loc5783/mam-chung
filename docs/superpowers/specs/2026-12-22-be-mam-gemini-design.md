@@ -52,13 +52,13 @@ Thư viện có hai cách gọi. `interactions.create` là cách mới, Google k
 - `index.ts`: `pickReader(khóa)` chọn bộ đọc, rồi ghi log "Bé Mầm ghi hộ dùng Gemini" hoặc "… dùng Claude" lúc khởi động. Log không in khóa.
 - `tests/setup.ts`: đặt `GEMINI_API_KEY` rỗng, để bài kiểm tra không lấy khóa trong `.env`.
 
-| Gemini trả về | Mã | Lời báo |
-|---|---|---|
-| 401, 403, hoặc 400 nói khóa sai | AI_NOT_CONNECTED (503) | Khóa Gemini không dùng được. Bạn kiểm tra lại dòng GEMINI_API_KEY trong file apps/api/.env nhé. |
-| 429 | AI_QUOTA (503) | Gemini đã hết lượt miễn phí. Bạn thử lại sau ít phút, hoặc sau 15 giờ chiều nếu đã hết lượt của hôm nay. |
-| 500, 502, 503, 504, quá giờ | AI_BUSY (503) | Gemini đang bận. Bạn thử lại sau ít phút nhé. |
-| Không kết nối được | AI_OFFLINE (503) | Máy chủ không kết nối được tới Gemini. Bạn kiểm tra mạng rồi thử lại nhé. |
-| Lỗi khác | AI_FAILED (502) | Bé Mầm chưa đọc được câu này. Bạn thử lại nhé. |
+| Gemini trả về                   | Mã                     | Lời báo                                                                                                  |
+| ------------------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------- |
+| 401, 403, hoặc 400 nói khóa sai | AI_NOT_CONNECTED (503) | Khóa Gemini không dùng được. Bạn kiểm tra lại dòng GEMINI_API_KEY trong file apps/api/.env nhé.          |
+| 429                             | AI_QUOTA (503)         | Gemini đã hết lượt miễn phí. Bạn thử lại sau ít phút, hoặc sau 15 giờ chiều nếu đã hết lượt của hôm nay. |
+| 500, 502, 503, 504, quá giờ     | AI_BUSY (503)          | Gemini đang bận. Bạn thử lại sau ít phút nhé.                                                            |
+| Không kết nối được              | AI_OFFLINE (503)       | Máy chủ không kết nối được tới Gemini. Bạn kiểm tra mạng rồi thử lại nhé.                                |
+| Lỗi khác                        | AI_FAILED (502)        | Bé Mầm chưa đọc được câu này. Bạn thử lại nhé.                                                           |
 
 Lượt miễn phí theo ngày được làm mới lúc nửa đêm giờ Thái Bình Dương, tức 15 giờ chiều giờ Việt Nam vào mùa đông và 14 giờ vào mùa hè. Vì vậy câu "sau 15 giờ chiều" đúng quanh năm.
 
