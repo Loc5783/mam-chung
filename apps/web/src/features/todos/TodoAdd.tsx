@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Button, ErrorText } from "../../components/ui";
 import { apiClient } from "../../lib/apiClient";
+import { play } from "../../lib/fun";
 import { useSave } from "../../lib/query";
 import { Recurrence } from "./types";
 export const todoData = ["todos"];
@@ -39,6 +40,7 @@ export function TodoAdd({ defaultDeadline }: { defaultDeadline: string }) {
       refresh: todoData,
       message: "Đã thêm việc.",
       onDone: () => {
+        play("pop");
         setTitle("");
         setDeadline(defaultDeadline);
         setRecurrence("none");

@@ -1054,6 +1054,7 @@ input[type="checkbox"] {
   cursor: pointer;
   transition:
     background 0.2s,
+    box-shadow 0.2s,
     transform 0.35s var(--spring);
 }
 input[type="checkbox"]:hover {
@@ -1072,6 +1073,11 @@ input[type="checkbox"]::before {
 }
 input[type="checkbox"]:checked {
   background: var(--accent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 50%, transparent);
+  transform: scale(1.06);
+}
+input[type="checkbox"]:active {
+  transform: scale(0.85);
 }
 input[type="checkbox"]:checked::before {
   transform: rotate(45deg) scale(1);
@@ -1272,7 +1278,8 @@ button.row-main {
     no-repeat;
   transition: background-size 0.4s 0.1s var(--glide);
 }
-.finishing .row-main > span:first-child {
+.finishing .row-main > span:first-child,
+.row-main > span.done-text {
   background-size: 100% 2px;
 }
 .rows > .finishing {
@@ -1509,7 +1516,6 @@ button.row-main {
 }
 .done-text {
   color: var(--muted);
-  text-decoration: line-through;
 }
 .overdue {
   color: var(--danger);
@@ -1520,7 +1526,9 @@ button.row-main {
 }
 .star-on svg {
   fill: #ffd166;
-  animation: hop 0.5s var(--spring);
+}
+.icon-button svg.star-spin {
+  animation: star-spin 0.55s var(--spring);
 }
 .chart {
   height: 270px;
@@ -2058,6 +2066,17 @@ select.auto-width {
   }
   50% {
     transform: rotate(7deg);
+  }
+}
+@keyframes star-spin {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(200deg) scale(1.4);
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
   }
 }
 @keyframes spin {

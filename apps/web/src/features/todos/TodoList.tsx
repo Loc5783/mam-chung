@@ -8,6 +8,7 @@ import {
 } from "../../components/ui";
 import { Modal } from "../../components/ui/Modal";
 import { apiClient } from "../../lib/apiClient";
+import { burstAt, celebrate, play } from "../../lib/fun";
 import { relativeDay, useToday } from "../../lib/day";
 import { pause } from "../../lib/motion";
 import { useSave } from "../../lib/query";
@@ -124,6 +125,7 @@ export function TodoList({ items }: { items: Todo[] }) {
   );
   const busy = toggle.isPending || star.isPending;
   const [finishing, setFinishing] = useState("");
+  const [spinning, setSpinning] = useState("");
   return (
     <>
       <ErrorText error={toggle.error ?? star.error} />
@@ -138,8 +140,18 @@ export function TodoList({ items }: { items: Todo[] }) {
               aria-label={`Xong: ${todo.title}`}
               checked={todo.done || finishing === todo.id}
               disabled={busy}
-              onChange={() => {
-                if (!todo.done) setFinishing(todo.id);
+              onChange={(event) => {
+                if (todo.done) play("uncheck");
+                else {
+                  setFinishing(todo.id);
+                  burstAt(event.currentTarget, 22);
+                  // The last task left in the list gets the cheer instead.
+                  if (
+                    items.some((other) => other.id !== todo.id && !other.done)
+                  )
+                    play("pop");
+                  else celebrate();
+                }
                 toggle.mutate(todo, { onError: () => setFinishing("") });
               }}
             />
@@ -173,9 +185,25 @@ export function TodoList({ items }: { items: Todo[] }) {
               aria-pressed={todo.important}
               className={`icon-button ${todo.important ? "star-on" : ""}`}
               disabled={busy}
-              onClick={() => star.mutate(todo)}
+              onClick={(event) => {
+                setSpinning(todo.id);
+                if (todo.important) play("click");
+                else {
+                  play("star");
+                  burstAt(event.currentTarget, 12, [
+                    "#FFD166",
+                    "#FFFBEB",
+                    "#F59E0B",
+                  ]);
+                }
+                star.mutate(todo);
+              }}
             >
-              <Star size={18} />
+              <Star
+                size={18}
+                className={spinning === todo.id ? "star-spin" : undefined}
+                onAnimationEnd={() => setSpinning("")}
+              />
             </IconButton>
           </li>
         ))}

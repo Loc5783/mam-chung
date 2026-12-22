@@ -10,7 +10,8 @@ import { weekLabel } from "../features/training/api";
 import { mondayOf } from "../features/training/planWeek";
 import { shiftDay, todayIn } from "../lib/day";
 import { donutColor } from "../components/charts/Donut";
-import { entry, fakeGet, run, workout } from "./fakeApi";
+import { onCheer } from "../lib/fun";
+import { entry, fakeGet, run, todo, workout } from "./fakeApi";
 const today = todayIn("Asia/Ho_Chi_Minh");
 function open(path: string) {
   render(
@@ -603,6 +604,34 @@ describe("Việc cần làm", () => {
       .mocked(apiClient.get)
       .mock.calls.filter(([url]) => url === "/todos");
     expect(lists.length).toBeGreaterThan(1);
+  });
+  it("tick xong việc cuối cùng thì chúc mừng", async () => {
+    const heard: string[] = [];
+    const stop = onCheer((quote) => heard.push(quote));
+    open("/tasks");
+    await click(await screen.findByLabelText("Xong: Nộp tiền nhà"));
+    stop();
+    expect(heard).toEqual(["Nở hoa rồi! Bạn giỏi quá đi! 🌸🎉"]);
+  });
+  it("tick khi còn việc khác thì không chúc mừng", async () => {
+    vi.mocked(apiClient.get).mockImplementation(async (url) =>
+      url === "/todos"
+        ? {
+            data: {
+              items: [todo, { ...todo, id: "t2", title: "Mua sữa" }],
+              total: 2,
+              page: 1,
+              limit: 20,
+            },
+          }
+        : fakeGet(url),
+    );
+    const heard: string[] = [];
+    const stop = onCheer((quote) => heard.push(quote));
+    open("/tasks");
+    await click(await screen.findByLabelText("Xong: Nộp tiền nhà"));
+    stop();
+    expect(heard).toEqual([]);
   });
   it("bỏ hạn thì bỏ luôn lặp lại", async () => {
     open("/tasks");
