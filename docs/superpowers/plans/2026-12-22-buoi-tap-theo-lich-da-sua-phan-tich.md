@@ -33,11 +33,13 @@
 ### Task 1: Backend: nhãn lịch, "Đã sửa", danh sách buổi theo lịch
 
 **Files:**
+
 - Modify: `apps/api/src/modules/training/{models,schemas,types,workout.presenter,workout.repository,workout.service,history.repository,run.repository,run.service,controller,routes,openapi}.ts`
 - Modify: `docs/API.md`
 - Test: `apps/api/src/modules/training/tests/workouts.test.ts`, `tests/runs-body-weight.test.ts`
 
 **Interfaces:**
+
 - Produces: `type PlanSlot = { week: number; day: number }`; `Workout.plan: PlanSlot | null`; `Workout.editedAt: string | null` (ISO); `Run.editedAt: string | null`.
 - Produces: input `plan` (tùy chọn, mặc định `null`) cho `POST` và `PUT /training/workouts`.
 - Produces: `GET /api/training/plan-log` → `{ items: { workoutId: string; date: string; week: number; day: number }[] }`, cũ nhất trước, bỏ buổi đã xóa và buổi không nhãn.
@@ -59,10 +61,12 @@
 ### Task 2: Backend: 1RM ước tính và phân tích theo tuần
 
 **Files:**
+
 - Modify: `apps/api/src/modules/training/{progress.service,progress.repository,schemas,types,controller,routes,openapi}.ts`, `docs/API.md`
 - Test: `apps/api/src/modules/training/tests/history-progress.test.ts`
 
 **Interfaces:**
+
 - Produces: `StrengthProgress.points: (StrengthPoint & { e1rm: number })[]`; `StrengthProgress.bestE1rm: (StrengthPoint & { e1rm: number }) | null`.
 - Produces: `epley(weight, reps) = reps === 1 ? weight : weight × (1 + reps / 30)`, làm tròn 0,1; dùng chung trong service.
 - Produces: `GET /api/training/progress/weekly?range=30d|90d|1y|all` (mặc định `90d`) → `{ weeks: { week: string; sessions: number; sets: number; volume: number; groups: { group: string; sets: number; volume: number }[] }[] }`; `week` là Thứ 2 của tuần, tuần cũ nhất trước, đủ mọi tuần từ tuần của ngày đầu khoảng (hoặc buổi đầu tiên nếu `all`) đến tuần này; `groups` chỉ gồm nhóm có hiệp, nhiều hiệp nhất trước.
@@ -79,10 +83,12 @@
 ### Task 3: Web: Lịch sử, form và Lịch tập
 
 **Files:**
+
 - Modify: `apps/web/src/features/training/{types,plan,api,HistoryTab,WorkoutForm,PlanTab}.ts(x)`, `apps/web/src/styles/app.css`
 - Test: `apps/web/src/test/fakeApi.ts`, `apps/web/src/test/features.test.tsx`
 
 **Interfaces:**
+
 - Consumes: Task 1.
 - Produces: `planLabel(plan: PlanSlot) → "Tuần 1 · Thứ 2: Chân"` trong `plan.ts`; `editedLabel(iso, timeZone, today) → "Đã sửa 14:05"` hoặc `"Đã sửa 21/12/2026"` trong `api.ts`.
 
@@ -98,11 +104,13 @@
 ### Task 4: Web: biểu đồ Tiến bộ mới
 
 **Files:**
+
 - Modify: `apps/web/src/features/training/{ProgressTab,types}.ts(x)`, `apps/web/src/styles/app.css`
 - Create: `apps/web/src/features/training/WeeklyCards.tsx`
 - Test: `apps/web/src/test/fakeApi.ts`, `apps/web/src/test/features.test.tsx`
 
 **Interfaces:**
+
 - Consumes: Task 2, `TrendChart`, `DataTable`, `chartColors`, `useTraining`, `/training/body-weight`.
 
 - [ ] **Step 1: Viết test thất bại**: Tiến bộ hiện `1RM ước tính`, kỷ lục 1RM từ `bestE1rm`, hiệp nặng nhất cũ (`50 kg × 3`); thẻ số hiệp hiện dòng `Ngực` với `12 hiệp` và chữ `Trong khoảng khuyên`; bấm `Tuần trước` đổi sang tuần trước.

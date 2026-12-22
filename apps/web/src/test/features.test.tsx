@@ -276,6 +276,10 @@ describe("Tập luyện", () => {
     await click(await find(/Đẩy ngực: 42,5\skg/));
     const slot = screen.getByLabelText("Buổi trong lịch tập");
     expect(slot).toHaveValue("1-1");
+    // A closed select shows only the option, so it must name the week too.
+    expect(
+      within(slot).getByRole("option", { selected: true }),
+    ).toHaveTextContent("Tuần 1 · Thứ 2: Chân");
     await selectOptions(slot, "");
     await click(button("Lưu"));
     expect(apiClient.put).toHaveBeenCalledWith(

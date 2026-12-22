@@ -21,7 +21,13 @@ import {
 } from "./api";
 import { ExerciseImage } from "./ExerciseImage";
 import { NewExercise } from "./ExerciseManager";
-import { PlanExercise, planDays, planWeeks, trainingDays } from "./plan";
+import {
+  PlanExercise,
+  planDays,
+  planLabel,
+  planWeeks,
+  trainingDays,
+} from "./plan";
 import { usePlanWeek } from "./planWeek";
 import { LastResult, LiftSet, PlanSlot, Workout } from "./types";
 type DraftSet = { weight: string; reps: string };
@@ -368,15 +374,13 @@ export function WorkoutForm({
             }}
           >
             <option value="">Không theo lịch</option>
-            {planWeeks.map((_, i) => (
-              <optgroup key={i} label={`Tuần ${i + 1}`}>
-                {trainingDays.map((d) => (
-                  <option key={d.day} value={`${i + 1}-${d.day}`}>
-                    {`${d.label}: ${d.title}`}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
+            {planWeeks.flatMap((_, i) =>
+              trainingDays.map((d) => (
+                <option key={`${i + 1}-${d.day}`} value={`${i + 1}-${d.day}`}>
+                  {planLabel({ week: i + 1, day: d.day })}
+                </option>
+              )),
+            )}
           </select>
         </label>
         <div className="form-row">
