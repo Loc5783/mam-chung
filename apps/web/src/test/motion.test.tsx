@@ -126,6 +126,34 @@ describe("trang mới chạy vào", () => {
     rows.firstElementChild!.append(document.createElement("span"));
     await waitFor(() => expect(seen()).toEqual(["slide r2 0"]));
   });
+  it("nội dung đến khi các lượt đã chạy hết thì chạy lượt mới, không hiện cùng lúc", async () => {
+    const now = vi.spyOn(performance, "now").mockReturnValue(1000);
+    const { container } = render(
+      <Main>
+        <ul className="rows">
+          {Array.from({ length: 6 }, (_, i) => (
+            <li key={i}>{i}</li>
+          ))}
+        </ul>
+      </Main>,
+    );
+    const rows = container.querySelector(".rows")!;
+    const add = (count: number) => {
+      for (let i = 0; i < count; i++) rows.append(document.createElement("li"));
+    };
+    // The turns are still ahead of the clock: the new rows carry on.
+    calls.length = 0;
+    now.mockReturnValue(1100);
+    add(2);
+    await waitFor(() => expect(calls.map((c) => c.delay)).toEqual([260, 320]));
+    // The turns have all started: the new rows take turns of their own.
+    calls.length = 0;
+    now.mockReturnValue(1600);
+    add(3);
+    await waitFor(() =>
+      expect(calls.map((c) => c.delay)).toEqual([0, 60, 120]),
+    );
+  });
   it("tắt công tắc thì không chạy gì", () => {
     setMotion(false);
     render(

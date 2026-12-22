@@ -221,6 +221,8 @@ main:focus {
 .layout > main {
   margin-left: 232px;
   padding: 36px;
+  /* Content sliding in or out never makes the page scroll sideways. */
+  overflow-x: clip;
 }
 .layout > main > * {
   max-width: 1040px;

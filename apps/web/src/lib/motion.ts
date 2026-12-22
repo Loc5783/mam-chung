@@ -101,8 +101,6 @@ const staggered = 10;
 const slideMs = 600;
 const fadeMs = 400;
 const exitMs = 150;
-/** Content added this soon after a page's first items carries on its turns. */
-const burstMs = 700;
 const easing = "cubic-bezier(0.2, 0.9, 0.2, 1)";
 /** Holders that never move themselves: their children come in one by one. */
 const wrappers =
@@ -155,7 +153,10 @@ export function useEntrance<T extends HTMLElement>() {
     const enter = (added: Iterable<Element>) => {
       if (!canAnimate()) return;
       const now = performance.now();
-      if (now - start > burstMs) {
+      // New content carries on the turns while they are still ahead of the
+      // clock. Once they have all started, it takes turns of its own, so a
+      // page that loads late still comes in one item after another.
+      if (Math.min(turn, staggered) * stepMs <= now - start) {
         start = now;
         turn = 0;
       }
