@@ -268,6 +268,66 @@ main[data-leaving="tab"] .tabs ~ * {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
   align-items: start;
 }
+/* The month's totals and its spending ring: 3/4 and 1/4 when there is room. */
+.ledger-top {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 22px;
+}
+.ledger-top > * {
+  grid-column: 1 / -1;
+}
+@container (min-width: 760px) {
+  .ledger-top > :first-child {
+    grid-column: span 3;
+  }
+  .ledger-top > :last-child {
+    grid-column: span 1;
+  }
+}
+.share {
+  grid-template-rows: auto 1fr;
+}
+.ring-only .donut-ring {
+  width: min(100%, 210px);
+}
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.pager-page {
+  min-width: 40px;
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--muted);
+  background: transparent;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    border-color 0.2s;
+}
+.pager-page:hover {
+  color: var(--ink);
+  background: var(--raised);
+}
+.pager-page[aria-current="page"] {
+  border-color: transparent;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+.pager-gap {
+  padding-inline: 4px;
+  color: var(--muted);
+}
 .card {
   display: grid;
   gap: 18px;
@@ -1024,7 +1084,7 @@ button.row-main {
 .bar > div {
   height: 100%;
   border-radius: 6px;
-  background: var(--accent);
+  background: var(--bar, var(--accent));
   transform-origin: left;
   transition: width 0.9s var(--glide);
   animation: grow 0.9s var(--glide) backwards;

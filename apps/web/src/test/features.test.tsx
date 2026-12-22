@@ -9,7 +9,8 @@ import { apiClient } from "../lib/apiClient";
 import { weekLabel } from "../features/training/api";
 import { mondayOf } from "../features/training/planWeek";
 import { shiftDay, todayIn } from "../lib/day";
-import { fakeGet, run, workout } from "./fakeApi";
+import { donutColor } from "../components/charts/Donut";
+import { entry, fakeGet, run, workout } from "./fakeApi";
 const today = todayIn("Asia/Ho_Chi_Minh");
 function open(path: string) {
   render(
@@ -105,9 +106,82 @@ describe("Chi tiêu", () => {
           categoryId: "food",
           search: "bún",
           page: 1,
+          limit: 15,
         },
       }),
     );
+  });
+  /** The book holds `total()` entries, one shown per page. */
+  function entries(total: () => number) {
+    vi.mocked(apiClient.get).mockImplementation(async (url, config) => {
+      if (url !== "/ledger/entries") return fakeGet(url);
+      const { page } = config?.params as { page: number };
+      return {
+        data: {
+          items: [{ ...entry, id: `e${page}` }],
+          total: total(),
+          page,
+          limit: 15,
+        },
+      };
+    });
+  }
+  const month = today.slice(0, 7);
+  it("sổ chia trang 15 khoản, đổi lọc thì về trang 1", async () => {
+    entries(() => 40);
+    open("/finance");
+    const pager = await screen.findByRole("navigation", { name: "Chia trang" });
+    expect(
+      within(pager).getByRole("button", { name: "Trang 1" }),
+    ).toHaveAttribute("aria-current", "page");
+    expect(within(pager).queryByRole("button", { name: "Trang 4" })).toBeNull();
+    await click(within(pager).getByRole("button", { name: "Trang 2" }));
+    await waitFor(() =>
+      expect(apiClient.get).toHaveBeenCalledWith("/ledger/entries", {
+        params: { month, page: 2, limit: 15 },
+      }),
+    );
+    expect(await find("Trang 2")).toHaveAttribute("aria-current", "page");
+    await selectOptions(screen.getByLabelText("Lọc danh mục"), "food");
+    await waitFor(() =>
+      expect(apiClient.get).toHaveBeenCalledWith("/ledger/entries", {
+        params: { month, categoryId: "food", page: 1, limit: 15 },
+      }),
+    );
+  });
+  it("trang đang xem vượt quá số trang thì lùi về trang cuối", async () => {
+    let total = 40;
+    entries(() => total);
+    open("/finance");
+    await click(await find("Trang 3"));
+    await waitFor(() =>
+      expect(apiClient.get).toHaveBeenCalledWith("/ledger/entries", {
+        params: { month, page: 3, limit: 15 },
+      }),
+    );
+    total = 30;
+    await click(await find(/^Xóa Ăn uống/));
+    await click(button("Xóa"));
+    await waitFor(() =>
+      expect(apiClient.get).toHaveBeenLastCalledWith("/ledger/entries", {
+        params: { month, page: 2, limit: 15 },
+      }),
+    );
+    expect(await find("Trang 2")).toHaveAttribute("aria-current", "page");
+  });
+  it("tháng ít hơn 15 khoản thì không có thanh số trang", async () => {
+    open("/finance");
+    await screen.findByText("Bún bò");
+    expect(screen.queryByRole("navigation", { name: "Chia trang" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Xem thêm" })).toBeNull();
+  });
+  it("sổ có thẻ tỉ lệ chi, thanh ngang cùng màu lát", async () => {
+    open("/finance");
+    expect(
+      await screen.findByRole("img", { name: "Tỉ lệ chi theo danh mục" }),
+    ).toBeInTheDocument();
+    const bar = document.querySelector<HTMLElement>(".bar-list .bar > div")!;
+    expect(bar.style.getPropertyValue("--bar")).toBe(donutColor(0));
   });
   it("xóa danh mục đang dùng thì yêu cầu danh mục thay thế", async () => {
     vi.mocked(apiClient.delete).mockRejectedValueOnce(

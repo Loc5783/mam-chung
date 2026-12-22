@@ -104,7 +104,7 @@ const exitMs = 150;
 const easing = "cubic-bezier(0.2, 0.9, 0.2, 1)";
 /** Holders that never move themselves: their children come in one by one. */
 const wrappers =
-  ".page, .page-header, .actions, .rows, .stats, .quick, .columns, .weeks";
+  ".page, .page-header, .actions, .rows, .stats, .quick, .columns, .weeks, .ledger-top";
 /** Boxes that fade in, then let their children come in one by one. */
 const boxes = ".card, .hero, .week[open]";
 const canAnimate = () =>

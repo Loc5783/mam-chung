@@ -7,6 +7,9 @@ export type DonutPart = { name: string; value: number; color?: string };
 const colors = ["#e8619f", "#4e9cf0", "#c98a1b", "#8b6fe8"];
 const restColor = "#a99fd0";
 const gap = 0.8;
+/** The colour of the part at this place, largest first, as the ring draws it. */
+export const donutColor = (index: number, firstColor = 0) =>
+  index < 4 ? colors[(index + firstColor) % 4] : restColor;
 /**
  * A ring with its parts listed next to it. The four largest get their own
  * colour; smaller ones share one slice but keep their own row.
@@ -18,6 +21,7 @@ export function Donut({
   total,
   format,
   firstColor = 0,
+  legend = true,
 }: {
   label: string;
   parts: DonutPart[];
@@ -26,6 +30,8 @@ export function Donut({
   total?: (value: number) => string;
   format: (value: number) => string;
   firstColor?: number;
+  /** Off when something next to the ring already names each part. */
+  legend?: boolean;
 }) {
   const [ref, seen] = useSeen<HTMLDivElement>();
   const [active, setActive] = useState<number | null>(null);
@@ -36,7 +42,7 @@ export function Donut({
   const rows = parts.map((p, i) => ({
     ...p,
     slice: p.color ? i : Math.min(i, 4),
-    color: p.color ?? (i < 4 ? colors[(i + firstColor) % 4] : restColor),
+    color: p.color ?? donutColor(i, firstColor),
   }));
   const slices: { color: string; from: number; size: number }[] = [];
   let from = 0;
@@ -51,7 +57,10 @@ export function Donut({
   const chosenValue = inSlice.reduce((all, r) => all + r.value, 0);
   const leave = () => setActive(null);
   return (
-    <div className={seen ? "donut" : "donut unseen"} ref={ref}>
+    <div
+      className={`donut${legend ? "" : " ring-only"}${seen ? "" : " unseen"}`}
+      ref={ref}
+    >
       <div className="donut-ring" role="img" aria-label={label}>
         <svg viewBox="0 0 120 120" onPointerLeave={leave}>
           <g className="donut-turn">
@@ -92,21 +101,23 @@ export function Donut({
           )}
         </div>
       </div>
-      <ul className="donut-list" onPointerLeave={leave}>
-        {rows.map((r, i) => (
-          <li
-            key={r.name}
-            className={active === r.slice ? "on" : chosen ? "off" : undefined}
-            style={{ animationDelay: `${200 + i * 90}ms` }}
-            onPointerEnter={() => setActive(r.slice)}
-          >
-            <i style={{ background: r.color }} />
-            <span>{r.name}</span>
-            <span className="money">{format(r.value)}</span>
-            <span className="muted">{percent(r.value)}</span>
-          </li>
-        ))}
-      </ul>
+      {legend && (
+        <ul className="donut-list" onPointerLeave={leave}>
+          {rows.map((r, i) => (
+            <li
+              key={r.name}
+              className={active === r.slice ? "on" : chosen ? "off" : undefined}
+              style={{ animationDelay: `${200 + i * 90}ms` }}
+              onPointerEnter={() => setActive(r.slice)}
+            >
+              <i style={{ background: r.color }} />
+              <span>{r.name}</span>
+              <span className="money">{format(r.value)}</span>
+              <span className="muted">{percent(r.value)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

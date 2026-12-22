@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { shiftDay, shiftMonth, todayIn } from "../lib/day";
 import { formatShortMoney, parseDecimal, parseMoney } from "../lib/format";
 import { applyMotion, isCalm, setMotion } from "../lib/motion";
+import { pageList } from "../components/ui/Pager";
 it("hôm nay theo múi giờ tài khoản, không theo máy", () => {
   const now = new Date("2026-12-31T18:00:00Z");
   expect(todayIn("Asia/Ho_Chi_Minh", now)).toBe("2027-01-01");
@@ -39,5 +40,14 @@ describe("công tắc hiệu ứng", () => {
     localStorage.setItem("mam-chung-motion", "off");
     applyMotion();
     expect(document.documentElement.dataset.motion).toBe("off");
+  });
+});
+describe("số trang rút gọn", () => {
+  it("giữ trang đầu, trang cuối và hai bên trang đang xem", () => {
+    expect(pageList(1, 1)).toEqual([1]);
+    expect(pageList(2, 3)).toEqual([1, 2, 3]);
+    expect(pageList(1, 5)).toEqual([1, 2, "gap", 5]);
+    expect(pageList(4, 7)).toEqual([1, "gap", 3, 4, 5, "gap", 7]);
+    expect(pageList(3, 5)).toEqual([1, 2, 3, 4, 5]);
   });
 });
