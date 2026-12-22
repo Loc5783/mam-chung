@@ -3,6 +3,7 @@ import { shiftDay, shiftMonth, todayIn } from "../lib/day";
 import { formatShortMoney, parseDecimal, parseMoney } from "../lib/format";
 import { applyMotion, isCalm, setMotion } from "../lib/motion";
 import { pageList } from "../components/ui/Pager";
+import { cheerLine, streakDays } from "../features/home/cheer";
 it("hôm nay theo múi giờ tài khoản, không theo máy", () => {
   const now = new Date("2026-12-31T18:00:00Z");
   expect(todayIn("Asia/Ho_Chi_Minh", now)).toBe("2027-01-01");
@@ -125,4 +126,49 @@ describe("pháo giấy", () => {
     burst(10, 10);
     expect(document.querySelector("canvas")).toBeNull();
   });
+});
+it("câu động viên theo số việc", () => {
+  const line = (left: number, done: number, trainedToday = false) =>
+    cheerLine({ left, done, trainedToday });
+  expect(line(0, 0)).toBe("Hôm nay chưa có việc nào. Thêm một việc nhé! 🌱");
+  expect(line(0, 3)).toBe(
+    "Xuất sắc! Xong hết việc hôm nay rồi, nghỉ ngơi thôi! 🎉",
+  );
+  expect(line(4, 0)).toBe("Hôm nay có 4 việc, cùng làm nhé! 💪");
+  expect(line(4, 0, true)).toBe("Hôm nay tập xong rồi, xử nốt 4 việc nhé! 💪");
+  expect(line(2, 1)).toBe("Sắp về đích rồi! Chỉ còn đúng 2 việc nữa thôi 🔥");
+  expect(line(5, 2)).toBe("Quá mượt! Đã xong 2 việc, còn 5 việc nữa nhé ✨");
+});
+it("chuỗi ngày chăm chỉ", () => {
+  const day = (date: string, done: number) => ({ date, done, open: 0 });
+  const today = "2026-12-22";
+  expect(
+    streakDays(
+      [day("2026-12-20", 1), day("2026-12-21", 2), day(today, 1)],
+      today,
+    ),
+  ).toBe(3);
+  // Nothing finished yet today: counted from yesterday, not back to 0.
+  expect(
+    streakDays(
+      [day("2026-12-20", 1), day("2026-12-21", 2), day(today, 0)],
+      today,
+    ),
+  ).toBe(2);
+  // A day with nothing finished ends the run.
+  expect(
+    streakDays(
+      [
+        day("2026-12-19", 4),
+        day("2026-12-20", 0),
+        day("2026-12-21", 1),
+        day(today, 1),
+      ],
+      today,
+    ),
+  ).toBe(2);
+  expect(
+    streakDays([day("2026-12-31", 1), day("2027-01-01", 1)], "2027-01-01"),
+  ).toBe(2);
+  expect(streakDays([], today)).toBe(0);
 });

@@ -1,4 +1,4 @@
-import { fakeGet } from "./fakeApi";
+import { fakeGet, workout } from "./fakeApi";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { App } from "../app/App";
 import { useAuthStore, Profile } from "../features/auth/store";
 import { apiClient } from "../lib/apiClient";
+import { shiftDay, todayIn } from "../lib/day";
 vi.mock("../lib/apiClient", async () => {
   const actual =
     await vi.importActual<typeof import("../lib/apiClient")>(
@@ -70,6 +71,78 @@ describe("Tài khoản và giao diện", () => {
     expect(
       await screen.findByText("Theo dõi dòng tiền thật nhẹ nhàng 💸"),
     ).toBeInTheDocument();
+  });
+  it("tổng quan có Bé Mầm, câu động viên và huy hiệu chuỗi", async () => {
+    const today = todayIn("Asia/Ho_Chi_Minh");
+    vi.spyOn(apiClient, "get").mockImplementation(async (url) =>
+      url === "/todos/stats"
+        ? {
+            data: {
+              days: [
+                { date: shiftDay(today, -1), done: 2, open: 0 },
+                { date: today, done: 1, open: 0 },
+              ],
+              done: 3,
+              onTime: 3,
+              late: 0,
+              open: { overdue: 0, today: 0, upcoming: 0, noDeadline: 0 },
+            },
+          }
+        : fakeGet(url),
+    );
+    renderApp("/", true);
+    expect(await screen.findByText("🔥 2 ngày chăm chỉ")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Hôm nay có 1 việc, cùng làm nhé! 💪"),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Bé Mầm" }));
+    const quotes = [
+      "Hôm nay bạn siêu ngầu luôn! 🌟",
+      "Uống ngụm nước rồi chiến tiếp nào! 💧",
+      "Cơ chân hôm nay cháy quá trời! 🔥",
+      "Tick thêm 1 việc là mình nhảy múa liền! 🌱",
+      "Đừng quên mỉm cười nhé! 😊",
+      "Mỗi ngày một chút, mầm sẽ thành cây to! 🌳",
+    ];
+    expect(
+      screen
+        .getAllByRole("status")
+        .some((bubble) => quotes.includes(bubble.textContent ?? "")),
+    ).toBe(true);
+  });
+  it("thẻ tập luyện hiện tên bài của buổi gần nhất", async () => {
+    const names = [
+      "Squat",
+      "Leg Press",
+      "Hip Thrust",
+      "Leg Curl",
+      "Calf Raise",
+    ];
+    vi.spyOn(apiClient, "get").mockImplementation(async (url) =>
+      url === "/training/summary"
+        ? {
+            data: {
+              sessionsThisWeek: 1,
+              last: {
+                ...workout,
+                exercises: names.map((name, i) => ({
+                  exerciseId: `e${i}`,
+                  name,
+                  sets: [],
+                })),
+              },
+            },
+          }
+        : fakeGet(url),
+    );
+    renderApp("/", true);
+    expect(await screen.findByText("Squat")).toBeInTheDocument();
+    expect(screen.getByText("Hip Thrust")).toBeInTheDocument();
+    expect(screen.queryByText("Leg Curl")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "+2 bài" }));
+    expect(screen.getByText("Calf Raise")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Thu gọn" }));
+    expect(screen.queryByText("Calf Raise")).toBeNull();
   });
   it("tổng quan không còn nút ghi chạy bộ", async () => {
     renderApp("/", true);

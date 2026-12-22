@@ -61,7 +61,7 @@ export function PageHeader({
 }) {
   return (
     <header className="page-header">
-      {subtitle ? (
+      {subtitle !== undefined ? (
         <div>
           <h1>{title}</h1>
           <p>{subtitle}</p>
