@@ -59,6 +59,13 @@ describe("Tài khoản và giao diện", () => {
     expect(await screen.findByText("3 buổi")).toBeInTheDocument();
     expect(await screen.findByText("Nộp tiền nhà")).toBeInTheDocument();
   });
+  it("tổng quan không còn nút ghi chạy bộ", async () => {
+    renderApp("/", true);
+    expect(
+      await screen.findByRole("link", { name: /Ghi tập tạ/ }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Ghi chạy bộ/ })).toBeNull();
+  });
   it("yêu cầu đăng nhập khi chưa có phiên", () => {
     renderApp("/settings");
     expect(

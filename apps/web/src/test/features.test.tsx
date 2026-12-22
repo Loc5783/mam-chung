@@ -267,8 +267,6 @@ describe("Tập luyện", () => {
     expect(line).toHaveTextContent(
       "01/12/2026 · Tuần 1 · Thứ 2: Chân · 45 phút · Đã sửa",
     );
-    // The run was never edited.
-    expect(screen.getByText(/30\/11\/2026/)).not.toHaveTextContent("Đã sửa");
   });
   it("sửa buổi tập: bỏ nhãn lịch tập", async () => {
     open("/fitness");
@@ -324,20 +322,28 @@ describe("Tập luyện", () => {
       screen.queryByRole("region", { name: "Số hiệp mỗi nhóm cơ" }),
     ).not.toBeInTheDocument();
   });
-  it("ghi buổi chạy và tính tốc độ", async () => {
+  it("không còn chỗ ghi hay xem chạy bộ", async () => {
+    localStorage.clear();
     open("/fitness?add=run");
-    await type(await screen.findByLabelText("Quãng đường (km)"), "5,25");
-    await type(screen.getByLabelText("Phút"), "30");
-    expect(screen.getByText("5:43/km")).toBeInTheDocument();
-    await click(button("Lưu"));
-    expect(apiClient.post).toHaveBeenCalledWith("/training/runs", {
-      date: today,
-      distanceKm: 5.25,
-      durationSeconds: 1800,
-      notes: "",
-    });
+    expect(await find(/Ghi tập tạ/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Ghi chạy bộ/ })).toBeNull();
+    expect(screen.queryByLabelText("Quãng đường (km)")).toBeNull();
+    // Thứ 4 vẫn dặn chạy sáng, chỉ không còn nút ghi.
+    await click(screen.getByRole("radio", { name: "T4" }));
+    expect(
+      await screen.findByText("Sáng chạy nhẹ 20 phút, vẫn nói được thành câu."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Ghi chạy sáng/ })).toBeNull();
+    await click(screen.getByRole("tab", { name: "Lịch sử" }));
+    expect(await screen.findByText(/Đẩy ngực/)).toBeInTheDocument();
+    expect(screen.queryByText(/km/)).toBeNull();
+    await click(screen.getByRole("tab", { name: "Tiến bộ" }));
+    expect(
+      await screen.findByText("1RM ước tính cao nhất"),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Chạy bộ" })).toBeNull();
   });
-  it("tiến bộ hiện kỷ lục và quãng đường xa nhất", async () => {
+  it("tiến bộ hiện kỷ lục và 1RM ước tính", async () => {
     open("/fitness");
     await click(await screen.findByRole("tab", { name: "Tiến bộ" }));
     expect(await screen.findByText("50 kg × 3")).toBeInTheDocument();
@@ -348,7 +354,6 @@ describe("Tập luyện", () => {
     expect(best).toHaveTextContent("01/10/2026");
     // 55 kg against the latest body weight of 62,5 kg.
     expect(await screen.findByText("0,88 lần")).toBeInTheDocument();
-    expect(await screen.findByText("Xa nhất")).toBeInTheDocument();
   });
   it("số hiệp mỗi nhóm cơ so với mức khuyên và khối lượng mỗi tuần", async () => {
     open("/fitness");

@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { formatDay, todayIn } from "../../lib/day";
-import { formatNumber, formatPace } from "../../lib/format";
+import { formatNumber } from "../../lib/format";
 import { getData, useKey } from "../../lib/query";
-import { Activity, Exercise, LiftSet, TrainingSummary } from "./types";
+import { Exercise, LiftSet, TrainingSummary, Workout } from "./types";
 export const trainingData = ["training"];
 export const muscleGroups = [
   "Ngực",
@@ -28,10 +28,8 @@ export const formatSet = ({ weight, reps }: LiftSet) =>
   (weight ? `${formatNumber(weight)} kg × ${reps}` : `${reps} lần`)
     // Non-breaking, so a set never splits across two lines.
     .replaceAll(" ", "\u00a0");
-export const activityTitle = (item: Activity) =>
-  item.kind === "run"
-    ? `Chạy ${formatNumber(item.distanceKm)} km · ${formatPace(item.paceSecondsPerKm)}`
-    : item.exercises.map((e) => e.name).join(", ");
+export const workoutTitle = (workout: Workout) =>
+  workout.exercises.map((e) => e.name).join(", ");
 /** "Đã sửa 14:05" for an edit made today, otherwise "Đã sửa 21/12/2026". */
 export function editedLabel(iso: string, timeZone: string, today: string) {
   const at = new Date(iso);

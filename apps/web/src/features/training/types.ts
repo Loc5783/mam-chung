@@ -20,17 +20,8 @@ export type Workout = {
   /** When its numbers were last changed. */
   editedAt: string | null;
 };
-export type Run = {
-  id: string;
-  kind: "run";
-  date: string;
-  distanceKm: number;
-  durationSeconds: number;
-  paceSecondsPerKm: number;
-  notes: string;
-  revision: number;
-  editedAt: string | null;
-};
+/** A run logged before running left the web. The server may still send one; the web skips it. */
+export type Run = { id: string; kind: "run"; date: string };
 export type Activity = Workout | Run;
 export type LastResult = { date: string | null; sets: LiftSet[] };
 export type Range = "30d" | "90d" | "1y" | "all";
@@ -52,12 +43,6 @@ export type TrainingWeek = {
   /** Kilograms times reps. */
   volume: number;
   groups: { group: string; sets: number; volume: number }[];
-};
-export type RunningProgress = {
-  points: { date: string; distanceKm: number; paceSecondsPerKm: number }[];
-  longest: Run | null;
-  totalRuns: number;
-  totalDistanceKm: number;
 };
 export type BodyMeasure =
   | "weight"

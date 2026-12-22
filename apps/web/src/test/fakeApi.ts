@@ -111,17 +111,7 @@ export const workout: Workout = {
   plan: { week: 1, day: 1 },
   editedAt: "2026-12-01T07:05:00.000Z",
 };
-export const run: Run = {
-  id: "r1",
-  kind: "run",
-  date: "2026-11-30",
-  distanceKm: 5,
-  durationSeconds: 1500,
-  paceSecondsPerKm: 300,
-  notes: "",
-  revision: 1,
-  editedAt: null,
-};
+export const run: Run = { id: "r1", kind: "run", date: "2026-11-30" };
 export const todo: Todo = {
   id: "t1",
   title: "Nộp tiền nhà",
@@ -201,12 +191,6 @@ const replies: Record<string, unknown> = {
         ],
       },
     ],
-  },
-  "/training/progress/running": {
-    points: [{ date: "2026-11-30", distanceKm: 5, paceSecondsPerKm: 300 }],
-    longest: run,
-    totalRuns: 1,
-    totalDistanceKm: 5,
   },
   "/training/body-weight": {
     items: [

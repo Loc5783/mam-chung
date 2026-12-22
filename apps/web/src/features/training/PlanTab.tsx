@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, Dumbbell, ExternalLink, Footprints } from "lucide-react";
+import { Check, Dumbbell, ExternalLink } from "lucide-react";
 import { Button, Card, Segmented } from "../../components/ui";
 import { formatDay, useToday } from "../../lib/day";
 import { useTraining } from "./api";
@@ -63,13 +63,7 @@ function ExerciseRow({
     </li>
   );
 }
-export function PlanTab({
-  onWorkout,
-  onRun,
-}: {
-  onWorkout: (day: number) => void;
-  onRun: () => void;
-}) {
+export function PlanTab({ onWorkout }: { onWorkout: (day: number) => void }) {
   const today = useToday();
   const { week: current, start, started, setWeek } = usePlanWeek(today);
   const log = useTraining<{ items: PlanLogEntry[] }>("plan-log").data;
@@ -161,11 +155,6 @@ export function PlanTab({
             {day.exercises.length > 0 && (
               <Button onClick={() => onWorkout(day.day)}>
                 <Dumbbell size={18} /> Ghi buổi này
-              </Button>
-            )}
-            {day.morning && (
-              <Button variant="outline" onClick={onRun}>
-                <Footprints size={18} /> Ghi chạy sáng
               </Button>
             )}
           </div>

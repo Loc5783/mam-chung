@@ -1,12 +1,6 @@
 import { expect, it } from "vitest";
 import { shiftDay, shiftMonth, todayIn } from "../lib/day";
-import {
-  formatDuration,
-  formatPace,
-  formatShortMoney,
-  parseDecimal,
-  parseMoney,
-} from "../lib/format";
+import { formatShortMoney, parseDecimal, parseMoney } from "../lib/format";
 it("hôm nay theo múi giờ tài khoản, không theo máy", () => {
   const now = new Date("2026-12-31T18:00:00Z");
   expect(todayIn("Asia/Ho_Chi_Minh", now)).toBe("2027-01-01");
@@ -22,6 +16,4 @@ it("đọc và viết số kiểu Việt Nam", () => {
   expect(parseDecimal("42,5")).toBe(42.5);
   expect(parseDecimal("")).toBeNaN();
   expect(formatShortMoney(1500000)).toBe("1,5 tr");
-  expect(formatDuration(3725)).toBe("1:02:05");
-  expect(formatPace(343)).toBe("5:43/km");
 });

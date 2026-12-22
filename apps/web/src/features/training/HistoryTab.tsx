@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Dumbbell, Footprints, Trash2 } from "lucide-react";
+import { Dumbbell, Trash2 } from "lucide-react";
 import {
   Card,
   ConfirmDialog,
@@ -11,31 +11,28 @@ import {
 import { apiClient } from "../../lib/apiClient";
 import { useAuthStore } from "../auth/store";
 import { relativeDay, useToday } from "../../lib/day";
-import { formatDuration } from "../../lib/format";
 import { useKey, usePages, useSave } from "../../lib/query";
-import { activityTitle, editedLabel, formatSet, trainingData } from "./api";
+import { editedLabel, formatSet, trainingData, workoutTitle } from "./api";
 import { planLabel } from "./plan";
-import { RunForm } from "./RunForm";
-import { Activity } from "./types";
+import { Activity, Workout } from "./types";
 import { WorkoutForm } from "./WorkoutForm";
-function RemoveActivity({
-  item,
+function RemoveWorkout({
+  workout,
   onClose,
 }: {
-  item: Activity;
+  workout: Workout;
   onClose: () => void;
 }) {
-  const path = item.kind === "run" ? "runs" : "workouts";
   const remove = useSave(
     () =>
-      apiClient.delete(`/training/${path}/${item.id}`, {
-        data: { revision: item.revision },
+      apiClient.delete(`/training/workouts/${workout.id}`, {
+        data: { revision: workout.revision },
       }),
     { refresh: trainingData, message: "Đã xóa.", onDone: onClose },
   );
   return (
     <ConfirmDialog title="Xóa buổi tập này?" action={remove} onClose={onClose}>
-      {activityTitle(item)}
+      {workoutTitle(workout)}
     </ConfirmDialog>
   );
 }
@@ -44,25 +41,24 @@ export function HistoryTab() {
   const timeZone = useAuthStore((s) => s.user!.timezone);
   const key = useKey("training");
   const history = usePages<Activity>(key("history"), "/training/history");
-  const [editing, setEditing] = useState<Activity | null>(null);
-  const [removing, setRemoving] = useState<Activity | null>(null);
+  const [editing, setEditing] = useState<Workout | null>(null);
+  const [removing, setRemoving] = useState<Workout | null>(null);
   const close = () => setEditing(null);
   return (
     <Card>
       <Loaded query={history}>
         {(data) => {
-          const items = data.pages.flatMap((p) => p.items);
+          // Runs logged before running left the web are skipped.
+          const items = data.pages
+            .flatMap((p) => p.items)
+            .filter((item): item is Workout => item.kind === "strength");
           return items.length ? (
             <>
               <ul className="rows">
                 {items.map((item) => (
                   <li key={item.id}>
                     <span className="row-icon">
-                      {item.kind === "run" ? (
-                        <Footprints size={18} aria-hidden="true" />
-                      ) : (
-                        <Dumbbell size={18} aria-hidden="true" />
-                      )}
+                      <Dumbbell size={18} aria-hidden="true" />
                     </span>
                     <button
                       type="button"
@@ -72,37 +68,29 @@ export function HistoryTab() {
                       <span className="muted">
                         {[
                           relativeDay(item.date, today),
-                          item.kind === "strength" &&
-                            item.plan &&
-                            planLabel(item.plan),
-                          item.kind === "run"
-                            ? formatDuration(item.durationSeconds)
-                            : item.durationMinutes &&
-                              `${item.durationMinutes} phút`,
+                          item.plan && planLabel(item.plan),
+                          item.durationMinutes &&
+                            `${item.durationMinutes} phút`,
                           item.editedAt &&
                             editedLabel(item.editedAt, timeZone, today),
                         ]
                           .filter(Boolean)
                           .join(" · ")}
                       </span>
-                      {item.kind === "run" ? (
-                        <span>{activityTitle(item)}</span>
-                      ) : (
-                        item.exercises.map((e) => (
-                          <span key={e.exerciseId}>
-                            {e.name}:{" "}
-                            <span className="muted">
-                              {e.sets.map(formatSet).join(", ")}
-                            </span>
+                      {item.exercises.map((e) => (
+                        <span key={e.exerciseId}>
+                          {e.name}:{" "}
+                          <span className="muted">
+                            {e.sets.map(formatSet).join(", ")}
                           </span>
-                        ))
-                      )}
+                        </span>
+                      ))}
                       {item.notes && (
                         <span className="muted">{item.notes}</span>
                       )}
                     </button>
                     <IconButton
-                      label={`Xóa ${activityTitle(item)}`}
+                      label={`Xóa ${workoutTitle(item)}`}
                       onClick={() => setRemoving(item)}
                     >
                       <Trash2 size={17} />
@@ -117,12 +105,9 @@ export function HistoryTab() {
           );
         }}
       </Loaded>
-      {editing?.kind === "strength" && (
-        <WorkoutForm workout={editing} onClose={close} />
-      )}
-      {editing?.kind === "run" && <RunForm run={editing} onClose={close} />}
+      {editing && <WorkoutForm workout={editing} onClose={close} />}
       {removing && (
-        <RemoveActivity item={removing} onClose={() => setRemoving(null)} />
+        <RemoveWorkout workout={removing} onClose={() => setRemoving(null)} />
       )}
     </Card>
   );

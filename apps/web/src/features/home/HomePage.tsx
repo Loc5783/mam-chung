@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Dumbbell, Footprints, Plus } from "lucide-react";
+import { Dumbbell, Plus } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Card, EmptyState, Loaded, PageHeader } from "../../components/ui";
 import { formatDay, relativeDay, todayIn, useToday } from "../../lib/day";
@@ -10,7 +10,7 @@ import { useLedgerSummary } from "../ledger/api";
 import { TodoAdd } from "../todos/TodoAdd";
 import { TodoList } from "../todos/TodoList";
 import { Todo, TodoSummary } from "../todos/types";
-import { activityTitle, useTrainingSummary } from "../training/api";
+import { useTrainingSummary, workoutTitle } from "../training/api";
 import { Rings } from "./Rings";
 /** How many tasks were finished today, for the innermost ring. */
 function useDoneToday(today: string) {
@@ -72,8 +72,9 @@ export default function HomePage() {
                             label: "Tập luyện tuần này",
                             value: sessionsThisWeek,
                             format: (n) => `${n} buổi`,
+                            // A run logged before running left the web shows its day only.
                             detail: last
-                              ? `Gần nhất: ${relativeDay(last.date, today)}, ${activityTitle(last)}`
+                              ? `Gần nhất: ${relativeDay(last.date, today)}${last.kind === "strength" ? `, ${workoutTitle(last)}` : ""}`
                               : "Chưa ghi buổi nào",
                             part: Math.min(1, sessionsThisWeek / 7),
                           },
@@ -113,13 +114,6 @@ export default function HomePage() {
             to="/fitness?add=workout"
           >
             <Dumbbell size={18} /> Ghi tập tạ
-          </Link>
-          <Link
-            className="button button-outline"
-            data-section="fitness"
-            to="/fitness?add=run"
-          >
-            <Footprints size={18} /> Ghi chạy bộ
           </Link>
         </div>
       </section>
