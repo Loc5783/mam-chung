@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Dumbbell, Trash2 } from "lucide-react";
+import { ChevronRight, Dumbbell, Trash2 } from "lucide-react";
 import {
   Card,
   ConfirmDialog,
@@ -12,7 +12,15 @@ import { apiClient } from "../../lib/apiClient";
 import { useAuthStore } from "../auth/store";
 import { relativeDay, useToday } from "../../lib/day";
 import { useKey, usePages, useSave } from "../../lib/query";
-import { editedLabel, formatSet, trainingData, workoutTitle } from "./api";
+import {
+  editedLabel,
+  formatSet,
+  historyWeeks,
+  trainingData,
+  weekSummary,
+  weekTitle,
+  workoutTitle,
+} from "./api";
 import { planLabel } from "./plan";
 import { Activity, Workout } from "./types";
 import { WorkoutForm } from "./WorkoutForm";
@@ -40,68 +48,80 @@ export function HistoryTab() {
   const today = useToday();
   const timeZone = useAuthStore((s) => s.user!.timezone);
   const key = useKey("training");
-  const history = usePages<Activity>(key("history"), "/training/history");
+  const history = usePages<Activity>(key("history"), "/training/history", {
+    limit: 100,
+  });
   const [editing, setEditing] = useState<Workout | null>(null);
   const [removing, setRemoving] = useState<Workout | null>(null);
   const close = () => setEditing(null);
+  const row = (item: Workout) => (
+    <li key={item.id}>
+      <span className="row-icon">
+        <Dumbbell size={18} aria-hidden="true" />
+      </span>
+      <button
+        type="button"
+        className="row-main"
+        onClick={() => setEditing(item)}
+      >
+        <span className="muted">
+          {[
+            relativeDay(item.date, today),
+            item.plan && planLabel(item.plan),
+            item.durationMinutes && `${item.durationMinutes} phút`,
+            item.editedAt && editedLabel(item.editedAt, timeZone, today),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </span>
+        {item.exercises.map((e) => (
+          <span key={e.exerciseId}>
+            {e.name}:{" "}
+            <span className="muted">{e.sets.map(formatSet).join(", ")}</span>
+          </span>
+        ))}
+        {item.notes && <span className="muted">{item.notes}</span>}
+      </button>
+      <IconButton
+        label={`Xóa ${workoutTitle(item)}`}
+        onClick={() => setRemoving(item)}
+      >
+        <Trash2 size={17} />
+      </IconButton>
+    </li>
+  );
   return (
-    <Card>
+    <>
       <Loaded query={history}>
         {(data) => {
           // Runs logged before running left the web are skipped.
-          const items = data.pages
-            .flatMap((p) => p.items)
-            .filter((item): item is Workout => item.kind === "strength");
-          return items.length ? (
-            <>
-              <ul className="rows">
-                {items.map((item) => (
-                  <li key={item.id}>
-                    <span className="row-icon">
-                      <Dumbbell size={18} aria-hidden="true" />
+          const weeks = historyWeeks(
+            data.pages
+              .flatMap((p) => p.items)
+              .filter((item): item is Workout => item.kind === "strength"),
+          );
+          // The oldest week may go on in the next page, so it waits for it.
+          if (history.hasNextPage && weeks.length > 1) weeks.pop();
+          return weeks.length ? (
+            <div className="weeks">
+              {weeks.map((week, i) => (
+                <details key={week.monday} className="week" open={i === 0}>
+                  <summary>
+                    <ChevronRight size={18} aria-hidden="true" />
+                    <span className="week-title">
+                      {weekTitle(week.monday, today)}
                     </span>
-                    <button
-                      type="button"
-                      className="row-main"
-                      onClick={() => setEditing(item)}
-                    >
-                      <span className="muted">
-                        {[
-                          relativeDay(item.date, today),
-                          item.plan && planLabel(item.plan),
-                          item.durationMinutes &&
-                            `${item.durationMinutes} phút`,
-                          item.editedAt &&
-                            editedLabel(item.editedAt, timeZone, today),
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </span>
-                      {item.exercises.map((e) => (
-                        <span key={e.exerciseId}>
-                          {e.name}:{" "}
-                          <span className="muted">
-                            {e.sets.map(formatSet).join(", ")}
-                          </span>
-                        </span>
-                      ))}
-                      {item.notes && (
-                        <span className="muted">{item.notes}</span>
-                      )}
-                    </button>
-                    <IconButton
-                      label={`Xóa ${workoutTitle(item)}`}
-                      onClick={() => setRemoving(item)}
-                    >
-                      <Trash2 size={17} />
-                    </IconButton>
-                  </li>
-                ))}
-              </ul>
+                    <span className="muted">{weekSummary(week)}</span>
+                  </summary>
+                  <ul className="rows">{week.workouts.map(row)}</ul>
+                </details>
+              ))}
               <MoreButton query={history} />
-            </>
+            </div>
           ) : (
-            <EmptyState>Chưa có buổi tập nào.</EmptyState>
+            <Card>
+              <EmptyState>Chưa có buổi tập nào.</EmptyState>
+            </Card>
           );
         }}
       </Loaded>
@@ -109,6 +129,6 @@ export function HistoryTab() {
       {removing && (
         <RemoveWorkout workout={removing} onClose={() => setRemoving(null)} />
       )}
-    </Card>
+    </>
   );
 }

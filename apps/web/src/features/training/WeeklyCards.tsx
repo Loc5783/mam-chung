@@ -2,10 +2,10 @@ import { useId, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { chartColors, DataTable, TrendChart } from "../../components/charts";
 import { Card, EmptyState, IconButton, Loaded } from "../../components/ui";
-import { shiftDay, shortDay } from "../../lib/day";
+import { shortDay } from "../../lib/day";
 import { formatNumber } from "../../lib/format";
 import { useSeen } from "../../lib/motion";
-import { muscleGroups, useTraining } from "./api";
+import { formatKg, muscleGroups, useTraining, weekLabel } from "./api";
 import { Range, TrainingWeek } from "./types";
 /** Sets a week per muscle group that reviews of studies find work for growth. */
 const low = 10;
@@ -13,9 +13,6 @@ const high = 20;
 /** The meters run from 0 to this many sets. */
 const scale = 25;
 const mainGroups = muscleGroups.filter((g) => g !== "Toàn thân");
-const weekLabel = (week: string) =>
-  `${shortDay(week)} – ${shortDay(shiftDay(week, 6))}`;
-const formatKg = (kg: number) => `${formatNumber(Math.round(kg))} kg`;
 const formatTonnes = (kg: number) =>
   kg >= 1000 ? `${formatNumber(Math.round(kg / 100) / 10)} tấn` : formatKg(kg);
 function status(sets: number) {

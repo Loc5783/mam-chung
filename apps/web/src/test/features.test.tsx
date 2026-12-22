@@ -6,8 +6,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../app/App";
 import { useAuthStore } from "../features/auth/store";
 import { apiClient } from "../lib/apiClient";
-import { todayIn } from "../lib/day";
-import { fakeGet } from "./fakeApi";
+import { weekLabel } from "../features/training/api";
+import { mondayOf } from "../features/training/planWeek";
+import { shiftDay, todayIn } from "../lib/day";
+import { fakeGet, run, workout } from "./fakeApi";
 const today = todayIn("Asia/Ho_Chi_Minh");
 function open(path: string) {
   render(
@@ -321,6 +323,60 @@ describe("Tập luyện", () => {
     expect(
       screen.queryByRole("region", { name: "Số hiệp mỗi nhóm cơ" }),
     ).not.toBeInTheDocument();
+  });
+  const lift = (id: string, date: string, weight: number) => ({
+    ...workout,
+    id,
+    date,
+    plan: null,
+    editedAt: null,
+    exercises: [
+      { exerciseId: "bench", name: "Đẩy ngực", sets: [{ weight, reps: 10 }] },
+    ],
+  });
+  const history = (items: unknown[], total: number) =>
+    vi
+      .mocked(apiClient.get)
+      .mockImplementation((url: string) =>
+        url === "/training/history"
+          ? Promise.resolve({ data: { items, total, page: 1, limit: 100 } })
+          : fakeGet(url),
+      );
+  it("lịch sử chia ngăn theo tuần, ngăn mới nhất mở", async () => {
+    history(
+      [
+        lift("a", today, 40),
+        lift("b", shiftDay(today, -7), 50),
+        run,
+        lift("c", shiftDay(today, -14), 60),
+      ],
+      4,
+    );
+    open("/fitness");
+    await click(await screen.findByRole("tab", { name: "Lịch sử" }));
+    const thisWeek = (
+      await screen.findByText(`Tuần này · ${weekLabel(mondayOf(today))}`)
+    ).closest("details")!;
+    expect(thisWeek).toHaveAttribute("open");
+    expect(thisWeek).toHaveTextContent("1 buổi · 1 hiệp · 400 kg");
+    const lastWeek = screen.getByText(/^Tuần trước/).closest("details")!;
+    expect(lastWeek).not.toHaveAttribute("open");
+    expect(lastWeek).toHaveTextContent("1 buổi · 1 hiệp · 500 kg");
+    expect(
+      screen.getByText(weekLabel(mondayOf(shiftDay(today, -14)))),
+    ).toBeInTheDocument();
+    await click(within(lastWeek).getByText(/^Tuần trước/));
+    expect(lastWeek).toHaveAttribute("open");
+  });
+  it("tuần cuối có thể chưa tải hết thì chờ Xem thêm", async () => {
+    history([lift("a", today, 40), lift("c", shiftDay(today, -14), 60)], 150);
+    open("/fitness");
+    await click(await screen.findByRole("tab", { name: "Lịch sử" }));
+    expect(await screen.findByText(/^Tuần này/)).toBeInTheDocument();
+    expect(
+      screen.queryByText(weekLabel(mondayOf(shiftDay(today, -14)))),
+    ).toBeNull();
+    expect(button("Xem thêm")).toBeInTheDocument();
   });
   it("không còn chỗ ghi hay xem chạy bộ", async () => {
     localStorage.clear();

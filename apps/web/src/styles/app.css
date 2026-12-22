@@ -1139,6 +1139,47 @@ summary {
   animation: grow-up 0.7s var(--spring) backwards;
 }
 
+/* Workout history, one box a week */
+.weeks {
+  display: grid;
+  gap: 14px;
+}
+.week {
+  padding: 0 22px;
+  border-radius: 24px;
+  background: var(--surface);
+}
+.week > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 56px;
+  padding: 14px 0;
+  color: var(--ink);
+  list-style: none;
+}
+.week > summary::-webkit-details-marker {
+  display: none;
+}
+.week > summary svg {
+  flex: none;
+  color: var(--accent);
+  transition: rotate 0.2s var(--glide);
+}
+.week[open] > summary svg {
+  rotate: 90deg;
+}
+.week-title {
+  font-weight: 600;
+}
+.week > summary .muted {
+  margin-left: auto;
+}
+.week > .rows {
+  padding-bottom: 14px;
+}
+
 /* Training programme */
 .rows > li:has(> .plan-row) {
   padding: 0;

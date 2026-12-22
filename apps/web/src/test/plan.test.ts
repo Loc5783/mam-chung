@@ -1,8 +1,14 @@
 import { readFileSync } from "node:fs";
-import { expect, it } from "vitest";
-import { editedLabel } from "../features/training/api";
+import { describe, expect, it } from "vitest";
+import {
+  editedLabel,
+  historyWeeks,
+  weekSummary,
+  weekTitle,
+} from "../features/training/api";
 import { planDays, planLabel, setsIn } from "../features/training/plan";
 import { loggedDays, weekAt, weekdayOf } from "../features/training/planWeek";
+import type { LiftSet, Workout } from "../features/training/types";
 it("số hiệp mỗi ngày khớp lịch gốc", () => {
   const byDay = [1, 2, 3, 4, 5].map((week) =>
     planDays.map((day) => setsIn(day, week)),
@@ -65,4 +71,48 @@ it("ngày đã ghi của một tuần, chỉ tính từ khi bắt đầu lịch"
   expect(loggedDays(items.slice(0, 1), 1, null)).toEqual(
     new Map([[1, "2026-11-02"]]),
   );
+});
+describe("lịch sử theo tuần", () => {
+  const lift = (date: string, sets: LiftSet[]): Workout => ({
+    id: date,
+    kind: "strength",
+    date,
+    durationMinutes: null,
+    notes: "",
+    revision: 0,
+    exercises: [{ exerciseId: "bench", name: "Đẩy ngực", sets }],
+    plan: null,
+    editedAt: null,
+  });
+  it("gom buổi theo tuần thứ 2 đến chủ nhật, cộng hiệp và khối lượng", () => {
+    const weeks = historyWeeks([
+      lift("2026-12-22", [{ weight: 60, reps: 10 }]),
+      lift("2026-12-21", [
+        { weight: 0, reps: 12 },
+        { weight: 50, reps: 12 },
+      ]),
+      lift("2026-12-20", [{ weight: 40, reps: 10 }]),
+    ]);
+    expect(
+      weeks.map((w) => [
+        w.monday,
+        w.workouts.map((x) => x.date),
+        w.sets,
+        w.volume,
+      ]),
+    ).toEqual([
+      ["2026-12-21", ["2026-12-22", "2026-12-21"], 3, 1200],
+      ["2026-12-14", ["2026-12-20"], 1, 400],
+    ]);
+    expect(weekSummary(weeks[0])).toBe("2 buổi · 3 hiệp · 1.200 kg");
+  });
+  it("gọi tuần này, tuần trước, còn lại ghi ngày", () => {
+    expect(weekTitle("2026-12-21", "2026-12-22")).toBe(
+      "Tuần này · 21/12 – 27/12",
+    );
+    expect(weekTitle("2026-12-14", "2026-12-22")).toBe(
+      "Tuần trước · 14/12 – 20/12",
+    );
+    expect(weekTitle("2026-12-07", "2026-12-27")).toBe("07/12 – 13/12");
+  });
 });
