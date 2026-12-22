@@ -297,6 +297,33 @@ describe("Tập luyện", () => {
     expect(screen.getByRole("radio", { name: "T2" })).toBeChecked();
     expect(screen.queryByText(/Đã ghi \d/)).not.toBeInTheDocument();
   });
+  it("chưa có hiệp tạ nào thì báo trống, không vẽ thẻ tuần", async () => {
+    vi.mocked(apiClient.get).mockImplementation((url: string) =>
+      url === "/training/progress/weekly"
+        ? Promise.resolve({
+            data: {
+              weeks: [
+                {
+                  week: "2026-12-21",
+                  sessions: 0,
+                  sets: 0,
+                  volume: 0,
+                  groups: [],
+                },
+              ],
+            },
+          })
+        : fakeGet(url),
+    );
+    open("/fitness");
+    await click(await screen.findByRole("tab", { name: "Tiến bộ" }));
+    expect(
+      await screen.findByText("Chưa có hiệp tạ nào trong khoảng đã chọn."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", { name: "Số hiệp mỗi nhóm cơ" }),
+    ).not.toBeInTheDocument();
+  });
   it("ghi buổi chạy và tính tốc độ", async () => {
     open("/fitness?add=run");
     await type(await screen.findByLabelText("Quãng đường (km)"), "5,25");
