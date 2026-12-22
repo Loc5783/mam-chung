@@ -63,6 +63,14 @@ describe("Tài khoản và giao diện", () => {
     expect(await screen.findByText("3 buổi")).toBeInTheDocument();
     expect(await screen.findByText("Nộp tiền nhà")).toBeInTheDocument();
   });
+  it("thanh menu có khẩu hiệu và mẹo nhỏ, mỗi trang có lời giới thiệu", async () => {
+    renderApp("/finance", true);
+    expect(await screen.findByText("Cùng lớn mỗi ngày ✨")).toBeInTheDocument();
+    expect(screen.getByText("✨ Mẹo nhỏ")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Theo dõi dòng tiền thật nhẹ nhàng 💸"),
+    ).toBeInTheDocument();
+  });
   it("tổng quan không còn nút ghi chạy bộ", async () => {
     renderApp("/", true);
     expect(

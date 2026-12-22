@@ -4,8 +4,8 @@
   "lang": "vi",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#1E1549",
-  "theme_color": "#1E1549",
+  "background_color": "#15112B",
+  "theme_color": "#15112B",
   "icons": [
     {
       "src": "/icons/icon-192.png",

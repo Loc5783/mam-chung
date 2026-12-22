@@ -21,7 +21,10 @@ export default function TrainingPage() {
   const close = () => setAdding(null);
   return (
     <div className="page">
-      <PageHeader title="Tập luyện">
+      <PageHeader
+        title="Tập luyện"
+        subtitle="Giữ phong độ đỉnh cao cùng Bé Mầm 🏋️"
+      >
         <Button onClick={() => setAdding("workout")}>
           <Dumbbell size={18} /> Ghi tập tạ
         </Button>

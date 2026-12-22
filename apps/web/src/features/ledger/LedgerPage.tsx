@@ -17,7 +17,10 @@ export default function LedgerPage() {
   const tab = tabs.find(([key]) => key === params.get("tab"))?.[0] ?? "ledger";
   return (
     <div className="page">
-      <PageHeader title="Chi tiêu">
+      <PageHeader
+        title="Chi tiêu"
+        subtitle="Theo dõi dòng tiền thật nhẹ nhàng 💸"
+      >
         <Button onClick={() => setAdding("1")}>
           <Plus size={18} /> Ghi khoản mới
         </Button>

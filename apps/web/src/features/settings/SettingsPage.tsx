@@ -216,7 +216,10 @@ export default function SettingsPage() {
   };
   return (
     <div className="page">
-      <PageHeader title="Cài đặt" />
+      <PageHeader
+        title="Cài đặt"
+        subtitle="Tùy chỉnh Mầm Chung theo ý bạn ⚙️"
+      />
       <div className="columns">
         <Card>
           <h2>Thông tin của bạn</h2>

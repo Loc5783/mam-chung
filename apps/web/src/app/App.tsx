@@ -13,10 +13,10 @@ import {
   Dumbbell,
   LayoutDashboard,
   Settings,
-  Sprout,
   Wallet,
 } from "lucide-react";
 import { Card, Skeleton, Toast } from "../components/ui";
+import { BrandMark } from "../components/ui/BrandMark";
 import { PageBoundary, RouteFocus } from "../components/ui/PageBoundary";
 import { AuthBootstrap, AuthGate } from "../features/auth/AuthGate";
 import { AuthPage } from "../features/auth/AuthPage";
@@ -46,38 +46,48 @@ function Layout() {
   return (
     <div className="layout">
       <aside className="sidebar">
-        <Link className="brand" to="/">
-          <Sprout size={22} aria-hidden="true" /> Mầm Chung
-        </Link>
-        <nav ref={nav} className="slider" aria-label="Điều hướng chính">
-          {navigation.map(({ to, label, rest, icon: Icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end
-              onClick={(event) => {
-                // New tabs, and the open page itself, work as before.
-                if (
-                  event.button !== 0 ||
-                  event.metaKey ||
-                  event.ctrlKey ||
-                  event.shiftKey ||
-                  event.altKey ||
-                  to === pathname
-                )
-                  return;
-                event.preventDefault();
-                leave(() => navigate(to));
-              }}
-            >
-              <Icon size={20} aria-hidden="true" />
-              <span>
-                {label}
-                {rest && <span className="wide-only">{rest}</span>}
-              </span>
-            </NavLink>
-          ))}
-        </nav>
+        <div>
+          <Link className="brand" to="/" aria-label="Mầm Chung">
+            <BrandMark />
+            <span>
+              Mầm Chung
+              <small className="brand-tagline">Cùng lớn mỗi ngày ✨</small>
+            </span>
+          </Link>
+          <nav ref={nav} className="slider" aria-label="Điều hướng chính">
+            {navigation.map(({ to, label, rest, icon: Icon }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end
+                onClick={(event) => {
+                  // New tabs, and the open page itself, work as before.
+                  if (
+                    event.button !== 0 ||
+                    event.metaKey ||
+                    event.ctrlKey ||
+                    event.shiftKey ||
+                    event.altKey ||
+                    to === pathname
+                  )
+                    return;
+                  event.preventDefault();
+                  leave(() => navigate(to));
+                }}
+              >
+                <Icon size={20} aria-hidden="true" />
+                <span>
+                  {label}
+                  {rest && <span className="wide-only">{rest}</span>}
+                </span>
+              </NavLink>
+            ))}
+          </nav>
+        </div>
+        <div className="tip">
+          <b>✨ Mẹo nhỏ</b>
+          Chạm vào <b>Bé Mầm</b> ở giữa vòng tròn để xem biểu cảm vui nhộn nhé!
+        </div>
       </aside>
       <main ref={main} id="main-content" tabIndex={-1}>
         <PageBoundary key={pathname}>

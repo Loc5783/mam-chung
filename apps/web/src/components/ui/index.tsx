@@ -50,14 +50,24 @@ export function Card({
 }
 export function PageHeader({
   title,
+  subtitle,
   children,
 }: {
   title: string;
+  /** A friendly line under the title. */
+  subtitle?: ReactNode;
   children?: ReactNode;
 }) {
   return (
     <header className="page-header">
-      <h1>{title}</h1>
+      {subtitle ? (
+        <div>
+          <h1>{title}</h1>
+          <p>{subtitle}</p>
+        </div>
+      ) : (
+        <h1>{title}</h1>
+      )}
       {children && <div className="actions">{children}</div>}
     </header>
   );

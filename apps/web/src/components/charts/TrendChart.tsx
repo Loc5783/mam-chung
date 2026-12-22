@@ -115,7 +115,7 @@ export default function TrendChart({
                   fill={s.color}
                   maxBarSize={22}
                   stackId={stacked ? "all" : undefined}
-                  stroke={stacked ? "#2a1f5e" : undefined}
+                  stroke={stacked ? "#1e1940" : undefined}
                   radius={stacked ? 3 : [4, 4, 0, 0]}
                   shape={Column}
                   isAnimationActive={false}
@@ -130,7 +130,7 @@ export default function TrendChart({
                   dot={{
                     r: 4,
                     fill: s.color,
-                    stroke: "#2a1f5e",
+                    stroke: "#1e1940",
                     strokeWidth: 2,
                   }}
                   isAnimationActive={animate}

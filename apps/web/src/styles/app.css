@@ -1,19 +1,26 @@
-@import url("https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap");
 /* Registered so the whole page can fade from one section's colour to the next. */
 @property --accent {
   syntax: "<color>";
   inherits: true;
-  initial-value: #ff7eb6;
+  initial-value: #ff6b9d;
 }
 :root {
-  --night: #1e1549;
-  --deep: #150e36;
-  --surface: #2a1f5e;
-  --raised: #382b78;
-  --line: #45388a;
-  --ink: #f3eeff;
+  --night: #15112b;
+  --deep: #0e0b1e;
+  --surface: #211b45;
+  --raised: #2c2458;
+  --line: rgb(167 139 250 / 0.22);
+  --ink: #f8fafc;
   --muted: #c9bdf2;
-  --on-accent: #24103f;
+  --on-accent: #1a0b1e;
+  /* Rounded display letters with every Vietnamese mark (Fredoka has none). */
+  --display: "Baloo 2", "Nunito", system-ui, sans-serif;
+  /* Frosted glass over the starry night. */
+  --glass: linear-gradient(145deg, rgb(37 30 77 / 0.88), rgb(26 21 56 / 0.92));
+  --glass-line: rgb(167 139 250 / 0.16);
+  --glass-shadow:
+    0 10px 30px -10px rgb(7 4 20 / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.06);
   --income: #8fc2ff;
   --danger: #ff9d8c;
   --danger-fill: #d63649;
@@ -24,7 +31,7 @@
   color-scheme: dark;
   color: var(--ink);
   background: var(--night);
-  font-family: "Lexend", system-ui, sans-serif;
+  font-family: "Nunito", system-ui, sans-serif;
   font-size: 15px;
   line-height: 1.55;
   transition: --accent 0.3s;
@@ -33,20 +40,23 @@
 :root,
 [data-section="home"],
 [data-section="finance"] {
-  --accent: #ff7eb6;
+  --accent: #ff6b9d;
 }
 [data-section="fitness"] {
-  --accent: #5fe3c0;
+  --accent: #3ce8b5;
 }
 [data-section="tasks"] {
   --accent: #ffd166;
 }
 [data-section="settings"] {
-  --accent: #b9a4ff;
+  --accent: #38bdf8;
 }
 /* Recomputed here, or a section inside a page would keep the page's tint. */
+:root,
 [data-section] {
   --tint: color-mix(in srgb, var(--accent) 17%, transparent);
+  /* The ledge under a 3D button. */
+  --accent-deep: color-mix(in srgb, var(--accent) 72%, #000);
 }
 *,
 *::before,
@@ -74,19 +84,25 @@ ul,
 ol {
   list-style: none;
 }
+h1,
+h2,
+h3 {
+  font-family: var(--display);
+}
 h1 {
-  font-size: 2rem;
+  font-size: 2.3rem;
   font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
 }
 h2 {
-  font-size: 1.15rem;
-  font-weight: 600;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.3;
 }
 h3 {
-  font-size: 1rem;
-  font-weight: 600;
+  font-size: 1.05rem;
+  font-weight: 700;
 }
 a {
   color: inherit;
@@ -112,6 +128,20 @@ svg {
 ::selection {
   background: var(--accent);
   color: var(--on-accent);
+}
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--deep);
+}
+::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: #312763;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #46388a;
 }
 :focus-visible {
   outline: 3px solid var(--ink);
@@ -146,24 +176,77 @@ main:focus {
 .sidebar {
   position: fixed;
   inset: 0 auto 0 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
   width: 232px;
-  padding: 28px 16px;
-  background: var(--deep);
+  padding: 24px 16px;
+  overflow-y: auto;
+  border-right: 1px solid var(--line);
+  background: rgb(14 11 30 / 0.95);
+  backdrop-filter: blur(20px);
 }
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
+  font-family: var(--display);
   font-size: 1.3rem;
   font-weight: 700;
+  line-height: 1.1;
 }
-.brand svg {
-  color: var(--accent);
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 16px;
+  background: linear-gradient(
+    135deg,
+    rgb(255 107 157 / 0.25),
+    rgb(60 232 181 / 0.25)
+  );
+  box-shadow: 0 8px 18px -8px rgb(0 0 0 / 0.7);
+  transition: transform 0.3s var(--spring);
+}
+.brand:hover .brand-mark {
+  transform: scale(1.1);
+}
+.brand-mark svg {
   transform-origin: 50% 90%;
   animation: sway 4s ease-in-out infinite;
 }
+.brand-tagline {
+  display: block;
+  margin-top: 3px;
+  color: rgb(216 180 254 / 0.75);
+  font-family: "Nunito", system-ui, sans-serif;
+  font-size: 0.73rem;
+  font-weight: 700;
+}
 .sidebar .brand {
-  padding: 0 14px 28px;
+  padding: 0 8px 28px;
+}
+.tip {
+  padding: 14px;
+  border: 1px solid rgb(168 85 247 / 0.2);
+  border-radius: 16px;
+  background: linear-gradient(
+    135deg,
+    rgb(88 28 135 / 0.4),
+    rgb(131 24 67 / 0.2)
+  );
+  color: rgb(233 213 255 / 0.82);
+  font-size: 0.78rem;
+  line-height: 1.6;
+}
+.tip > b:first-child {
+  display: block;
+  margin-bottom: 4px;
+  color: #ffd166;
 }
 /* A single highlight that slides to the selected item. */
 .slider {
@@ -176,8 +259,10 @@ main:focus {
   left: 0;
   width: var(--w, 0);
   height: var(--h, 0);
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--accent);
+  box-shadow: 0 10px 24px -8px
+    color-mix(in srgb, var(--accent) 60%, transparent);
   transform: translate(var(--x, 0), var(--y, 0));
   transition:
     transform 0.45s var(--glide),
@@ -193,10 +278,12 @@ main:focus {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 14px;
-  border-radius: 14px;
-  color: var(--muted);
-  font-weight: 500;
+  padding: 12px 16px;
+  border-radius: 16px;
+  color: rgb(233 213 255 / 0.82);
+  font-family: var(--display);
+  font-size: 0.98rem;
+  font-weight: 600;
   transition:
     color 0.3s,
     background 0.2s;
@@ -205,7 +292,7 @@ main:focus {
   transition: transform 0.35s var(--spring);
 }
 .sidebar nav a:hover:not(.active) {
-  background: var(--surface);
+  background: rgb(255 255 255 / 0.05);
   color: var(--ink);
 }
 .sidebar nav a:hover svg {
@@ -213,7 +300,7 @@ main:focus {
 }
 .sidebar nav a.active {
   color: var(--on-accent);
-  font-weight: 600;
+  font-weight: 700;
 }
 .sidebar nav a.active svg {
   animation: hop 0.5s var(--spring);
@@ -333,8 +420,20 @@ main[data-leaving="tab"] .tabs ~ * {
   gap: 18px;
   min-width: 0;
   padding: 24px;
-  background: var(--surface);
+  border: 1px solid var(--glass-line);
   border-radius: 24px;
+  background: var(--glass);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(12px);
+  transition: border-color 0.25s;
+}
+.card:hover {
+  border-color: rgb(167 139 250 / 0.32);
+}
+.page-header h1 + p {
+  margin-top: 4px;
+  color: rgb(233 213 255 / 0.85);
+  font-weight: 700;
 }
 .muted {
   color: var(--muted);
@@ -342,7 +441,7 @@ main[data-leaving="tab"] .tabs ~ * {
 }
 .text-link {
   color: var(--accent);
-  font-weight: 500;
+  font-weight: 600;
   background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1.5px
     no-repeat;
   transition: background-size 0.35s var(--glide);
@@ -470,7 +569,7 @@ main[data-leaving="tab"] .tabs ~ * {
   gap: 8px;
   min-height: 46px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 16px;
   background: none;
   font-weight: 600;
   transition:
@@ -481,6 +580,8 @@ main[data-leaving="tab"] .tabs ~ * {
 }
 .button {
   padding: 10px 20px;
+  font-family: var(--display);
+  font-weight: 700;
 }
 .button svg,
 .icon-button svg {
@@ -515,16 +616,42 @@ main[data-leaving="tab"] .tabs ~ * {
   opacity: 0.7;
   transition: none;
 }
+/* A 3D push button: it stands on a darker ledge and sinks into it when pressed. */
 .button-primary {
-  background: var(--accent);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent) 84%, #fff),
+    var(--accent)
+  );
   color: var(--on-accent);
+  box-shadow:
+    0 5px 0 var(--accent-deep),
+    0 8px 20px color-mix(in srgb, var(--accent) 30%, transparent);
   /* No fade of its own, or it would trail the page changing colour. */
   transition:
-    transform 0.3s var(--spring),
-    box-shadow 0.25s;
+    transform 0.18s var(--spring),
+    box-shadow 0.18s var(--spring),
+    filter 0.2s;
 }
 .button-primary:hover:not(:disabled) {
-  box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 25%, transparent);
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+  box-shadow:
+    0 7px 0 var(--accent-deep),
+    0 12px 24px color-mix(in srgb, var(--accent) 36%, transparent);
+}
+.button-primary:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 var(--accent-deep),
+    0 3px 10px color-mix(in srgb, var(--accent) 25%, transparent);
+  transition-duration: 0.08s;
+}
+.button-primary:disabled {
+  background: #2c2554;
+  color: #8a82b8;
+  box-shadow: 0 4px 0 #1b1638;
+  opacity: 1;
 }
 .button-outline {
   box-shadow: inset 0 0 0 2px var(--accent);
@@ -540,14 +667,24 @@ main[data-leaving="tab"] .tabs ~ * {
   background: var(--tint);
 }
 .button-danger {
-  background: var(--danger-fill);
+  background: linear-gradient(180deg, #e5485d, var(--danger-fill));
   color: #fff;
+  box-shadow:
+    0 5px 0 #8e1d2c,
+    0 8px 20px rgb(214 54 73 / 0.3);
 }
 .button-danger::after {
   --accent: var(--danger-fill);
 }
 .button-danger:hover:not(:disabled) {
-  box-shadow: 0 0 0 6px color-mix(in srgb, var(--danger-fill) 35%, transparent);
+  transform: translateY(-2px);
+  box-shadow:
+    0 7px 0 #8e1d2c,
+    0 12px 24px rgb(214 54 73 / 0.35);
+}
+.button-danger:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #8e1d2c;
 }
 .button[aria-busy="true"]::before {
   content: "";
@@ -578,12 +715,12 @@ main[data-leaving="tab"] .tabs ~ * {
 }
 .field-title {
   margin-bottom: 8px;
-  font-weight: 500;
+  font-weight: 600;
 }
 .form label:not(.check, .segmented label, .chip) {
   display: grid;
   gap: 6px;
-  font-weight: 500;
+  font-weight: 600;
 }
 input:not([type="radio"], [type="checkbox"]),
 select,
@@ -592,9 +729,9 @@ textarea {
   min-width: 0;
   min-height: 46px;
   padding: 10px 14px;
-  border: 2px solid var(--line);
-  border-radius: 14px;
-  background: var(--night);
+  border: 1px solid rgb(192 132 252 / 0.25);
+  border-radius: 16px;
+  background: rgb(14 11 30 / 0.8);
   font-weight: 400;
   transition:
     border-color 0.2s,
@@ -603,14 +740,14 @@ textarea {
 input:not([type="radio"], [type="checkbox"]):hover,
 select:hover,
 textarea:hover {
-  border-color: #6a5bb0;
+  border-color: rgb(192 132 252 / 0.5);
 }
 input:not([type="radio"], [type="checkbox"]):focus,
 select:focus,
 textarea:focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 5px var(--tint);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
 }
 ::placeholder {
   color: #a99bdc;
@@ -723,9 +860,10 @@ input.amount-input:not([type="radio"]) {
   max-width: 100%;
   gap: 4px;
   overflow-x: auto;
-  padding: 5px;
+  padding: 4px;
+  border: 1px solid var(--line);
   border-radius: 18px;
-  background: var(--deep);
+  background: rgb(14 11 30 / 0.7);
 }
 .tabs button {
   position: relative;
@@ -734,7 +872,8 @@ input.amount-input:not([type="radio"]) {
   border-radius: 14px;
   background: none;
   color: var(--muted);
-  font-weight: 500;
+  font-family: var(--display);
+  font-weight: 600;
   white-space: nowrap;
   transition: color 0.3s;
 }
@@ -746,16 +885,17 @@ input.amount-input:not([type="radio"]) {
 }
 .tabs button[aria-selected="true"] {
   color: var(--on-accent);
-  font-weight: 600;
+  font-weight: 700;
 }
 .segmented {
   display: flex;
   max-width: 100%;
   overflow-x: auto;
-  padding: 5px;
+  padding: 4px;
   gap: 4px;
+  border: 1px solid var(--line);
   border-radius: 18px;
-  background: var(--deep);
+  background: rgb(14 11 30 / 0.7);
 }
 .segmented label {
   flex: 1;
@@ -772,14 +912,15 @@ input.amount-input:not([type="radio"]) {
   border-radius: 14px;
   color: var(--muted);
   text-align: center;
-  font-weight: 500;
+  font-family: var(--display);
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
   transition: color 0.3s;
 }
 .segmented input:checked + span {
   color: var(--on-accent);
-  font-weight: 600;
+  font-weight: 700;
 }
 .segmented input:focus-visible + span {
   outline: 3px solid var(--ink);
@@ -830,11 +971,15 @@ input.amount-input:not([type="radio"]) {
   min-height: 62px;
   margin-inline: -12px;
   padding: 8px 12px;
+  border: 1px solid transparent;
   border-radius: 16px;
-  transition: background 0.2s;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
 }
 .rows > li:hover {
-  background: var(--raised);
+  border-color: rgb(167 139 250 / 0.25);
+  background: rgb(40 33 84 / 0.8);
 }
 .row-main {
   flex: 1;
@@ -898,7 +1043,7 @@ button.row-main {
   padding: 14px 0 4px;
   color: var(--muted);
   font-size: 0.88rem;
-  font-weight: 500;
+  font-weight: 600;
 }
 .stats {
   display: grid;
@@ -910,7 +1055,8 @@ button.row-main {
   font-size: 0.88rem;
 }
 .stat dd {
-  font-size: 1.55rem;
+  font-family: var(--display);
+  font-size: 1.6rem;
   font-weight: 700;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
@@ -972,7 +1118,8 @@ button.row-main {
   pointer-events: none;
 }
 .donut-center b {
-  font-size: 1.15rem;
+  font-family: var(--display);
+  font-size: 1.2rem;
   font-variant-numeric: tabular-nums;
 }
 .donut-center small {
@@ -1164,12 +1311,12 @@ td:first-child {
 th {
   color: var(--muted);
   font-size: 0.88rem;
-  font-weight: 500;
+  font-weight: 600;
 }
 summary {
   cursor: pointer;
   color: var(--accent);
-  font-weight: 500;
+  font-weight: 600;
 }
 .spark {
   display: flex;
@@ -1194,8 +1341,10 @@ summary {
 }
 .week {
   padding: 0 22px;
+  border: 1px solid var(--glass-line);
   border-radius: 24px;
-  background: var(--surface);
+  background: var(--glass);
+  box-shadow: var(--glass-shadow);
 }
 .week > summary {
   display: flex;
@@ -1351,7 +1500,7 @@ summary {
 }
 .plan-hint {
   color: var(--accent);
-  font-weight: 500;
+  font-weight: 600;
 }
 .week-nav {
   display: flex;
@@ -1433,7 +1582,7 @@ summary {
   gap: 0.35rem;
   color: var(--accent);
   font-size: 0.88rem;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 /* Workout form */
@@ -1483,7 +1632,8 @@ select.auto-width {
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgb(10 5 32 / 0.72);
+  background: rgb(0 0 0 / 0.7);
+  backdrop-filter: blur(4px);
   animation: fade 0.25s;
 }
 .modal-panel {
@@ -1493,9 +1643,13 @@ select.auto-width {
   max-height: calc(100dvh - 32px);
   padding: 24px;
   overflow-y: auto;
+  border: 1px solid rgb(167 139 250 / 0.3);
   border-radius: 28px;
-  background: var(--surface);
-  animation: pop 0.45s var(--spring);
+  background: linear-gradient(145deg, #251e4d, #1a1538);
+  box-shadow:
+    0 30px 60px -20px rgb(0 0 0 / 0.7),
+    inset 0 1px 0 rgb(255 255 255 / 0.06);
+  animation: modal-pop 0.4s var(--spring);
 }
 .modal-panel:focus {
   outline: none;
@@ -1520,16 +1674,20 @@ select.auto-width {
   align-items: center;
   gap: 12px;
   max-width: calc(100vw - 32px);
-  padding: 14px 18px;
+  padding: 12px 16px;
+  border: 1px solid rgb(167 139 250 / 0.35);
   border-radius: 18px;
-  background: var(--ink);
-  color: var(--on-accent);
-  font-weight: 500;
+  background: linear-gradient(145deg, #251e4d, #1a1538);
+  box-shadow: 0 20px 40px -12px rgb(0 0 0 / 0.65);
+  color: var(--ink);
+  font-family: var(--display);
+  font-weight: 600;
   animation: spring-up 0.5s var(--spring);
 }
 .toast > svg {
   padding: 3px;
   border-radius: 50%;
+  color: var(--on-accent);
   background: var(--accent);
   animation: hop 0.6s 0.15s var(--spring);
 }
@@ -1540,7 +1698,7 @@ select.auto-width {
   background: none;
 }
 .toast :focus-visible {
-  outline-color: var(--on-accent);
+  outline-color: var(--ink);
 }
 .pwa-status {
   position: relative;
@@ -1673,20 +1831,20 @@ select.auto-width {
   from {
     box-shadow:
       0 0 var(--accent),
-      0 0 #ff7eb6,
-      0 0 #5fe3c0,
+      0 0 #ff6b9d,
+      0 0 #3ce8b5,
       0 0 var(--accent),
-      0 0 #ff7eb6,
-      0 0 #5fe3c0;
+      0 0 #ff6b9d,
+      0 0 #3ce8b5;
   }
   to {
     box-shadow:
       0 -30px 0 -3px var(--accent),
-      26px -15px 0 -3px #ff7eb6,
-      26px 15px 0 -3px #5fe3c0,
+      26px -15px 0 -3px #ff6b9d,
+      26px 15px 0 -3px #3ce8b5,
       0 30px 0 -3px var(--accent),
-      -26px 15px 0 -3px #ff7eb6,
-      -26px -15px 0 -3px #5fe3c0;
+      -26px 15px 0 -3px #ff6b9d,
+      -26px -15px 0 -3px #3ce8b5;
   }
 }
 
@@ -1697,7 +1855,7 @@ select.auto-width {
     font-size: 16px;
   }
   h1 {
-    font-size: 1.75rem;
+    font-size: 1.9rem;
   }
   .card {
     padding: 20px;
@@ -1766,9 +1924,12 @@ select.auto-width {
     z-index: 20;
     width: auto;
     padding: 5px;
+    overflow: visible;
+    border: 1px solid var(--line);
     border-radius: 22px;
   }
-  .sidebar .brand {
+  .sidebar .brand,
+  .tip {
     display: none;
   }
   .sidebar nav {
@@ -1782,7 +1943,7 @@ select.auto-width {
     flex-direction: column;
     gap: 2px;
     padding: 9px 2px;
-    font-size: 0.7rem;
+    font-size: 0.74rem;
     text-align: center;
   }
   .layout > main {
@@ -1808,6 +1969,12 @@ select.auto-width {
   }
   .toast button {
     margin-left: auto;
+  }
+}
+@keyframes modal-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.88) translateY(14px);
   }
 }
 @keyframes sheet {
