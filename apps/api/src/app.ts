@@ -16,6 +16,7 @@ import { authRoutes } from "./modules/auth/routes";
 import { userRoutes } from "./modules/users/routes";
 import { createTrainingRouter } from "./modules/training";
 import { createTodosRouter } from "./modules/todos";
+import { createMascotRouter } from "./modules/mascot";
 export function createApp() {
   const app = express();
   app.disable("x-powered-by");
@@ -79,6 +80,7 @@ export function createApp() {
   app.use("/api", createReportsRouter());
   app.use("/api", createTrainingRouter());
   app.use("/api", createTodosRouter());
+  app.use("/api", createMascotRouter());
   app.use((_req, _res, next) =>
     next(new AppError(404, "NOT_FOUND", "Không tìm thấy tài nguyên.")),
   );
