@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import {
   Button,
@@ -14,6 +14,7 @@ import { useSave } from "../../lib/query";
 import { ledgerData, useCategories } from "./api";
 import { CategoryIcon } from "./CategoryIcon";
 import { entryTypes } from "./EntryForm";
+import { IconPicker } from "./IconPicker";
 import { Category, EntryType } from "./types";
 function RemoveCategory({
   category,
@@ -79,14 +80,18 @@ function RemoveCategory({
     </div>
   );
 }
+const noIcon = "Ellipsis";
 export function CategoryManager({ onClose }: { onClose: () => void }) {
   const categories = useCategories();
   const [type, setType] = useState<EntryType>("expense");
   const [name, setName] = useState("");
+  const [icon, setIcon] = useState(noIcon);
+  const form = useRef<HTMLFormElement>(null);
   const [editing, setEditing] = useState<Category | null>(null);
   const [removing, setRemoving] = useState<Category | null>(null);
   const reset = () => {
     setName("");
+    setIcon(noIcon);
     setEditing(null);
   };
   const save = useSave<void, unknown>(
@@ -94,8 +99,13 @@ export function CategoryManager({ onClose }: { onClose: () => void }) {
       editing
         ? apiClient.patch(`/ledger/categories/${editing.id}`, {
             name: name.trim(),
+            icon,
           })
-        : apiClient.post("/ledger/categories", { name: name.trim(), type }),
+        : apiClient.post("/ledger/categories", {
+            name: name.trim(),
+            icon,
+            type,
+          }),
     { refresh: ledgerData, message: "Đã lưu danh mục.", onDone: reset },
   );
   const submit = (event: FormEvent) => {
@@ -123,15 +133,23 @@ export function CategoryManager({ onClose }: { onClose: () => void }) {
               reset();
             }}
           />
-          <form className="form" onSubmit={submit}>
+          <form className="form" onSubmit={submit} ref={form}>
             <label>
-              {editing ? `Đổi tên “${editing.name}”` : "Thêm danh mục"}
+              {editing ? `Sửa “${editing.name}”` : "Thêm danh mục"}
               <input
                 value={name}
                 maxLength={60}
                 onChange={(e) => setName(e.target.value)}
               />
             </label>
+            {(editing || name.trim()) && (
+              <IconPicker
+                key={editing?.id}
+                name={name.trim()}
+                value={icon}
+                onChange={setIcon}
+              />
+            )}
             <ErrorText error={save.error} />
             <div className="form-actions">
               {editing && (
@@ -160,10 +178,15 @@ export function CategoryManager({ onClose }: { onClose: () => void }) {
                       ) : (
                         <>
                           <IconButton
-                            label={`Đổi tên ${c.name}`}
+                            label={`Sửa ${c.name}`}
                             onClick={() => {
                               setEditing(c);
                               setName(c.name);
+                              setIcon(c.icon);
+                              // The form is above a list that can be long.
+                              form.current?.scrollIntoView?.({
+                                block: "nearest",
+                              });
                             }}
                           >
                             <Pencil size={17} />

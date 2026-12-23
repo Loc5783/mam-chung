@@ -7,7 +7,7 @@ import { AppError } from "../../utils/AppError";
 import { todayInZone } from "../../utils/calendar";
 import { validDateOnly } from "../../utils/dates";
 import { Category, CategoryRepository } from "../ledger/types";
-import { parseBodySchema } from "./schemas";
+import { iconsBodySchema, parseBodySchema } from "./schemas";
 import { ParsedItem, SentenceReader } from "./types";
 
 export const DAILY_LIMIT = 30;
@@ -68,6 +68,10 @@ function check(raw: unknown[], categories: Category[], today: string) {
   });
 }
 
+const oneEmoji = new RegExp("^\\p{RGI_Emoji}$", "v");
+/** Windows draws a flag as two letters, so flags are no use as icons. */
+const flag = /\p{Regional_Indicator}/u;
+
 const namesOf = (categories: Category[], type: Category["type"]) => [
   ...new Set(categories.filter((c) => c.type === type).map((c) => c.name)),
 ];
@@ -94,20 +98,46 @@ export class MascotService {
         };
       },
     );
-    this.take(userId, today);
-    let raw: unknown[];
-    try {
-      raw = await this.reader.read({
+    const raw = await this.counted(userId, today, () =>
+      this.reader.read({
         text,
         today,
         expense: namesOf(categories, "expense"),
         income: namesOf(categories, "income"),
-      });
+      }),
+    );
+    return { items: check(raw, categories, today) };
+  }
+
+  /** Up to six emoji that suit a category name, for when no ready icon does. */
+  async icons(userId: string, body: unknown): Promise<{ icons: string[] }> {
+    const { name } = iconsBodySchema.parse(body);
+    const user = await this.transactions.run((session) =>
+      this.users.read(userId, session),
+    );
+    const today = todayInZone(this.clock.now(), user.timezone);
+    const raw = await this.counted(userId, today, () =>
+      this.reader.icons(name),
+    );
+    const icons = raw
+      .flatMap((icon) => (typeof icon === "string" ? [icon.trim()] : []))
+      .filter((icon) => oneEmoji.test(icon) && !flag.test(icon));
+    return { icons: [...new Set(icons)].slice(0, 6) };
+  }
+
+  /** Asks the AI once, within the daily limit; a failed ask is not counted. */
+  private async counted(
+    userId: string,
+    today: string,
+    ask: () => Promise<unknown[]>,
+  ) {
+    this.take(userId, today);
+    try {
+      return await ask();
     } catch (error) {
       this.giveBack(userId);
       throw error;
     }
-    return { items: check(raw, categories, today) };
   }
 
   /** Counts a read before it starts, so two at once cannot pass the limit. */
@@ -118,7 +148,7 @@ export class MascotService {
       throw new AppError(
         429,
         "AI_DAILY_LIMIT",
-        "Hôm nay Bé Mầm đã ghi hộ 30 lần rồi. Mai mình ghi tiếp nhé.",
+        "Hôm nay bạn đã nhờ Bé Mầm 30 lần rồi. Mai mình làm tiếp nhé.",
       );
     this.used.set(userId, { day: today, count: count + 1 });
   }

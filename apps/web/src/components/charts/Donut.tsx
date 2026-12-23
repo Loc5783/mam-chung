@@ -18,6 +18,7 @@ export function Donut({
   label,
   parts,
   center,
+  value,
   total,
   format,
   firstColor = 0,
@@ -27,6 +28,8 @@ export function Donut({
   parts: DonutPart[];
   /** Words under the number in the middle. */
   center: string;
+  /** The number in the middle, when it is not the sum of the parts. */
+  value?: number;
   total?: (value: number) => string;
   format: (value: number) => string;
   firstColor?: number;
@@ -39,9 +42,11 @@ export function Donut({
   const share = (value: number) => (value / sum) * 100;
   const percent = (value: number) =>
     `${formatNumber(Math.round(share(value) * 10) / 10)}%`;
+  let slice = -1;
   const rows = parts.map((p, i) => ({
     ...p,
-    slice: p.color ? i : Math.min(i, 4),
+    // From the fifth on, parts without a colour of their own share a slice.
+    slice: p.color || i <= 4 ? ++slice : slice,
     color: p.color ?? donutColor(i, firstColor),
   }));
   const slices: { color: string; from: number; size: number }[] = [];
@@ -95,7 +100,11 @@ export function Donut({
             </>
           ) : (
             <>
-              <b>{seen && <CountUp value={sum} format={total ?? format} />}</b>
+              <b>
+                {seen && (
+                  <CountUp value={value ?? sum} format={total ?? format} />
+                )}
+              </b>
               <small>{center}</small>
             </>
           )}

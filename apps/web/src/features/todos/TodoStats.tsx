@@ -141,7 +141,7 @@ function Stats({ data, range }: { data: TodoStatsData; range: Days }) {
   );
 }
 export function TodoStats() {
-  const [range, setRange] = useState<Days>("30");
+  const [range, setRange] = useState<Days>("7");
   const key = useKey("todos");
   const stats = useQuery({
     queryKey: key("stats", range),

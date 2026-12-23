@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { Tags, Trash2 } from "lucide-react";
+import { chartColors } from "../../components/charts";
 import { Donut, donutColor } from "../../components/charts/Donut";
 import {
   Button,
@@ -14,7 +15,7 @@ import { MonthPicker } from "../../components/ui/MonthPicker";
 import { Pager } from "../../components/ui/Pager";
 import { apiClient } from "../../lib/apiClient";
 import { relativeDay, shiftMonth, useToday } from "../../lib/day";
-import { formatMoney, formatShortMoney } from "../../lib/format";
+import { formatMoney, formatNumber, formatShortMoney } from "../../lib/format";
 import { isCalm, slideIn } from "../../lib/motion";
 import { useDebounced, useSave } from "../../lib/query";
 import {
@@ -52,7 +53,7 @@ function Summary({ data }: { data: LedgerSummary }) {
           </dd>
         </div>
         <div className="stat">
-          <dt>Chênh lệch</dt>
+          <dt>Số dư còn lại</dt>
           <dd>
             <CountUp value={data.net} format={formatMoney} />
           </dd>
@@ -87,21 +88,49 @@ function Summary({ data }: { data: LedgerSummary }) {
     </Card>
   );
 }
-/** The month's spending as a ring, beside the totals. */
+/**
+ * The month's spending as a ring, beside the totals. What is left of the income
+ * gets the last slice, so the whole ring is the income.
+ */
 function Share({ data }: { data: LedgerSummary }) {
-  const spending = spendingOf(data);
+  const spending = spendingOf(data).map((c) => ({
+    name: c.name,
+    value: c.amount,
+  }));
+  const left = data.net > 0;
   return (
     <Card className="share">
       <h2>Tỉ lệ chi</h2>
-      {spending.length ? (
-        <Donut
-          legend={false}
-          label="Tỉ lệ chi theo danh mục"
-          center="tổng chi"
-          total={formatShortMoney}
-          format={formatMoney}
-          parts={spending.map((c) => ({ name: c.name, value: c.amount }))}
-        />
+      {spending.length || left ? (
+        <div>
+          <Donut
+            legend={false}
+            label={`Tỉ lệ chi theo danh mục${left ? " và số dư còn lại" : ""}`}
+            center={left ? "còn lại" : "tổng chi"}
+            value={left ? data.net : data.expense}
+            total={formatShortMoney}
+            format={formatMoney}
+            parts={
+              left
+                ? [
+                    ...spending,
+                    {
+                      name: "Số dư còn lại",
+                      value: data.net,
+                      color: chartColors.left,
+                    },
+                  ]
+                : spending
+            }
+          />
+          {left && (
+            <p className="share-left">
+              <i style={{ background: chartColors.left }} />
+              Còn lại{" "}
+              {formatNumber(Math.round((data.net / data.income) * 1000) / 10)}%
+            </p>
+          )}
+        </div>
       ) : (
         <p className="muted">Tháng này chưa có khoản chi.</p>
       )}

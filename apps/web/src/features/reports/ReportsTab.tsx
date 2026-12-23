@@ -81,7 +81,7 @@ function Report({ data }: { data: ReportOverview }) {
           formatTipY={formatMoney}
         />
         <DataTable
-          head={["Tháng", "Thu", "Chi", "Chênh lệch"]}
+          head={["Tháng", "Thu", "Chi", "Số dư còn lại"]}
           rows={data.months.map((m) => [
             formatMonth(m.month),
             formatMoney(m.income),

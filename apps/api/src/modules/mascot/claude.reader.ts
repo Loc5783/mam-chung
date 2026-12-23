@@ -1,7 +1,12 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { logger } from "../../config/logger";
 import { AppError } from "../../utils/AppError";
-import { instructions, outputSchema } from "./prompt";
+import {
+  iconInstructions,
+  iconSchema,
+  instructions,
+  outputSchema,
+} from "./prompt";
 import { ReaderInput, SentenceReader } from "./types";
 
 const notConnected = () =>
@@ -78,7 +83,26 @@ function log(error: unknown) {
 export class ClaudeReader implements SentenceReader {
   constructor(private client: Anthropic) {}
 
-  async read(input: ReaderInput): Promise<unknown[]> {
+  read(input: ReaderInput) {
+    return this.ask(
+      input.text,
+      instructions(input),
+      outputSchema(input.expense, input.income),
+      "items",
+    );
+  }
+
+  icons(name: string) {
+    return this.ask(name, iconInstructions, iconSchema, "icons");
+  }
+
+  /** The list under this key in Claude's answer; [] when it declines. */
+  private async ask(
+    text: string,
+    system: string,
+    schema: Record<string, unknown>,
+    key: string,
+  ): Promise<unknown[]> {
     const message = await this.client.beta.messages
       .create({
         model: "claude-opus-5-5",
@@ -89,11 +113,11 @@ export class ClaudeReader implements SentenceReader {
           effort: "low",
           format: {
             type: "json_schema",
-            schema: outputSchema(input.expense, input.income),
+            schema,
           },
         },
-        system: instructions(input),
-        messages: [{ role: "user", content: input.text }],
+        system,
+        messages: [{ role: "user", content: text }],
       })
       .catch((error: unknown) => {
         log(error);
@@ -111,7 +135,7 @@ export class ClaudeReader implements SentenceReader {
     } catch {
       throw failed();
     }
-    const items = (answer as { items?: unknown } | null)?.items;
+    const items = (answer as Record<string, unknown> | null)?.[key];
     if (!Array.isArray(items)) throw failed();
     return items;
   }

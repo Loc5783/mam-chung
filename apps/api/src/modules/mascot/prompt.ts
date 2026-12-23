@@ -81,3 +81,14 @@ export function instructions({
     ...(income.length ? [`Income categories: ${income.join(", ")}`] : []),
   ].join("\n");
 }
+
+/** The JSON the AI must answer with when it is asked for icons. */
+export const iconSchema = object({
+  icons: { type: "array", items: { type: "string" } },
+});
+
+export const iconInstructions = [
+  "The owner of a personal Vietnamese money book is making a spending or income category and needs an icon for it. The message is the category's name, in Vietnamese, sometimes without accents or shortened.",
+  "Answer with 6 different emoji that show what the category is about, the best one first. Each entry is exactly one emoji and nothing else.",
+  "Use common emoji that Windows 11 and older phones can show. Never use country flags, letters or numbers.",
+].join("\n");

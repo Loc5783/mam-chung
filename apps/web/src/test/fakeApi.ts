@@ -36,7 +36,7 @@ export const entry: Entry = {
   categoryIcon: "Utensils",
   note: "Bún bò",
 };
-const summary: LedgerSummary = {
+export const summary: LedgerSummary = {
   month: "2026-12",
   income: 20000000,
   expense: 1250000,
