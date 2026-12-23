@@ -7,7 +7,12 @@ import {
 } from "@google/genai";
 import { logger } from "../../config/logger";
 import { AppError } from "../../utils/AppError";
-import { instructions, outputSchema } from "./prompt";
+import {
+  iconInstructions,
+  iconSchema,
+  instructions,
+  outputSchema,
+} from "./prompt";
 import { ReaderInput, SentenceReader } from "./types";
 
 /** Why Gemini stops when it will not answer a sentence, for safety. */
@@ -103,15 +108,34 @@ function badAnswer(finishReason: string | undefined) {
 export class GeminiReader implements SentenceReader {
   constructor(private client: GoogleGenAI) {}
 
-  async read(input: ReaderInput): Promise<unknown[]> {
+  read(input: ReaderInput) {
+    return this.ask(
+      input.text,
+      instructions(input),
+      outputSchema(input.expense, input.income),
+      "items",
+    );
+  }
+
+  icons(name: string) {
+    return this.ask(name, iconInstructions, iconSchema, "icons");
+  }
+
+  /** The list under this key in Gemini's answer; [] when it declines. */
+  private async ask(
+    text: string,
+    systemInstruction: string,
+    responseJsonSchema: object,
+    key: string,
+  ): Promise<unknown[]> {
     const response = await this.client.models
       .generateContent({
         model: "gemini-3.5-flash-lite",
-        contents: input.text,
+        contents: text,
         config: {
-          systemInstruction: instructions(input),
+          systemInstruction,
           responseMimeType: "application/json",
-          responseJsonSchema: outputSchema(input.expense, input.income),
+          responseJsonSchema,
           thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
           maxOutputTokens: 4096,
         },
@@ -123,15 +147,15 @@ export class GeminiReader implements SentenceReader {
     if (response.promptFeedback?.blockReason) return [];
     const finish = response.candidates?.[0]?.finishReason;
     if (finish && BLOCKED.has(finish)) return [];
-    const text = response.text;
-    if (finish !== FinishReason.STOP || !text) throw badAnswer(finish);
+    const reply = response.text;
+    if (finish !== FinishReason.STOP || !reply) throw badAnswer(finish);
     let answer: unknown;
     try {
-      answer = JSON.parse(text);
+      answer = JSON.parse(reply);
     } catch {
       throw badAnswer(finish);
     }
-    const items = (answer as { items?: unknown } | null)?.items;
+    const items = (answer as Record<string, unknown> | null)?.[key];
     if (!Array.isArray(items)) throw badAnswer(finish);
     return items;
   }

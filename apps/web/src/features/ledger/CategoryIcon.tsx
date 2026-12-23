@@ -1,33 +1,6 @@
-import {
-  Briefcase,
-  Car,
-  Coffee,
-  Ellipsis,
-  Gamepad2,
-  Gift,
-  GraduationCap,
-  HeartPulse,
-  House,
-  PiggyBank,
-  Receipt,
-  ShoppingBag,
-  Utensils,
-} from "lucide-react";
-const icons: Record<string, typeof Ellipsis> = {
-  Briefcase,
-  Car,
-  Coffee,
-  Ellipsis,
-  Gamepad2,
-  Gift,
-  GraduationCap,
-  HeartPulse,
-  House,
-  PiggyBank,
-  Receipt,
-  ShoppingBag,
-  Utensils,
-};
+import { Ellipsis } from "lucide-react";
+import { iconsByName } from "./icons";
+/** A category's icon: one from the library by name, or an emoji as it is. */
 export function CategoryIcon({
   name,
   size = 18,
@@ -35,6 +8,17 @@ export function CategoryIcon({
   name: string;
   size?: number;
 }) {
-  const Icon = icons[name] ?? Ellipsis;
-  return <Icon size={size} aria-hidden="true" />;
+  const Icon = iconsByName.get(name);
+  if (!Icon && !/^\w+$/.test(name))
+    return (
+      <span
+        className="emoji-icon"
+        style={{ fontSize: size }}
+        aria-hidden="true"
+      >
+        {name}
+      </span>
+    );
+  const Shown = Icon ?? Ellipsis;
+  return <Shown size={size} aria-hidden="true" />;
 }

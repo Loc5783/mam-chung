@@ -11,7 +11,7 @@ import { mondayOf } from "../features/training/planWeek";
 import { shiftDay, todayIn } from "../lib/day";
 import { donutColor } from "../components/charts/Donut";
 import { onCheer } from "../lib/fun";
-import { entry, fakeGet, run, todo, workout } from "./fakeApi";
+import { entry, fakeGet, run, summary, todo, workout } from "./fakeApi";
 const today = todayIn("Asia/Ho_Chi_Minh");
 function open(path: string) {
   render(
@@ -176,11 +176,60 @@ describe("Chi tiêu", () => {
     expect(screen.queryByRole("navigation", { name: "Chia trang" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Xem thêm" })).toBeNull();
   });
+  /** The month's totals, with these changes. */
+  const totals = (changes: Partial<typeof summary>) =>
+    vi
+      .mocked(apiClient.get)
+      .mockImplementation(async (url) =>
+        url === "/ledger/summary"
+          ? { data: { ...summary, ...changes } }
+          : fakeGet(url),
+      );
+  it("sổ ghi số dư còn lại và cho nó một lát trong biểu đồ tròn", async () => {
+    open("/finance");
+    const ring = await screen.findByRole("img", {
+      name: "Tỉ lệ chi theo danh mục và số dư còn lại",
+    });
+    expect(ring.querySelectorAll("circle")).toHaveLength(2);
+    expect(screen.getByText("Số dư còn lại").tagName).toBe("DT");
+    expect(screen.queryByText("Chênh lệch")).toBeNull();
+    expect(screen.getByText("Còn lại 93,8%")).toBeInTheDocument();
+  });
+  it("chi nhiều hơn thu thì biểu đồ tròn chỉ có các khoản chi", async () => {
+    totals({ income: 1000000, net: -250000 });
+    open("/finance");
+    const ring = await screen.findByRole("img", {
+      name: "Tỉ lệ chi theo danh mục",
+    });
+    expect(ring.querySelectorAll("circle")).toHaveLength(1);
+    expect(within(ring).getByText("tổng chi")).toBeInTheDocument();
+    expect(screen.queryByText(/^Còn lại/)).toBeNull();
+  });
+  it("có hơn năm danh mục, lát số dư vẫn mang đúng tên", async () => {
+    const [food] = summary.byCategory;
+    totals({
+      income: 1000,
+      expense: 700,
+      net: 300,
+      byCategory: [1, 2, 3, 4, 5, 6, 7].map((n) => ({
+        ...food,
+        categoryId: `c${n}`,
+        name: `Mục ${n}`,
+        amount: 100,
+      })),
+    });
+    open("/finance");
+    const ring = await screen.findByRole("img", { name: /số dư còn lại/ });
+    // Four with a colour of their own, the small ones together, the balance.
+    const slices = ring.querySelectorAll("circle");
+    expect(slices).toHaveLength(6);
+    await userEvent.hover(slices[5]);
+    expect(within(ring).getByText("Số dư còn lại")).toBeInTheDocument();
+    expect(within(ring).getByText("30%")).toBeInTheDocument();
+  });
   it("sổ có thẻ tỉ lệ chi, thanh ngang cùng màu lát", async () => {
     open("/finance");
-    expect(
-      await screen.findByRole("img", { name: "Tỉ lệ chi theo danh mục" }),
-    ).toBeInTheDocument();
+    await screen.findByRole("img", { name: /^Tỉ lệ chi theo danh mục/ });
     const bar = document.querySelector<HTMLElement>(".bar-list .bar > div")!;
     expect(bar.style.getPropertyValue("--bar")).toBe(donutColor(0));
   });
@@ -201,6 +250,74 @@ describe("Chi tiêu", () => {
       "/ledger/categories/coffee",
       { data: { replacementId: "food" } },
     );
+  });
+  it("thêm danh mục với biểu tượng tìm bằng tiếng Việt không dấu", async () => {
+    open("/finance");
+    await click(await find("Danh mục"));
+    expect(screen.queryByLabelText("Tìm biểu tượng")).toBeNull();
+    await type(screen.getByLabelText("Thêm danh mục"), "Trà sữa");
+    await type(screen.getByLabelText("Tìm biểu tượng"), "tra sua");
+    expect(screen.queryByRole("radio", { name: "Cà phê" })).toBeNull();
+    await click(screen.getByRole("radio", { name: "Trà sữa, nước ngọt" }));
+    await click(button("Thêm"));
+    expect(apiClient.post).toHaveBeenCalledWith("/ledger/categories", {
+      name: "Trà sữa",
+      icon: "CupSoda",
+      type: "expense",
+    });
+  });
+  it("đổi biểu tượng của danh mục đã có", async () => {
+    open("/finance");
+    await click(await find("Danh mục"));
+    await click(await find("Sửa Cà phê"));
+    await type(screen.getByLabelText("Tìm biểu tượng"), "xăng");
+    await click(screen.getByRole("radio", { name: "Xăng dầu" }));
+    await click(button("Lưu"));
+    expect(apiClient.patch).toHaveBeenCalledWith("/ledger/categories/coffee", {
+      name: "Cà phê",
+      icon: "Fuel",
+    });
+  });
+  it("không có biểu tượng hợp thì Bé Mầm gợi ý emoji", async () => {
+    open("/finance");
+    await click(await find("Danh mục"));
+    await type(screen.getByLabelText("Thêm danh mục"), "Nuôi ong");
+    await type(screen.getByLabelText("Tìm biểu tượng"), "ong mật");
+    expect(screen.getByText(/Không có biểu tượng nào/)).toBeInTheDocument();
+    vi.mocked(apiClient.post).mockResolvedValueOnce({
+      data: { icons: ["🐝", "🍯"] },
+    });
+    await click(button("Nhờ Bé Mầm gợi ý"));
+    expect(apiClient.post).toHaveBeenLastCalledWith(
+      "/mascot/icons",
+      { name: "Nuôi ong" },
+      { timeout: 60_000 },
+    );
+    await click(await screen.findByRole("radio", { name: "Biểu tượng 🐝" }));
+    await click(button("Thêm"));
+    expect(apiClient.post).toHaveBeenLastCalledWith("/ledger/categories", {
+      name: "Nuôi ong",
+      icon: "🐝",
+      type: "expense",
+    });
+  });
+  it("Bé Mầm gợi ý lỗi thì báo và vẫn thêm được danh mục", async () => {
+    open("/finance");
+    await click(await find("Danh mục"));
+    await type(screen.getByLabelText("Thêm danh mục"), "Nuôi ong");
+    vi.mocked(apiClient.post).mockRejectedValueOnce(
+      fail(503, "AI_QUOTA", "Gemini đã hết lượt miễn phí."),
+    );
+    await click(button("Nhờ Bé Mầm gợi ý"));
+    expect(
+      await screen.findByText("Gemini đã hết lượt miễn phí."),
+    ).toBeInTheDocument();
+    await click(button("Thêm"));
+    expect(apiClient.post).toHaveBeenLastCalledWith("/ledger/categories", {
+      name: "Nuôi ong",
+      icon: "Ellipsis",
+      type: "expense",
+    });
   });
   it("góp tiền và hoàn tác trong mục tiêu tiết kiệm", async () => {
     open("/finance?tab=savings");
@@ -568,8 +685,30 @@ describe("Tập luyện", () => {
   });
 });
 describe("Việc cần làm", () => {
-  it("nhập rồi Enter thêm việc cho hôm nay", async () => {
+  /** Opens the page and goes from the charts to today's list. */
+  async function openToday() {
     open("/tasks");
+    await click(await screen.findByRole("tab", { name: "Hôm nay" }));
+  }
+  it("mở trang là biểu đồ 7 ngày, thêm việc ở đó vẫn là cho hôm nay", async () => {
+    open("/tasks");
+    expect(await screen.findByRole("tab", { name: "Biểu đồ" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(screen.getByRole("radio", { name: "7 ngày" })).toBeChecked();
+    expect(apiClient.get).toHaveBeenCalledWith("/todos/stats", {
+      params: { days: "7" },
+    });
+    await type(screen.getByLabelText("Việc mới"), "Mua sữa{Enter}");
+    expect(apiClient.post).toHaveBeenCalledWith("/todos", {
+      title: "Mua sữa",
+      deadline: today,
+      recurrence: "none",
+    });
+  });
+  it("nhập rồi Enter thêm việc cho hôm nay", async () => {
+    await openToday();
     await type(await screen.findByLabelText("Việc mới"), "Mua sữa{Enter}");
     expect(apiClient.post).toHaveBeenCalledWith("/todos", {
       title: "Mua sữa",
@@ -594,7 +733,7 @@ describe("Việc cần làm", () => {
     vi.mocked(apiClient.post).mockRejectedValue(
       fail(409, "TODO_CHANGED", "Việc đã thay đổi."),
     );
-    open("/tasks");
+    await openToday();
     await click(await screen.findByLabelText("Xong: Nộp tiền nhà"));
     expect(apiClient.post).toHaveBeenCalledWith("/todos/t1/complete", {
       revision: 2,
@@ -608,7 +747,7 @@ describe("Việc cần làm", () => {
   it("tick xong việc cuối cùng thì chúc mừng", async () => {
     const heard: string[] = [];
     const stop = onCheer((quote) => heard.push(quote));
-    open("/tasks");
+    await openToday();
     await click(await screen.findByLabelText("Xong: Nộp tiền nhà"));
     stop();
     expect(heard).toEqual(["Nở hoa rồi! Bạn giỏi quá đi! 🌸🎉"]);
@@ -628,13 +767,13 @@ describe("Việc cần làm", () => {
     );
     const heard: string[] = [];
     const stop = onCheer((quote) => heard.push(quote));
-    open("/tasks");
+    await openToday();
     await click(await screen.findByLabelText("Xong: Nộp tiền nhà"));
     stop();
     expect(heard).toEqual([]);
   });
   it("bỏ hạn thì bỏ luôn lặp lại", async () => {
-    open("/tasks");
+    await openToday();
     await click(await find(/^Nộp tiền nhà/));
     const dialog = within(screen.getByRole("dialog"));
     expect(dialog.getByLabelText("Lặp lại")).toHaveValue("monthly");

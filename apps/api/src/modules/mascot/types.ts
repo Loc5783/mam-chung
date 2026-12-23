@@ -9,6 +9,8 @@ export type ReaderInput = {
 export interface SentenceReader {
   /** The items the AI found, unchecked; [] when it declines. Throws AppError AI_* on failure. */
   read(input: ReaderInput): Promise<unknown[]>;
+  /** Emoji that could stand for a category with this name, unchecked. */
+  icons(name: string): Promise<unknown[]>;
 }
 export type ParsedItem =
   | {

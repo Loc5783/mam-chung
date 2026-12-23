@@ -21,6 +21,7 @@ export function TrendChart(props: TrendChartProps) {
 export const chartColors = {
   income: "#4e9cf0",
   expense: "#e8619f",
+  left: "#1c8a63",
   training: "#25af8b",
   done: "#4e9cf0",
   open: "#e8619f",

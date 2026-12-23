@@ -77,15 +77,18 @@ function TodoPages({ view }: { view: TodoView }) {
 }
 export default function TodosPage() {
   const today = useToday();
-  const [view, setView] = useState<(typeof views)[number][0]>("today");
+  const [view, setView] = useState<(typeof views)[number][0]>("stats");
   return (
     <div className="page">
       <PageHeader
         title="Việc cần làm"
         subtitle="Tất cả việc cần làm của bạn ✅"
       />
-      {/* Remounted per view so a task added under "Hôm nay" is due today. */}
-      <TodoAdd key={view} defaultDeadline={view === "today" ? today : ""} />
+      {/* Remounted per view, so a task added under the charts or "Hôm nay" is due today. */}
+      <TodoAdd
+        key={view}
+        defaultDeadline={view === "stats" || view === "today" ? today : ""}
+      />
       <Tabs label="Lọc việc" items={views} value={view} onChange={setView} />
       {view === "stats" ? <TodoStats /> : <TodoPages view={view} />}
     </div>

@@ -85,6 +85,17 @@ type Schema = {
 };
 
 describe("Claude đọc câu ghi hộ", () => {
+  it("gợi ý biểu tượng: gửi tên danh mục và trả danh sách", async () => {
+    answer({
+      stop_reason: "end_turn",
+      content: [{ type: "text", text: '{"icons":["🐝"]}' }],
+    });
+    expect(await reader.icons("Nuôi ong")).toEqual(["🐝"]);
+    const body = JSON.parse(String(calls[0].init.body));
+    expect(body.messages[0].content).toBe("Nuôi ong");
+    expect(body.output_config.format.schema.required).toEqual(["icons"]);
+  });
+
   it("gọi Opus 5.5 với effort thấp, fallback mặc định và khuôn theo danh mục", async () => {
     answer({
       stop_reason: "end_turn",

@@ -22,6 +22,7 @@ import { ReaderInput, SentenceReader } from "../types";
 
 class FakeReader implements SentenceReader {
   inputs: ReaderInput[] = [];
+  names: string[] = [];
   reply: unknown[] = [];
   /** How many of the next reads throw. */
   fails = 0;
@@ -31,6 +32,10 @@ class FakeReader implements SentenceReader {
       this.fails--;
       throw new AppError(503, "AI_BUSY", "Claude đang bận.");
     }
+    return this.reply;
+  }
+  async icons(name: string) {
+    this.names.push(name);
     return this.reply;
   }
 }
@@ -238,13 +243,62 @@ describe("Bé Mầm ghi hộ", () => {
     await expect(service.parse(userA, { text: "x" })).rejects.toMatchObject({
       status: 429,
       code: "AI_DAILY_LIMIT",
-      message: "Hôm nay Bé Mầm đã ghi hộ 30 lần rồi. Mai mình ghi tiếp nhé.",
+      message: "Hôm nay bạn đã nhờ Bé Mầm 30 lần rồi. Mai mình làm tiếp nhé.",
     });
     expect(reader.inputs).toHaveLength(31);
     currentNow = new Date("2026-12-22T18:00:00.000Z");
     await expect(service.parse(userA, { text: "x" })).resolves.toEqual({
       items: [],
     });
+  });
+
+  it("gợi ý biểu tượng: chỉ giữ emoji, không trùng, nhiều nhất 6", async () => {
+    reader.reply = [
+      "🐝",
+      "🍯",
+      "🐝",
+      "ong",
+      "🐝🍯",
+      7,
+      "",
+      "<svg>",
+      "🇻🇳",
+      " 🌸 ",
+      "❤️",
+      "👨‍👩‍👧",
+      "🧋",
+      "🐶",
+    ];
+    expect(await service.icons(userA, { name: "  Nuôi ong " })).toEqual({
+      icons: ["🐝", "🍯", "🌸", "❤️", "👨‍👩‍👧", "🧋"],
+    });
+    expect(reader.names).toEqual(["Nuôi ong"]);
+  });
+
+  it("gợi ý biểu tượng tính chung vào 30 lần mỗi ngày", async () => {
+    for (let i = 0; i < 30; i++) await service.icons(userA, { name: "Ong" });
+    await expect(service.parse(userA, { text: "x" })).rejects.toMatchObject({
+      code: "AI_DAILY_LIMIT",
+    });
+    await expect(service.icons(userA, { name: "Ong" })).rejects.toMatchObject({
+      code: "AI_DAILY_LIMIT",
+    });
+    expect(reader.names).toHaveLength(30);
+  });
+
+  it("tên danh mục rỗng hoặc quá 60 ký tự thì không gọi AI", async () => {
+    for (const name of ["  ", "a".repeat(61)])
+      await expect(service.icons(userA, { name })).rejects.toBeInstanceOf(
+        ZodError,
+      );
+    expect(reader.names).toHaveLength(0);
+  });
+
+  it("đường gợi ý biểu tượng cần đăng nhập", async () => {
+    const reply = await request(createApp())
+      .post("/api/mascot/icons")
+      .send({ name: "Ong" });
+    expect(reply.status).toBe(401);
   });
 
   it("câu rỗng hoặc dài quá 500 ký tự bị từ chối và không gọi Claude", async () => {

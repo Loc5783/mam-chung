@@ -7,4 +7,7 @@ export class MascotController {
   parse = async (req: Request, res: Response) => {
     res.json(await this.mascot.parse(req.user!.id, req.body));
   };
+  icons = async (req: Request, res: Response) => {
+    res.json(await this.mascot.icons(req.user!.id, req.body));
+  };
 }

@@ -66,6 +66,16 @@ beforeEach(() => {
 });
 
 describe("Gemini đọc câu ghi hộ", () => {
+  it("gợi ý biểu tượng: gửi tên danh mục và trả danh sách", async () => {
+    answer('{"icons":["🐝","🍯"]}');
+    expect(await readerWith().icons("Nuôi ong")).toEqual(["🐝", "🍯"]);
+    const body = JSON.parse(String(calls[0].init.body));
+    expect(body.contents[0].parts[0].text).toBe("Nuôi ong");
+    expect(body.generationConfig.responseJsonSchema.required).toEqual([
+      "icons",
+    ]);
+  });
+
   it("gọi Gemini 3.5 Flash-Lite với lời dặn, khuôn theo danh mục và thinking thấp", async () => {
     answer(
       '{"items":[{"kind":"todo","title":"Mua sữa","deadline":null,"important":false}]}',

@@ -402,6 +402,21 @@ main[data-leaving="tab"] .tabs ~ * {
 .ring-only .donut-ring {
   width: min(100%, 210px);
 }
+.share-left {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+  color: var(--muted);
+  text-align: center;
+}
+.share-left i {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+}
 .pager {
   display: flex;
   flex-wrap: wrap;
@@ -1003,7 +1018,7 @@ main[data-leaving="tab"] .tabs ~ * {
   margin-bottom: 8px;
   font-weight: 600;
 }
-.form label:not(.check, .segmented label, .chip) {
+.form label:not(.check, .segmented label, .chip, .icon-choice) {
   display: grid;
   gap: 6px;
   font-weight: 600;
@@ -1253,6 +1268,65 @@ input.amount-input:not([type="radio"]) {
 .chip input:focus-visible + span {
   outline: 3px solid var(--ink);
   outline-offset: 2px;
+}
+.icon-picker {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.icon-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.icon-tools input {
+  flex: 1 1 150px;
+  min-width: 0;
+}
+.icon-library {
+  display: grid;
+  gap: 12px;
+  max-height: 250px;
+  overflow-y: auto;
+  padding: 4px;
+}
+.icon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 6px;
+  margin-top: 4px;
+}
+.icon-choice {
+  position: relative;
+  display: block;
+}
+.icon-choice input {
+  position: absolute;
+  opacity: 0;
+}
+.icon-choice > span {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--raised);
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.icon-choice > span:hover {
+  background: var(--line);
+}
+.icon-choice input:checked + span {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.icon-choice input:focus-visible + span {
+  outline: 3px solid var(--ink);
+  outline-offset: 1px;
+}
+.emoji-icon {
+  line-height: 1;
 }
 
 /* Lists and figures */

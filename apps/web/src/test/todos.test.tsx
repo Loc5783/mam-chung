@@ -22,13 +22,13 @@ import {
 } from "../features/todos/timer";
 import { useUiStore } from "../app/store";
 import { renderHook } from "@testing-library/react";
-import { todo } from "./fakeApi";
+import { fakeGet, todo } from "./fakeApi";
 
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
-function open(more = false) {
+function signIn() {
   useAuthStore.getState().setSession("token", {
     id: "u",
     email: "u@example.test",
@@ -36,6 +36,9 @@ function open(more = false) {
     timezone: "Asia/Ho_Chi_Minh",
     createdAt: "2026-01-01",
   });
+}
+function open(more = false) {
+  signIn();
   const items = ["A", "B", "C"].map((id) => ({
     ...todo,
     id,
@@ -51,10 +54,17 @@ function open(more = false) {
       <TodosPage />
     </QueryClientProvider>,
   );
+  fireEvent.click(screen.getByRole("tab", { name: "Hôm nay" }));
   return put;
 }
-it("mở Hôm nay sau Biểu đồ", async () => {
-  open();
+it("Biểu đồ đứng đầu và mở sẵn, sau đó là Hôm nay", () => {
+  signIn();
+  vi.spyOn(apiClient, "get").mockImplementation(fakeGet);
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <TodosPage />
+    </QueryClientProvider>,
+  );
   expect(screen.getAllByRole("tab").map((el) => el.textContent)).toEqual([
     "Biểu đồ",
     "Hôm nay",
@@ -63,9 +73,8 @@ it("mở Hôm nay sau Biểu đồ", async () => {
     "Đã xong",
   ]);
   expect(screen.getByRole("tab", { selected: true })).toHaveTextContent(
-    "Hôm nay",
+    "Biểu đồ",
   );
-  await screen.findByLabelText("Xong: A");
 });
 it.each([
   ["ArrowDown", "ACB"],
