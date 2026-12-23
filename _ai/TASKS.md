@@ -24,6 +24,7 @@ Các task này chưa có spec. Claude viết spec trước khi giao.
 - Bé Mầm: nút Ghi vẫn bấm được khi đang lưu; thông báo "Mục N" còn lại sau khi đã bỏ hoặc sửa thẻ.
 - Bé Mầm: ngày đã có cân nặng thì thẻ mới thay số cũ mà không báo trước.
 - Phần mềm đọc màn hình chưa đọc rõ dấu ✓ trong lịch tập và lúc thẻ ghi hộ hiện ra.
+- `docs/API.md` chưa có phần ghi hộ của Bé Mầm (`POST /api/mascot/parse`).
 
 **task-03.** `package.json` ghi Node từ 20, nhưng thư viện Gemini cần từ 22. Máy này và Docker dùng 24.
 
