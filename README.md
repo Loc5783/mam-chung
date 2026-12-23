@@ -3,10 +3,10 @@
 Ứng dụng web cá nhân giúp theo dõi gọn nhẹ ba nhu cầu hằng ngày trên cùng một nơi:
 
 1. **Sổ chi tiêu (`/finance`)**: một sổ thu/chi duy nhất theo VND nguyên, mục tiêu tiết kiệm có lịch sử góp/hoàn tác, và báo cáo 6 hoặc 12 tháng.
-2. **Tập luyện (`/fitness`)**: lưu trọn buổi tập tạ nhiều bài trong một lần hoặc ghi buổi chạy bộ tự tính tốc độ, theo dõi cân nặng và số đo các vòng cơ thể, lịch sử gộp và biểu đồ tiến độ/kỷ lục.
+2. **Tập luyện (`/fitness`)**: lịch tập 5 tuần, lưu trọn buổi tập tạ nhiều bài trong một lần, theo dõi cân nặng và số đo các vòng cơ thể, lịch sử theo tuần và biểu đồ tiến độ/kỷ lục. Phần chạy bộ đã bỏ khỏi giao diện; API và dữ liệu cũ vẫn giữ.
 3. **Việc cần làm (`/tasks`)**: thêm nhanh, lọc **Hôm nay** / **Tất cả** / **Đã xong**, đánh dấu quan trọng và lặp lại hằng ngày/tuần/tháng không tạo dồn kỳ quá hạn.
 
-Trang **Tổng quan (`/`)** ghép nhanh tình hình thu chi tháng, việc hôm nay/quá hạn và nhịp tập luyện trong tuần. Trang **Cài đặt (`/settings`)** quản lý tên hiển thị, múi giờ IANA, đổi mật khẩu, xóa tài khoản và cài đặt PWA.
+Trang **Tổng quan (`/`)** ghép nhanh tình hình thu chi tháng, việc hôm nay/quá hạn và nhịp tập luyện trong tuần. Chạm vào **Bé Mầm** ở đó để ghi hộ: gõ một câu như "ăn trưa 45k, mai mua sữa", AI điền sẵn các thẻ, bấm **Lưu** mới ghi. Trang **Cài đặt (`/settings`)** quản lý tên hiển thị, múi giờ IANA, đổi mật khẩu, xóa tài khoản và cài đặt PWA.
 
 ## Công nghệ
 
@@ -26,6 +26,10 @@ npm run dev
 - Tài khoản được mở là email ghi trong `.local/owner-email` (hoặc biến `LOCAL_USER_EMAIL`), chưa có thì tự tạo. Ở chế độ này web và API chỉ nghe trên `127.0.0.1`; bản production từ chối `LOCAL_USER_EMAIL` và vẫn yêu cầu đăng nhập.
 - API lắng nghe tại `http://127.0.0.1:4000`, tài liệu Swagger tại `http://127.0.0.1:4000/api/docs`.
 - Lần chạy đầu tự tải binary MongoDB 7.0.14 và khởi tạo replica set loopback tại cổng `27118`. Dữ liệu giữ trong `.local/data`, khóa JWT phát triển tự sinh trong `.local/jwt-secret` (đều nằm ngoài Git và Docker build context). Có thể đặt `MONGOMS_DOWNLOAD_DIR` để dùng lại binary MongoDB đã tải.
+
+## Bé Mầm ghi hộ bằng AI
+
+Đặt `GEMINI_API_KEY=` trong `apps/api/.env` (file này không vào Git) rồi khởi động lại để dùng Gemini. Không có khóa thì máy chủ dùng Claude theo đăng nhập `ant auth login` hoặc `ANTHROPIC_API_KEY`. Ở gói Gemini miễn phí, Google có thể đọc câu đã gửi.
 
 ## Dữ liệu demo trên máy phát triển
 
@@ -109,8 +113,9 @@ npm run format:check
 
 ## Tài liệu
 
+- [_ai/RULES.md](_ai/RULES.md): luật chung khi nhiều AI cùng làm dự án; bảng việc ở [_ai/TASKS.md](_ai/TASKS.md).
 - [docs/API.md](docs/API.md): hợp đồng HTTP API chi tiết của toàn bộ hệ thống.
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): triển khai Docker Compose production, sao lưu/khôi phục và vận hành.
 - [docs/DEPLOY_RENDER_FREE.md](docs/DEPLOY_RENDER_FREE.md): cấu hình chạy một dịch vụ trên Render Free + MongoDB Atlas.
 - [docs/GO_LIVE_CHECKLIST.md](docs/GO_LIVE_CHECKLIST.md): các bước đưa ứng dụng lên máy chủ thật.
-- `docs/archive/`: lưu trữ tài liệu lịch sử của các giai đoạn trước khi rút gọn.
+- `docs/archive/`: tài liệu cũ, gồm các giai đoạn trước khi rút gọn và các thiết kế, kế hoạch đã làm xong.
