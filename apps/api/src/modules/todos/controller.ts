@@ -4,6 +4,10 @@ import { TodoService } from "./todo.service";
 export class TodoController {
   constructor(private readonly todos: TodoService) {}
 
+  order = async (req: Request, res: Response) => {
+    await this.todos.order(req.user!.id, req.body);
+    res.sendStatus(204);
+  };
   list = async (req: Request, res: Response) => {
     res.json(await this.todos.list(req.user!.id, req.query));
   };

@@ -62,6 +62,7 @@ const todoTaskSchema = new Schema(
       ),
       default: null,
     },
+    sortOrder: { type: Number, default: null },
     anchorDay: { type: Number, default: null },
     completedAt: { type: Date, default: null },
     sourceTaskId: { type: Schema.Types.ObjectId, default: null },

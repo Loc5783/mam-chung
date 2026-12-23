@@ -9,6 +9,7 @@ import { zonedDate } from "../../utils/dates";
 import { nextDeadline } from "./recurrence";
 import {
   emptyQuerySchema,
+  todoOrderSchema,
   todoCreateSchema,
   todoListQuerySchema,
   todoRevisionSchema,
@@ -113,6 +114,7 @@ export class TodoService {
         anchorDay,
         creatorName: existing.creatorName || name,
         sourceTaskId: existing.id,
+        sortOrder: existing.sortOrder,
         listId: existing.listId,
       },
       session,
@@ -135,6 +137,18 @@ export class TodoService {
       const today = todayInZone(this.clock.now(), user.timezone);
       for (const task of await this.repo.missed(userId, today, session))
         await this.spawn(userId, user.name, task, today, session);
+    });
+  }
+  async order(userId: string, raw: unknown) {
+    const { ids } = todoOrderSchema.parse(raw);
+    await this.transactions.run(async (session) => {
+      const user = await this.users.lock(userId, session);
+      await this.repo.order(
+        userId,
+        todayInZone(this.clock.now(), user.timezone),
+        ids,
+        session,
+      );
     });
   }
   async list(userId: string, rawQuery: unknown = {}): Promise<Page<Todo>> {

@@ -54,6 +54,7 @@ export type StoredTodo = {
   id: string;
   title: string;
   description: string;
+  sortOrder: number | null;
   deadline: string | null;
   priority: TodoPriority;
   status: TodoStatus;
@@ -66,6 +67,12 @@ export type StoredTodo = {
 };
 
 export interface TodoRepository {
+  order(
+    userId: string,
+    today: string,
+    ids: string[],
+    session: ClientSession,
+  ): Promise<void>;
   missed(
     userId: string,
     today: string,
@@ -94,6 +101,7 @@ export interface TodoRepository {
       recurrence: Recurrence;
       anchorDay: number | null;
       creatorName: string;
+      sortOrder?: number | null;
       sourceTaskId?: string | null;
       listId?: string | null;
     },

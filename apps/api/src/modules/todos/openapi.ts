@@ -94,6 +94,19 @@ export const todoSchemas = {
     ["revision"],
     true,
   ),
+  TodoOrderInput: obj(
+    {
+      ids: {
+        type: "array",
+        items: id,
+        minItems: 1,
+        maxItems: 200,
+        uniqueItems: true,
+      },
+    },
+    ["ids"],
+    true,
+  ),
   TodoRevisionInput: obj({ revision }, ["revision"], true),
   TodoCompleteResponse: obj(
     {
@@ -171,6 +184,9 @@ export const todoPaths = {
       ],
     ),
     post: op("Tạo việc cần làm", ref("Todo"), [], "TodoCreateInput", 201),
+  },
+  "/todos/order": {
+    put: op("Xếp thứ tự việc hôm nay", {}, [], "TodoOrderInput", 204),
   },
   "/todos/{id}": {
     patch: op(

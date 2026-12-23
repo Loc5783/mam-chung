@@ -587,3 +587,43 @@ it("spawns only one successor per missed series across concurrent reads", async 
   expect((await s.summary(userA)).today).toBe(0);
   expect((await s.complete(userA, gym.id, { revision: 0 })).next).toBeNull();
 });
+
+it("persists order across pages and recurring days without changing revisions", async () => {
+  const s = buildTodoService();
+  const input = { deadline: "2026-12-21", recurrence: "daily" };
+  const first = await s.create(userA, { ...input, title: "First" });
+  const second = await s.create(userA, { ...input, title: "Second" });
+  const other = await s.create(userB, { ...input, title: "Other" });
+  await s.order(userA, {
+    ids: [other.id, new mongoose.Types.ObjectId().toString(), first.id],
+  });
+  await s.create(userA, {
+    title: "New",
+    important: true,
+    deadline: input.deadline,
+  });
+  expect(
+    (await s.list(userA, { view: "today", page: 2, limit: 1 })).items[0].id,
+  ).toBe(second.id);
+  expect(
+    (await s.summary(userA)).items.map((i) => [i.title, i.revision]),
+  ).toEqual([
+    ["First", 0],
+    ["Second", 0],
+    ["New", 0],
+  ]);
+  expect((await TodoTask.findById(other.id))?.sortOrder).toBeNull();
+  await s.complete(userA, first.id, { revision: 0 });
+  currentNow = new Date("2026-12-22T05:00Z");
+  expect((await s.list(userA)).items.map((i) => i.title)).toEqual([
+    "First",
+    "Second",
+  ]);
+  const put = (ids: string[]) =>
+    request(createApp())
+      .put("/api/todos/order")
+      .set("Authorization", "Bearer " + tokenA)
+      .send({ ids });
+  await put([first.id]).expect(204);
+  await put([first.id, first.id]).expect(400);
+});
