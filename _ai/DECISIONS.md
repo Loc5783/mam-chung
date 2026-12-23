@@ -10,3 +10,6 @@ Mỗi quyết định một dòng: ngày, chọn gì, vì sao. Quyết định c
 - 2026-12-22: Bé Mầm dùng Gemini khi có khóa, không có thì dùng Claude, vì Gemini có gói miễn phí.
 - 2026-12-23: Ba AI làm chung theo `_ai/`; Claude điều phối, Codex và Gemini code và review, để không sửa chồng lên nhau.
 - 2026-12-23: Nhánh chính là `main`, để mọi AI bắt đầu từ cùng một chỗ.
+- 2026-12-23: Việc quá ngày sang tab "Hết hạn"; việc lặp bị bỏ lỡ thì tự có bản mới cho kỳ này, không tạo bù từng ngày, để "Hôm nay" chỉ có việc hôm nay.
+- 2026-12-23: Bấm giờ thì đếm ngược khi việc có thời gian dự kiến, không có thì đếm tiến, vì nhiều việc được đặt tên kèm thời lượng.
+- 2026-12-23: Codex và Gemini làm trong `E:\mam-chung-codex` và `E:\mam-chung-gemini`, vì web thật chạy thẳng từ code trong `E:\mam-chung`.
