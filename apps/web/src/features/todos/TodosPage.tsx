@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ChevronRight } from "lucide-react";
 import {
   Card,
   EmptyState,
@@ -7,7 +8,7 @@ import {
   PageHeader,
   Tabs,
 } from "../../components/ui";
-import { useToday } from "../../lib/day";
+import { shortDay, useToday, weekday } from "../../lib/day";
 import { useKey, usePages } from "../../lib/query";
 import { TodoAdd } from "./TodoAdd";
 import { TodoList } from "./TodoList";
@@ -26,25 +27,52 @@ const empty: Record<TodoView, string> = {
   expired: "Không có việc nào hết hạn.",
   done: "Chưa có việc nào đã xong.",
 };
+/** Missed tasks, one box a day. They arrive sorted by deadline. */
+function ExpiredDays({ items }: { items: Todo[] }) {
+  const days = [...new Set(items.map((item) => item.deadline!))];
+  return days.map((day) => {
+    const rows = items.filter((item) => item.deadline === day);
+    return (
+      <details key={day} className="week" open>
+        <summary>
+          <ChevronRight size={18} aria-hidden="true" />
+          <span className="week-title">
+            {weekday(day)} · {shortDay(day)}
+          </span>
+          <span className="muted">{rows.length} việc</span>
+        </summary>
+        <TodoList items={rows} all={items} />
+      </details>
+    );
+  });
+}
 function TodoPages({ view }: { view: TodoView }) {
   const key = useKey("todos");
   const todos = usePages<Todo>(key("list", view), "/todos", { view });
-  return (
-    <Card>
-      <Loaded query={todos}>
-        {(data) => {
-          const items = data.pages.flatMap((p) => p.items);
-          return items.length ? (
-            <>
+  const list = (
+    <Loaded query={todos}>
+      {(data) => {
+        const items = data.pages.flatMap((p) => p.items);
+        return items.length ? (
+          <>
+            {view === "expired" ? (
+              <ExpiredDays items={items} />
+            ) : (
               <TodoList key={view} items={items} sortable={view === "today"} />
-              <MoreButton query={todos} />
-            </>
-          ) : (
-            <EmptyState>{empty[view]}</EmptyState>
-          );
-        }}
-      </Loaded>
-    </Card>
+            )}
+            <MoreButton query={todos} />
+          </>
+        ) : (
+          <EmptyState>{empty[view]}</EmptyState>
+        );
+      }}
+    </Loaded>
+  );
+  // Each missed day is a box of its own, so those need no card around them.
+  return view === "expired" && todos.data?.pages[0].items.length ? (
+    <div className="weeks">{list}</div>
+  ) : (
+    <Card>{list}</Card>
   );
 }
 export default function TodosPage() {

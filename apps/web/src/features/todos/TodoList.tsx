@@ -179,9 +179,12 @@ function displacement(drag: Drag, index: number) {
 
 export function TodoList({
   items,
+  all = items,
   sortable,
 }: {
   items: Todo[];
+  /** The whole list when `items` is one part of it. */
+  all?: Todo[];
   sortable?: boolean;
 }) {
   const userId = useAuthStore((s) => s.user!.id);
@@ -345,9 +348,7 @@ export function TodoList({
                 else {
                   burstAt(checkbox, 22);
                   // The last task left in the list gets the cheer instead.
-                  if (
-                    items.some((other) => other.id !== todo.id && !other.done)
-                  )
+                  if (all.some((other) => other.id !== todo.id && !other.done))
                     play("pop");
                   else celebrate();
                 }
@@ -359,7 +360,13 @@ export function TodoList({
               className="row-main"
               onClick={() => setEditing(todo)}
             >
-              <span className={todo.done ? "done-text" : ""}>{todo.title}</span>
+              <span
+                className={
+                  todo.done ? "done-text" : todo.overdue ? "missed-text" : ""
+                }
+              >
+                {todo.title}
+              </span>
               {todo.deadline && (
                 <span className="muted">
                   <span className={todo.overdue ? "overdue" : ""}>

@@ -23,6 +23,10 @@ export const formatDay = (day: string) => day.split("-").reverse().join("/");
 export const shortDay = (day: string) => `${day.slice(8)}/${day.slice(5, 7)}`;
 export const formatMonth = (month: string) =>
   `${month.slice(5)}/${month.slice(0, 4)}`;
+export function weekday(day: string) {
+  const index = utc(day).getUTCDay();
+  return index ? `Thứ ${index + 1}` : "Chủ nhật";
+}
 export function relativeDay(day: string, today: string) {
   if (day === today) return "Hôm nay";
   if (day === shiftDay(today, -1)) return "Hôm qua";
