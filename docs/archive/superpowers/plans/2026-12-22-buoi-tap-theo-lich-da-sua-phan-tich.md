@@ -8,7 +8,7 @@
 
 **Tech Stack:** Express 4, Mongoose 8, Zod 3, Jest + Supertest + mongodb-memory-server; React 18, TanStack Query 5, Recharts 2, Vitest.
 
-**Spec:** `docs/superpowers/specs/2026-12-22-buoi-tap-theo-lich-da-sua-phan-tich-design.md`
+**Spec:** `docs/archive/superpowers/specs/2026-12-22-buoi-tap-theo-lich-da-sua-phan-tich-design.md`
 
 ## Global Constraints
 

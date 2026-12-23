@@ -16,7 +16,7 @@
 
 **Tech Stack:** React 18, React Router 6, TanStack Query 5, Vitest + Testing Library, CSS thuần.
 
-**Spec:** `docs/superpowers/specs/2026-12-22-so-bieu-do-tron-giao-dien-vu-tru-design.md`
+**Spec:** `docs/archive/superpowers/specs/2026-12-22-so-bieu-do-tron-giao-dien-vu-tru-design.md`
 
 ## Global Constraints
 

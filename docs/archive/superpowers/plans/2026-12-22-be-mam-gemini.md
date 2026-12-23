@@ -8,7 +8,7 @@
 
 **Tech Stack:** Express 4, zod 3, pino, jest + ts-jest, `@google/genai` 3.12 (`models.generateContent`).
 
-**Spec:** `docs/superpowers/specs/2026-12-22-be-mam-gemini-design.md`
+**Spec:** `docs/archive/superpowers/specs/2026-12-22-be-mam-gemini-design.md`
 
 ## Global Constraints
 

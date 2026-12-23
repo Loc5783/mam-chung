@@ -15,7 +15,7 @@
 
 **Tech Stack:** React 18, React Router 6 (BrowserRouter), TanStack Query 5, Vitest + Testing Library, CSS thuần.
 
-**Spec:** `docs/superpowers/specs/2026-12-22-lich-su-theo-tuan-bo-chay-bo-hieu-ung-design.md`
+**Spec:** `docs/archive/superpowers/specs/2026-12-22-lich-su-theo-tuan-bo-chay-bo-hieu-ung-design.md`
 
 ## Global Constraints
 

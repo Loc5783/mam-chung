@@ -8,7 +8,7 @@
 
 **Tech Stack:** Express 4, Mongoose 8, zod 3, `@anthropic-ai/sdk` 1.24.0 (already installed in `apps/api`), jest + supertest + mongodb-memory-server; React 18, TanStack Query 5, Vitest + Testing Library.
 
-**Spec:** `docs/superpowers/specs/2026-12-22-be-mam-ghi-ho-design.md`
+**Spec:** `docs/archive/superpowers/specs/2026-12-22-be-mam-ghi-ho-design.md`
 
 ## Global Constraints
 

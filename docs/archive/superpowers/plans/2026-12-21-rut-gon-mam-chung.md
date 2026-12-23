@@ -479,7 +479,7 @@ Test `workflows.test.ts` do B viết lại, nên A được phép bỏ qua riên
 
 ### Phiếu B2 — Test luồng, demo, tài liệu, triển khai
 
-**File được sửa:** `apps/api/src/tests/workflows.test.ts`, `scripts/**` trừ `render-server.cjs`, `README.md`, `docs/**` trừ `docs/superpowers/**`, `.env.example`, `.env.production.example`, `render.yaml`, `docker-compose*.yml`, `.github/**`.
+**File được sửa:** `apps/api/src/tests/workflows.test.ts`, `scripts/**` trừ `render-server.cjs`, `README.md`, `docs/**` trừ `docs/archive/superpowers/**`, `.env.example`, `.env.production.example`, `render.yaml`, `docker-compose*.yml`, `.github/**`.
 
 - [ ] `workflows.test.ts` gồm bốn luồng qua HTTP: đăng ký → ghi chi → tổng tháng → báo cáo; tạo mục tiêu → góp → hoàn tác; lưu buổi tạ và buổi chạy → lịch sử → tiến độ; tạo việc lặp → tick → có một việc kế tiếp. Mỗi luồng kiểm tra tài khoản thứ hai không thấy dữ liệu.
 - [ ] `seed-demo-local.cjs` chỉ dùng API mới và một tài khoản demo; giữ kiểm tra chỉ chạy ở loopback/development; chạy hai lần không nhân đôi. Chỉ viết và kiểm tra cú pháp, không chạy.
