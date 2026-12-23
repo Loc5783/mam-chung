@@ -86,6 +86,16 @@ Mỗi bước một commit: `task-05 bước 1/4: ...`. Viết test trước, th
 - Việc có hạn hôm nay nhiều hơn 20 (danh sách chia trang).
 - Việc lặp hằng tháng neo ngày 31.
 
+## Sửa sau review
+
+Một commit: `task-05 sửa sau review: ...`. Viết test trước, thấy test hỏng rồi mới sửa. Claude đã làm lại được cả hai lỗi đầu trên trình duyệt thật.
+
+1. `TodoList.tsx`: cuộn trang trong lúc đang kéo thì dòng lệch khỏi con trỏ và thả sai chỗ (con trỏ ở V11, việc vẫn nằm ở vị trí đầu). Tính vị trí có cộng độ cuộn của trang, kể cả khi chỉ cuộn mà không di chuột.
+2. `TodoList.tsx`: đang chờ lưu thứ tự mà bấm "Xem thêm" thì việc của trang 2 nhảy lên đầu danh sách, vì `indexOf` trả `-1`. Việc không có trong danh sách gửi đi phải nằm sau, giữ thứ tự cũ.
+3. `openapi.ts` của todos: mã 204 của `PUT /todos/order` đang ghi "Đã xóa". Đổi thành "Đã lưu thứ tự"; `DELETE` giữ nguyên.
+
+Không sửa: mất focus khi bấm ↑ ↓. Đã thử trên Chromium thật, cả lúc lưu lỗi, focus vẫn giữ đúng.
+
 ## Ghi chú
 
 Chỉ ghi: cách đã thử mà hỏng, lỗi còn lại, chỗ làm khác spec.

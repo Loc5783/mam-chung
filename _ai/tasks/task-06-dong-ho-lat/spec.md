@@ -41,7 +41,7 @@ Góc trên bên phải mọi trang có đồng hồ giờ, phút, giây. Số đ
 **Chỗ đứng và kiểu dáng**
 
 - Trong `Layout`, đặt ngay trước `<main>` và nằm ngoài `<main>`, vì mọi thứ trong `<main>` bị cho chạy hiệu ứng chuyển trang.
-- Là một hàng riêng căn phải, `position: sticky; top: 0`, chừa lề trái 232px cho thanh menu. Hàng này chiếm chỗ thật nên không che tiêu đề hay nút ở góc phải trang. Cuộn trang thì đồng hồ vẫn ở trên. Hàng có `pointer-events: none`.
+- Là một hàng riêng căn phải, `position: sticky; top: 0`, chừa lề trái 232px cho thanh menu. Hàng này chiếm chỗ thật nên không che tiêu đề hay nút ở góc phải trang. Cuộn trang thì đồng hồ vẫn ở trên. Hàng có nền đặc cùng màu nền trang (`--night`), để nội dung cuộn xuống dưới hàng này chứ không nằm lẫn với số.
 - `z-index: 9`: dưới thanh menu (10), hộp thoại (40) và thông báo (50).
 - Theo màu Đêm tím có sẵn: nền thẻ `--raised`, viền `--line`, chữ `--ink`, phông `--display`, chữ số rộng bằng nhau. Dấu `:` dùng `--accent` để đổi màu theo trang. Thẻ cao khoảng 40px.
 - Màn hình từ 760px trở xuống: lề trái 0, thẻ nhỏ hơn (khoảng 28px), ẩn phần giây. Trang không cuộn ngang ở 375px.
@@ -66,6 +66,18 @@ Mỗi bước một commit: `task-06 bước 1/3: ...`. Viết test trước, th
 - Để tab ẩn vài phút rồi mở lại: có đúng giờ ngay không.
 - Tắt hiệu ứng: có số nào hiện nửa cũ nửa mới không.
 - Các test cũ có dùng giờ giả có bị đồng hồ làm treo không.
+
+## Sửa sau review
+
+Một commit: `task-06 sửa sau review: ...`. Lỗi do spec cũ, không phải do code.
+
+1. `clock.css`: ở Chi tiêu, cuộn khoảng 95px thì đồng hồ đè lên nút "Ghi khoản mới".
+   - Cho `.flip-clock` nền đặc `--night` và lề dưới khoảng 10px. Lúc chưa cuộn, hàng này phải liền với nền trang, không thấy viền hay mảng khác màu.
+   - Bỏ `pointer-events: none`, để không bấm nhầm vào nút đang nằm khuất dưới hàng.
+   - Thêm `scroll-padding-top` cho trang bằng chiều cao hàng, để khi dùng phím Tab, ô đang chọn không bị khuất.
+2. Thử lại bằng `npm run build` rồi `npm run qa:local` ở 1280px và 375px, lúc chưa cuộn và lúc đã cuộn, ở Chi tiêu và Cài đặt.
+
+Không sửa: số lật lại một lần khi tắt rồi bật hiệu ứng trước lần đổi số kế tiếp. Rất nhẹ, tự đúng sau nửa giây.
 
 ## Ghi chú
 
