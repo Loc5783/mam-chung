@@ -81,6 +81,22 @@ Mỗi bước một commit: `task-07 bước 1/4: ...`. Viết test trước, th
 - Việc đang chạy qua nửa đêm và sang "Hết hạn".
 - Xóa việc đang chạy.
 
+## Sửa sau review
+
+Gemini nêu 3 lỗi, Claude đã đối chiếu với code: đúng cả ba. Viết test hỏng trước rồi mới sửa. Một commit: `task-07 sửa sau review: ...`.
+
+1. **Dừng rồi chạy lại ngay thì đồng hồ quên phần vừa lưu** (`timer.ts`). Đã tái hiện trên trình duyệt: việc đã làm 4 giây, chạy lại thì `before` là 0.
+   - Nhớ `timeSpentSeconds` trong phản hồi của `POST /time` theo id việc. Khi bắt đầu chạy, `before` lấy số lớn hơn giữa số vừa nhớ và `next.timeSpentSeconds`. Số này chỉ tăng nên lấy số lớn hơn là đúng.
+   - Test: `POST` trả `timeSpentSeconds: 120`, gọi `changeTimer` chạy lại với `todo` cũ (0) thì `before` phải là 120.
+2. **Bấm nút khác trong lúc đang lưu giờ thì bị bỏ qua im lặng, hoặc lỗi 409** (`timer.ts`, `TodoList.tsx`, `FlipClock.tsx`).
+   - Cho giao diện biết khi nào đang lưu giờ, ví dụ hook `useTimerSaving()`. Trong lúc đó `busy` của `TodoList` là đúng, nên ô tick, ▶, ngôi sao và tay nắm đều khóa. Nút dừng trên đồng hồ cũng khóa.
+   - Tick việc đang chạy: ô hiện dấu chọn ngay khi bấm. Lưu giờ lỗi thì bỏ dấu chọn. Tiếng và pháo giấy vẫn chỉ có sau khi lưu giờ xong.
+   - Lưu xong hay lỗi đều phải mở khóa lại.
+   - Test: giữ `POST /time` chưa trả lời, kiểm tra các nút bị khóa; trả lời xong thì mở và tick được. Thêm một test cho lúc lưu lỗi.
+3. **`openapi.ts`**: bỏ `timeSpentSeconds` khỏi `TodoSummary`, API không trả trường này ở đó.
+
+Không sửa: mất mạng đúng lúc máy chủ vừa lưu xong thì lần dừng sau cộng trùng đoạn đó. Rất hiếm, và muốn chặn phải thêm trường mới trong dữ liệu.
+
 ## Ghi chú
 
 Chỉ ghi: cách đã thử mà hỏng, lỗi còn lại, chỗ làm khác spec.
