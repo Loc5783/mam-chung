@@ -1,3 +1,7 @@
+html:has(.flip-clock) {
+  scroll-padding-top: 62px;
+}
+
 .flip-clock {
   position: sticky;
   top: 0;
@@ -5,8 +9,8 @@
   display: flex;
   justify-content: flex-end;
   margin-left: 232px;
-  padding: 12px 36px 0;
-  pointer-events: none;
+  padding: 12px 36px 10px;
+  background: var(--night);
 }
 
 .flip-digits {
@@ -129,9 +133,13 @@
 }
 
 @media (max-width: 760px) {
+  html:has(.flip-clock) {
+    scroll-padding-top: 48px;
+  }
+
   .flip-clock {
     margin-left: 0;
-    padding: 10px 16px 0;
+    padding: 10px 16px 10px;
   }
 
   .flip-clock .flip-digits {
