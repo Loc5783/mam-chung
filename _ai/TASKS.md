@@ -2,18 +2,18 @@
 
 Trạng thái: TODO, DOING, REVIEW, DONE. Người làm, Dự phòng, Review ghi Claude, Codex hoặc Gemini.
 
-| Task                                   | Người làm | Dự phòng | Review | Nhánh | Trạng thái |
-| -------------------------------------- | --------- | -------- | ------ | ----- | ---------- |
-| task-01 Đưa bản mới lên GitHub và main |           |          |        |       | TODO       |
-| task-02 Sửa các lỗi nhỏ đã biết        |           |          |        |       | TODO       |
-| task-03 Sửa phiên bản Node tối thiểu   |           |          |        |       | TODO       |
-| task-04 Đưa web lên mạng               |           |          |        |       | TODO       |
+| Task                                   | Người làm | Dự phòng | Review | Nhánh       | Trạng thái |
+| -------------------------------------- | --------- | -------- | ------ | ----------- | ---------- |
+| task-01 Đưa bản mới lên GitHub và main | Claude    |          |        | sap-xep-lai | DONE       |
+| task-02 Sửa các lỗi nhỏ đã biết        |           |          |        |             | TODO       |
+| task-03 Sửa phiên bản Node tối thiểu   |           |          |        |             | TODO       |
+| task-04 Đưa web lên mạng               |           |          |        |             | TODO       |
 
-Các task này chưa có spec. Claude viết spec trước khi giao.
+Task-02 đến task-04 chưa có spec. Claude viết spec trước khi giao.
 
 ## Mô tả ngắn
 
-**task-01.** `main` là bản cũ từ tháng 10. Bản mới nằm ở nhánh `night-ui` và `sap-xep-lai`, mới chỉ có trên máy. PR số 1 (`simplify/main` vào `main`) còn mở và đã nằm trong bản mới. Nhánh mặc định trên GitHub đang là `codex/mam-chung`. **Chưa xong task này thì đừng tạo nhánh từ `main`.**
+**task-01.** Đã gộp vào `main` ngày 2026-12-23. Còn một việc chỉ chủ dự án làm được: đổi nhánh mặc định trên GitHub từ `codex/mam-chung` sang `main`.
 
 **task-02.** Ghi lại từ các lần làm trước, cần kiểm lại trước khi sửa:
 
