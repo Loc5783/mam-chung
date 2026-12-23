@@ -1,4 +1,5 @@
 import { memo, useLayoutEffect, useRef } from "react";
+import "./clock.css";
 
 export const FlipDigits = memo(function FlipDigits({
   value,

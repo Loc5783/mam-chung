@@ -1,0 +1,149 @@
+.flip-clock {
+  position: sticky;
+  top: 0;
+  z-index: 9;
+  display: flex;
+  justify-content: flex-end;
+  margin-left: 232px;
+  padding: 12px 36px 0;
+  pointer-events: none;
+}
+
+.flip-digits {
+  --card-w: 30px;
+  --card-h: 40px;
+  --card-r: 8px;
+  --card-font: 1.45rem;
+  --card-perspective: 160px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: var(--card-font);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  user-select: none;
+}
+
+.flip-digits > :not(.flip-digit) {
+  padding-inline: 1px;
+  color: var(--accent);
+  font-weight: 800;
+  transition: color 0.3s;
+}
+
+.flip-digit {
+  position: relative;
+  width: var(--card-w);
+  height: var(--card-h);
+  border-radius: var(--card-r);
+  background: var(--deep);
+  box-shadow: 0 6px 14px -6px rgb(7 4 20 / 0.75);
+}
+
+.flip-old {
+  position: absolute;
+  inset: 0;
+}
+
+.flip-digit::before,
+.flip-digit::after,
+.flip-old::before,
+.flip-old::after {
+  content: attr(data-digit);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding-top: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--card-r);
+  background: var(--raised);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
+  backface-visibility: hidden;
+}
+
+.flip-digit::before,
+.flip-old::before {
+  clip-path: inset(0 0 calc(50% + 0.75px) 0);
+}
+
+.flip-digit::after,
+.flip-old::after {
+  clip-path: inset(calc(50% + 0.75px) 0 0 0);
+}
+
+.flip-digit::before {
+  z-index: 1;
+}
+
+.flip-old::after {
+  z-index: 1;
+  opacity: 0;
+  animation: flip-hold 0.5s;
+}
+
+.flip-old::before {
+  z-index: 2;
+  opacity: 0;
+  transform: perspective(var(--card-perspective)) rotateX(-90deg);
+  animation: flip-top 0.25s ease-in;
+}
+
+.flip-digit::after {
+  z-index: 3;
+}
+
+.flip-digit:has(.flip-old)::after {
+  animation: flip-bottom 0.5s ease-out;
+}
+
+@keyframes flip-top {
+  from {
+    opacity: 1;
+    transform: perspective(var(--card-perspective)) rotateX(0deg);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(var(--card-perspective)) rotateX(-90deg);
+  }
+}
+
+@keyframes flip-bottom {
+  0%,
+  50% {
+    transform: perspective(var(--card-perspective)) rotateX(90deg);
+  }
+  100% {
+    transform: perspective(var(--card-perspective)) rotateX(0deg);
+  }
+}
+
+@keyframes flip-hold {
+  from,
+  to {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 760px) {
+  .flip-clock {
+    margin-left: 0;
+    padding: 10px 16px 0;
+  }
+
+  .flip-clock .flip-digits {
+    --card-w: 21px;
+    --card-h: 28px;
+    --card-r: 6px;
+    --card-font: 1.02rem;
+    --card-perspective: 112px;
+    gap: 3px;
+  }
+
+  .flip-clock .flip-digits > :nth-last-child(-n + 3) {
+    display: none;
+  }
+}

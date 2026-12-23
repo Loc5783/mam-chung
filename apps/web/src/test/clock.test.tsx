@@ -1,8 +1,21 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { App } from "../app/App";
 import { FlipClock } from "../components/clock/FlipClock";
 import { FlipDigits } from "../components/clock/FlipDigits";
 import { Profile, useAuthStore } from "../features/auth/store";
+import { apiClient } from "../lib/apiClient";
+import { fakeGet } from "./fakeApi";
+
+vi.mock("../lib/apiClient", async () => {
+  const actual =
+    await vi.importActual<typeof import("../lib/apiClient")>(
+      "../lib/apiClient",
+    );
+  return { ...actual, restoreSession: vi.fn() };
+});
 
 function digits(container: HTMLElement) {
   return Array.from(container.querySelectorAll<HTMLElement>(".flip-digit"))
@@ -137,5 +150,48 @@ describe("FlipClock", () => {
 
     act(() => vi.advanceTimersByTime(600));
     expect(digits(clock)).toBe("094626");
+  });
+});
+
+describe("Đồng hồ trong Layout", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    useAuthStore.getState().clear();
+  });
+
+  function renderLayout(path: string, signedIn: boolean) {
+    vi.spyOn(apiClient, "get").mockImplementation(fakeGet);
+    if (signedIn) useAuthStore.getState().setSession("token", profile);
+    else useAuthStore.getState().clear();
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter
+          initialEntries={[path]}
+          future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+        >
+          <App />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+  }
+
+  it("trang đăng nhập không có đồng hồ", () => {
+    renderLayout("/login", false);
+    expect(
+      screen.getByRole("button", { name: "Đăng nhập" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: /^Bây giờ là / })).toBeNull();
+  });
+
+  it("đặt ngay trước main và nằm ngoài main khi đã đăng nhập", async () => {
+    renderLayout("/", true);
+    await screen.findByRole("heading", { name: "Tổng quan" });
+    const clock = screen.getByRole("img", { name: /^Bây giờ là / });
+    const main = document.querySelector("main")!;
+    expect(main).not.toContainElement(clock);
+    expect(clock.nextElementSibling).toBe(main);
   });
 });

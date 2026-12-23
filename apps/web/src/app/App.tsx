@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { Card, Skeleton, Toast } from "../components/ui";
 import { BrandMark } from "../components/ui/BrandMark";
+import { FlipClock } from "../components/clock/FlipClock";
 import { Starfield } from "../components/fun/Starfield";
 import { play } from "../lib/fun";
 import { PageBoundary, RouteFocus } from "../components/ui/PageBoundary";
@@ -93,6 +94,7 @@ function Layout() {
           Chạm vào <b>Bé Mầm</b> ở giữa vòng tròn để xem biểu cảm vui nhộn nhé!
         </div>
       </aside>
+      <FlipClock />
       <main ref={main} id="main-content" tabIndex={-1}>
         <PageBoundary key={pathname}>
           <Suspense fallback={<Skeleton />}>
