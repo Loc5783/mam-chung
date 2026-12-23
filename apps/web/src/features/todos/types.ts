@@ -2,6 +2,8 @@ export type Recurrence = "none" | "daily" | "weekly" | "monthly";
 export type Todo = {
   id: string;
   title: string;
+  estimateMinutes: number | null;
+  timeSpentSeconds: number;
   deadline: string | null;
   important: boolean;
   recurrence: Recurrence;

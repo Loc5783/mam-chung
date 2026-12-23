@@ -12,6 +12,14 @@ import { useAuthStore } from "../features/auth/store";
 import TodosPage from "../features/todos/TodosPage";
 import { apiClient } from "../lib/apiClient";
 import { useEntrance } from "../lib/motion";
+import {
+  changeTimer,
+  readTimer,
+  elapsed,
+  useTimer,
+} from "../features/todos/timer";
+import { useUiStore } from "../app/store";
+import { renderHook } from "@testing-library/react";
 import { todo } from "./fakeApi";
 
 afterEach(() => {
@@ -175,3 +183,69 @@ it.each([0, 60, 120])(
     );
   },
 );
+
+it("khôi phục giờ theo tài khoản, đổi việc và chỉ lưu một lần khi dừng nhanh", async () => {
+  vi.useFakeTimers();
+  try {
+    const post = vi.spyOn(apiClient, "post").mockResolvedValue({ data: {} });
+    await changeTimer("qa", null, { ...todo, timeSpentSeconds: 10 });
+    vi.advanceTimersByTime(2100);
+    const first = readTimer("qa")!;
+    expect(first.before + elapsed(first)).toBe(12);
+    expect(readTimer("other")).toBeNull();
+    await changeTimer("qa", first, { ...todo, id: "next" });
+    expect(post).toHaveBeenCalledWith("/todos/t1/time", { seconds: 2 });
+    const next = readTimer("qa")!;
+    vi.advanceTimersByTime(13 * 3600000);
+    await Promise.all([changeTimer("qa", next), changeTimer("qa", next)]);
+    expect(post).toHaveBeenLastCalledWith("/todos/next/time", {
+      seconds: 43200,
+    });
+    await changeTimer("qa", next);
+    expect(readTimer("qa")).toBeNull();
+    expect(post).toHaveBeenCalledTimes(2);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+it("lỗi mạng giữ giờ, 404 bỏ việc và dưới một giây không gửi", async () => {
+  vi.useFakeTimers();
+  try {
+    const post = vi
+      .spyOn(apiClient, "post")
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockRejectedValueOnce({ isAxiosError: true, response: { status: 404 } });
+    await changeTimer("qa", null, todo);
+    await changeTimer("qa", readTimer("qa"));
+    expect(post).not.toHaveBeenCalled();
+    await changeTimer("qa", null, todo);
+    vi.advanceTimersByTime(1500);
+    const first = readTimer("qa")!;
+    expect(await changeTimer("qa", first, { ...todo, id: "next" })).toBe(false);
+    expect(readTimer("qa")).toEqual(first);
+    vi.advanceTimersByTime(1000);
+    await changeTimer("qa", first);
+    expect(post).toHaveBeenLastCalledWith("/todos/t1/time", { seconds: 2 });
+    expect(readTimer("qa")).toBeNull();
+    expect(useUiStore.getState().toast).toBe("Việc này đã bị xóa.");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+it("đồng bộ khi tab khác dừng, bỏ qua lệnh dừng cũ", async () => {
+  open();
+  const post = vi.spyOn(apiClient, "post");
+  await changeTimer("u", null, todo);
+  const { result } = renderHook(() => useTimer());
+  const running = result.current!;
+  expect(running.todoId).toBe(todo.id);
+  act(() => {
+    localStorage.removeItem("mam-chung-timer:u");
+    window.dispatchEvent(
+      new StorageEvent("storage", { key: "mam-chung-timer:u" }),
+    );
+  });
+  expect(result.current).toBeNull();
+  await changeTimer("u", running);
+  expect(post).not.toHaveBeenCalled();
+});
