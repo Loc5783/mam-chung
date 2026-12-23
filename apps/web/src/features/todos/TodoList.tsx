@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { GripVertical, Repeat, Star } from "lucide-react";
 import {
@@ -104,7 +104,9 @@ function TodoForm({ todo, onClose }: { todo: Todo; onClose: () => void }) {
 type Drag = {
   from: number;
   start: number;
-  offset: number;
+  clientY: number;
+  startScroll: number;
+  scroll: number;
   boxes: DOMRect[];
   pointer: number;
   ids: string;
@@ -115,7 +117,8 @@ function dropIndex(drag: Drag, y: number) {
   return index < 0 ? drag.boxes.length - 1 : index;
 }
 function displacement(drag: Drag, index: number) {
-  const { from, offset, boxes } = drag;
+  const { from, boxes } = drag;
+  const offset = drag.clientY - drag.start + drag.scroll - drag.startScroll;
   const to = dropIndex(drag, drag.start + offset);
   if (index === from) return offset;
   if (index > from && index <= to) return -boxes[from].height;
@@ -139,9 +142,23 @@ export function TodoList({
   const ids = items.map((item) => item.id);
   const signature = ids.join(",");
   const active = drag?.ids === signature ? drag : null;
+  const dragging = !!active;
+  useEffect(() => {
+    if (!dragging) return;
+    const onScroll = () => {
+      const scroll = window.scrollY;
+      setDrag((current) => (current ? { ...current, scroll } : null));
+    };
+    window.addEventListener("scroll", onScroll);
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [dragging]);
   const pending = order.isPending ? order.variables : undefined;
+  const ranks = new Map(pending?.map((id, index) => [id, index]));
   const rows = pending
-    ? [...items].sort((a, b) => pending.indexOf(a.id) - pending.indexOf(b.id))
+    ? [...items].sort(
+        (a, b) =>
+          (ranks.get(a.id) ?? ranks.size) - (ranks.get(b.id) ?? ranks.size),
+      )
     : items;
   function move(from: number, to: number) {
     if (busy || from === to || to < 0 || to >= ids.length || to >= 200) return;
@@ -219,7 +236,9 @@ export function TodoList({
                   setDrag({
                     from: index,
                     start: event.clientY,
-                    offset: 0,
+                    clientY: event.clientY,
+                    startScroll: window.scrollY,
+                    scroll: window.scrollY,
                     boxes,
                     pointer: event.pointerId,
                     ids: signature,
@@ -227,13 +246,22 @@ export function TodoList({
                 }}
                 onPointerMove={(event) => {
                   if (!active || event.pointerId !== active.pointer) return;
-                  const offset = event.clientY - active.start;
-                  setDrag({ ...active, offset });
+                  setDrag({
+                    ...active,
+                    clientY: event.clientY,
+                    scroll: window.scrollY,
+                  });
                 }}
                 onPointerUp={(event) => {
                   if (active && event.pointerId === active.pointer) {
                     setDrag(null);
-                    move(active.from, dropIndex(active, event.clientY));
+                    move(
+                      active.from,
+                      dropIndex(
+                        active,
+                        event.clientY + window.scrollY - active.startScroll,
+                      ),
+                    );
                   }
                 }}
                 onLostPointerCapture={() => setDrag(null)}

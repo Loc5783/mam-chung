@@ -18,7 +18,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
-function open() {
+function open(more = false) {
   useAuthStore.getState().setSession("token", {
     id: "u",
     email: "u@example.test",
@@ -33,7 +33,7 @@ function open() {
     overdue: false,
   }));
   vi.spyOn(apiClient, "get").mockResolvedValue({
-    data: { items, total: 3, page: 1, limit: 20 },
+    data: { items, total: more ? 5 : 3, page: 1, limit: 3 },
   });
   const put = vi.spyOn(apiClient, "put");
   render(
@@ -115,28 +115,63 @@ it("không chạy hiệu ứng xuất hiện khi di chuyển dòng", async () =>
   }
 });
 
-it("thả đúng giữa dòng cuối thì chuyển xuống cuối", async () => {
-  const put = open().mockResolvedValue({ data: null });
-  const handles = await screen.findAllByLabelText(/^Đổi thứ tự:/);
-  handles.forEach((handle, i) => {
-    vi.spyOn(handle.closest("li")!, "getBoundingClientRect").mockReturnValue(
-      new DOMRect(0, 60 * i, 300, 60),
-    );
-  });
-  const handle = handles[0];
-  handle.setPointerCapture = vi.fn();
-  vi.stubGlobal(
-    "PointerEvent",
-    class extends MouseEvent {
-      isPrimary = true;
-      pointerId = 1;
+it("giữ trang sau ở cuối khi xem thêm trong lúc lưu", async () => {
+  const put = open(true).mockImplementation(() => new Promise(() => {}));
+  const handle = await screen.findByLabelText("Đổi thứ tự: B");
+  handle.focus();
+  await userEvent.keyboard("{ArrowUp}");
+  await waitFor(() => expect(put).toHaveBeenCalled());
+  vi.mocked(apiClient.get).mockResolvedValueOnce({
+    data: {
+      items: ["D", "E"].map((id) => ({ ...todo, id, title: id })),
+      page: 2,
+      total: 5,
+      limit: 3,
     },
-  );
-  fireEvent.pointerDown(handle, { clientY: 30 });
-  fireEvent.pointerMove(handle, { clientY: 150 });
-  expect(put).not.toHaveBeenCalled();
-  fireEvent.pointerUp(handle, { clientY: 150 });
-  await waitFor(() =>
-    expect(put).toHaveBeenCalledWith("/todos/order", { ids: ["B", "C", "A"] }),
-  );
+  });
+  await userEvent.click(screen.getByRole("button", { name: "Xem thêm" }));
+  await screen.findByLabelText("Đổi thứ tự: E");
+  expect(
+    screen
+      .getAllByLabelText(/^Đổi thứ tự:/)
+      .map((el) => el.getAttribute("aria-label")?.slice(-1)),
+  ).toEqual([..."BACDE"]);
 });
+
+it.each([0, 60, 120])(
+  "thả đúng giữa dòng cuối sau khi cuộn %i px",
+  async (scroll) => {
+    const put = open().mockResolvedValue({ data: null });
+    const handles = await screen.findAllByLabelText(/^Đổi thứ tự:/);
+    handles.forEach((handle, i) => {
+      vi.spyOn(handle.closest("li")!, "getBoundingClientRect").mockReturnValue(
+        new DOMRect(0, 60 * i, 300, 60),
+      );
+    });
+    const handle = handles[0];
+    handle.setPointerCapture = vi.fn();
+    vi.stubGlobal(
+      "PointerEvent",
+      class extends MouseEvent {
+        isPrimary = true;
+        pointerId = 1;
+      },
+    );
+    vi.stubGlobal("scrollY", 100);
+    fireEvent.pointerDown(handle, { clientY: 30 });
+    const clientY = 150 - scroll;
+    if (scroll !== 120) fireEvent.pointerMove(handle, { clientY });
+    vi.stubGlobal("scrollY", 100 + scroll);
+    fireEvent.scroll(window);
+    expect(handle.closest("li")).toHaveStyle({
+      transform: "translateY(120px)",
+    });
+    expect(put).not.toHaveBeenCalled();
+    fireEvent.pointerUp(handle, { clientY });
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith("/todos/order", {
+        ids: ["B", "C", "A"],
+      }),
+    );
+  },
+);

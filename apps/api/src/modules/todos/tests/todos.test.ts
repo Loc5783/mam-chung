@@ -14,6 +14,7 @@ import { mongoUserAccess } from "../../../core/users";
 import { RefreshToken } from "../../auth/model";
 import { User } from "../../users/model";
 import { TodoTask, todoModels } from "../models";
+import { todoPaths } from "../openapi";
 import { nextDeadline } from "../recurrence";
 import { MongoTodoRepository } from "../todo.repository";
 import { TodoService } from "../todo.service";
@@ -626,4 +627,13 @@ it("persists order across pages and recurring days without changing revisions", 
       .send({ ids });
   await put([first.id]).expect(204);
   await put([first.id, first.id]).expect(400);
+});
+
+it("describes the two 204 responses separately", () => {
+  expect(todoPaths["/todos/order"].put.responses[204].description).toBe(
+    "Đã lưu thứ tự",
+  );
+  expect(todoPaths["/todos/{id}"].delete.responses[204].description).toBe(
+    "Đã xóa",
+  );
 });

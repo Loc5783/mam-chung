@@ -26,6 +26,7 @@ function op(
   parameters: unknown[] = [],
   input?: string,
   code = 200,
+  description = "Thành công",
 ) {
   return {
     tags: ["Việc cần làm"],
@@ -37,7 +38,7 @@ function op(
       : {}),
     responses: {
       [code]: {
-        description: code === 204 ? "Đã xóa" : "Thành công",
+        description,
         ...(code === 204 ? {} : { content: content(result) }),
       },
       400: { description: "Dữ liệu không hợp lệ" },
@@ -186,7 +187,14 @@ export const todoPaths = {
     post: op("Tạo việc cần làm", ref("Todo"), [], "TodoCreateInput", 201),
   },
   "/todos/order": {
-    put: op("Xếp thứ tự việc hôm nay", {}, [], "TodoOrderInput", 204),
+    put: op(
+      "Xếp thứ tự việc hôm nay",
+      {},
+      [],
+      "TodoOrderInput",
+      204,
+      "Đã lưu thứ tự",
+    ),
   },
   "/todos/{id}": {
     patch: op(
@@ -195,7 +203,14 @@ export const todoPaths = {
       [idParam],
       "TodoUpdateInput",
     ),
-    delete: op("Xóa việc cần làm", {}, [idParam], "TodoRevisionInput", 204),
+    delete: op(
+      "Xóa việc cần làm",
+      {},
+      [idParam],
+      "TodoRevisionInput",
+      204,
+      "Đã xóa",
+    ),
   },
   "/todos/{id}/complete": {
     post: op(
