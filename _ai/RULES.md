@@ -22,6 +22,7 @@ Mầm Chung là web cá nhân cho một người dùng: sổ chi tiêu, tập lu
 - `npm test`: toàn bộ test, dùng cơ sở dữ liệu tạm, không đụng dữ liệu thật.
 - `npm run lint`, `npm run build`, `npm run format:check`.
 - Chạy một file: `npm test -w @mam-chung/api -- <đường dẫn> --coverage=false` hoặc `npm test -w @mam-chung/web -- <đường dẫn>`.
+- Đừng chạy `npm run build` cùng lúc với test giao diện: máy quá tải làm vài bài báo lỗi giả. Test lỗi thì chạy riêng lại một lần trước khi kết luận.
 - Trước khi nhắn "xong", cả bốn lệnh `npm test`, `lint`, `build`, `format:check` phải đạt.
 
 ## Quyền sửa
@@ -41,7 +42,7 @@ Nhánh chính là `main`.
 2. Tạo nhánh cho task từ nhánh chính, tên như `task-01-ten-ngan`.
 3. AI làm theo spec. Xong bước nào commit bước đó: `task-01 bước 1/3: ...`.
 4. Làm xong thì nhắn "xong", không viết báo cáo.
-5. AI khác chạy test rồi review.
+5. AI khác chạy test rồi review. Người review không sửa file, chỉ liệt kê lỗi kèm file và dòng.
 6. Chủ dự án duyệt.
 7. Gộp vào nhánh chính, chuyển DONE trong `TASKS.md`, chuyển thư mục task vào `_ai/archive/`.
 
@@ -63,3 +64,5 @@ Việc nhỏ chủ dự án nhờ thẳng thì làm luôn, không cần tạo ta
 4. Chạy test.
 5. Đổi người làm trong `TASKS.md` (Claude hoặc chủ dự án đổi).
 6. Làm tiếp từ bước đang dở.
+
+Nếu Claude bị ngắt: AI khác đọc file này và `TASKS.md` để điều phối tạm, khi chủ dự án yêu cầu.
