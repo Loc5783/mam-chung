@@ -84,7 +84,7 @@ export default function HomePage() {
   const [sound, setSound] = useSound();
   const [helper, setHelper] = useState(false);
   const last = training.data?.last;
-  const left = todos.data ? todos.data.today + todos.data.overdue : 0;
+  const left = todos.data?.today ?? 0;
   const finished = done ?? 0;
   const weekday = new Date(`${today}T00:00:00Z`).toLocaleDateString("vi-VN", {
     weekday: "long",
@@ -180,7 +180,7 @@ export default function HomePage() {
                           detail:
                             `Hôm nay đã xong ${finished} việc` +
                             (tasks.overdue
-                              ? `, còn ${tasks.overdue} việc quá hạn`
+                              ? `, còn ${tasks.overdue} việc hết hạn`
                               : ""),
                           part: finished ? finished / (finished + left) : 0,
                         },

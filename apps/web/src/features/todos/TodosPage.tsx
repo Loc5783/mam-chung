@@ -14,14 +14,16 @@ import { TodoList } from "./TodoList";
 import { TodoStats } from "./TodoStats";
 import { Todo, TodoView } from "./types";
 const views = [
+  ["stats", "Biểu đồ"],
   ["today", "Hôm nay"],
   ["open", "Tất cả"],
+  ["expired", "Hết hạn"],
   ["done", "Đã xong"],
-  ["stats", "Biểu đồ"],
 ] as const;
 const empty: Record<TodoView, string> = {
   today: "Hôm nay không còn việc nào.",
   open: "Không còn việc nào chưa xong.",
+  expired: "Không có việc nào hết hạn.",
   done: "Chưa có việc nào đã xong.",
 };
 function TodoPages({ view }: { view: TodoView }) {
@@ -34,7 +36,7 @@ function TodoPages({ view }: { view: TodoView }) {
           const items = data.pages.flatMap((p) => p.items);
           return items.length ? (
             <>
-              <TodoList items={items} />
+              <TodoList key={view} items={items} sortable={view === "today"} />
               <MoreButton query={todos} />
             </>
           ) : (

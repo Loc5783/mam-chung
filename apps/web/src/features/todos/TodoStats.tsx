@@ -42,7 +42,7 @@ function Stats({ data, range }: { data: TodoStatsData; range: Days }) {
     { name: "Chưa làm", value: open, color: chartColors.open },
   ].filter((p) => p.value > 0);
   const waiting = [
-    { name: "Quá hạn", value: overdue, color: chartColors.open },
+    { name: "Hết hạn", value: overdue, color: chartColors.open },
     { name: "Hạn hôm nay", value: today, color: "#c98a1b" },
     { name: "Chưa tới hạn", value: upcoming, color: "#8b6fe8" },
     { name: "Không đặt hạn", value: noDeadline, color: "#a99fd0" },
@@ -73,7 +73,7 @@ function Stats({ data, range }: { data: TodoStatsData; range: Days }) {
             <dt>Chưa làm</dt>
             <dd>
               <CountUp value={open} format={(v) => count(Math.round(v))} />
-              {overdue > 0 && <small>{overdue} việc đã quá hạn</small>}
+              {overdue > 0 && <small>{overdue} việc hết hạn</small>}
             </dd>
           </div>
           <div className="stat">

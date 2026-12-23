@@ -2353,3 +2353,36 @@ select.auto-width {
   animation: none !important;
   transition: none !important;
 }
+
+.todo-grip {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 44px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.todo-grip:hover,
+.todo-grip:focus-visible {
+  color: var(--accent);
+}
+.rows.todo-sorting > li {
+  transition: transform 0.18s ease;
+}
+.rows.todo-sorting > .todo-dragging {
+  position: relative;
+  z-index: 1;
+  background: var(--raised);
+  border-color: var(--accent);
+  box-shadow: 0 8px 20px #0004;
+  transition: none;
+}
+.todo-dragging .todo-grip {
+  cursor: grabbing;
+}

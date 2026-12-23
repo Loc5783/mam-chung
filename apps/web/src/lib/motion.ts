@@ -186,10 +186,14 @@ export function useEntrance<T extends HTMLElement>() {
     };
     enter(root.children);
     const observer = new MutationObserver((records) => {
+      const removed = new Set(
+        records.flatMap((record) => Array.from(record.removedNodes)),
+      );
       const added: Element[] = [];
       for (const record of records)
         for (const node of record.addedNodes)
-          if (node instanceof Element && reachable(node)) added.push(node);
+          if (node instanceof Element && !removed.has(node) && reachable(node))
+            added.push(node);
       if (added.length) enter(added);
     });
     observer.observe(root, { childList: true, subtree: true });
