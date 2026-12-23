@@ -103,7 +103,6 @@ function TodoForm({ todo, onClose }: { todo: Todo; onClose: () => void }) {
 }
 type Drag = {
   from: number;
-  to: number;
   start: number;
   offset: number;
   boxes: DOMRect[];
@@ -111,8 +110,13 @@ type Drag = {
   ids: string;
 };
 
+function dropIndex(drag: Drag, y: number) {
+  const index = drag.boxes.findIndex((row) => y < row.bottom);
+  return index < 0 ? drag.boxes.length - 1 : index;
+}
 function displacement(drag: Drag, index: number) {
-  const { from, to, offset, boxes } = drag;
+  const { from, offset, boxes } = drag;
+  const to = dropIndex(drag, drag.start + offset);
   if (index === from) return offset;
   if (index > from && index <= to) return -boxes[from].height;
   if (index < from && index >= to) return boxes[from].height;
@@ -214,7 +218,6 @@ export function TodoList({
                   ).slice(0, 200);
                   setDrag({
                     from: index,
-                    to: index,
                     start: event.clientY,
                     offset: 0,
                     boxes,
@@ -225,21 +228,12 @@ export function TodoList({
                 onPointerMove={(event) => {
                   if (!active || event.pointerId !== active.pointer) return;
                   const offset = event.clientY - active.start;
-                  const box = active.boxes[active.from];
-                  const center = box.top + box.height / 2 + offset;
-                  let to = active.from;
-                  active.boxes.forEach((row, i) => {
-                    const middle = row.top + row.height / 2;
-                    if (i < active.from && center < middle)
-                      to = Math.min(to, i);
-                    if (i > active.from && center > middle) to = i;
-                  });
-                  setDrag({ ...active, to, offset });
+                  setDrag({ ...active, offset });
                 }}
                 onPointerUp={(event) => {
                   if (active && event.pointerId === active.pointer) {
                     setDrag(null);
-                    move(active.from, active.to);
+                    move(active.from, dropIndex(active, event.clientY));
                   }
                 }}
                 onLostPointerCapture={() => setDrag(null)}

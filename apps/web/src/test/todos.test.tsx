@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, act } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  act,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { useAuthStore } from "../features/auth/store";
@@ -107,4 +113,30 @@ it("không chạy hiệu ứng xuất hiện khi di chuyển dòng", async () =>
   } finally {
     delete (Element.prototype as { animate?: unknown }).animate;
   }
+});
+
+it("thả đúng giữa dòng cuối thì chuyển xuống cuối", async () => {
+  const put = open().mockResolvedValue({ data: null });
+  const handles = await screen.findAllByLabelText(/^Đổi thứ tự:/);
+  handles.forEach((handle, i) => {
+    vi.spyOn(handle.closest("li")!, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, 60 * i, 300, 60),
+    );
+  });
+  const handle = handles[0];
+  handle.setPointerCapture = vi.fn();
+  vi.stubGlobal(
+    "PointerEvent",
+    class extends MouseEvent {
+      isPrimary = true;
+      pointerId = 1;
+    },
+  );
+  fireEvent.pointerDown(handle, { clientY: 30 });
+  fireEvent.pointerMove(handle, { clientY: 150 });
+  expect(put).not.toHaveBeenCalled();
+  fireEvent.pointerUp(handle, { clientY: 150 });
+  await waitFor(() =>
+    expect(put).toHaveBeenCalledWith("/todos/order", { ids: ["B", "C", "A"] }),
+  );
 });
