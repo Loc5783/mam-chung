@@ -3,3 +3,9 @@ dist
 coverage
 package-lock.json
 docs/archive/MASTER_PROMPT.md
+
+# Chủ dự án sửa tay các file này
+_ai/
+CLAUDE.md
+AGENTS.md
+GEMINI.md
