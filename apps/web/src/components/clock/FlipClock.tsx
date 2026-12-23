@@ -8,6 +8,7 @@ import {
   changeTimer,
   elapsed,
   readTimer,
+  useTimerSaving,
   useTimer,
   type Running,
 } from "../../features/todos/timer";
@@ -58,6 +59,7 @@ function useSecond(origin = 0) {
 function TaskTimer({ timer }: { timer: Running }) {
   const now = useSecond(timer.startedAt);
   const userId = useAuthStore((s) => s.user!.id);
+  const saving = useTimerSaving();
   const target = timer.estimateMinutes ? timer.estimateMinutes * 60 : null;
   const total = timer.before + elapsed(timer, now);
   const seconds = target === null ? total : Math.abs(target - total);
@@ -102,6 +104,7 @@ function TaskTimer({ timer }: { timer: Running }) {
         <FlipDigits value={display} />
       </span>
       <IconButton
+        disabled={saving}
         label={"Dừng: " + timer.title}
         onClick={() => void changeTimer(userId, timer)}
       >

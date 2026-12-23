@@ -14,7 +14,7 @@ import { mongoUserAccess } from "../../../core/users";
 import { RefreshToken } from "../../auth/model";
 import { User } from "../../users/model";
 import { TodoTask, todoModels } from "../models";
-import { todoPaths } from "../openapi";
+import { todoPaths, todoSchemas } from "../openapi";
 import { nextDeadline } from "../recurrence";
 import { MongoTodoRepository } from "../todo.repository";
 import { TodoService } from "../todo.service";
@@ -671,4 +671,11 @@ it("adds seconds without changing revision and carries only the estimate to the 
   await s.remove(userA, task.id, { revision: 2 });
   await post(1).expect(404);
   await post(1, (await s.create(userB, { title: "Other" })).id).expect(404);
+});
+
+it("keeps timeSpentSeconds on Todo only, outside the summary counts", () => {
+  expect(todoSchemas.TodoSummary.properties).not.toHaveProperty(
+    "timeSpentSeconds",
+  );
+  expect(todoSchemas.Todo.properties).toHaveProperty("timeSpentSeconds");
 });

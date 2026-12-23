@@ -9,7 +9,13 @@ import {
 } from "../../components/ui";
 import { Modal } from "../../components/ui/Modal";
 import { useAuthStore } from "../auth/store";
-import { useTimer, changeTimer, updateTimer, readTimer } from "./timer";
+import {
+  useTimerSaving,
+  useTimer,
+  changeTimer,
+  updateTimer,
+  readTimer,
+} from "./timer";
 import { apiClient } from "../../lib/apiClient";
 import { burstAt, celebrate, play } from "../../lib/fun";
 import { relativeDay, useToday } from "../../lib/day";
@@ -236,7 +242,8 @@ export function TodoList({
       }),
     { refresh: todoData },
   );
-  const busy = order.isPending || toggle.isPending || star.isPending;
+  const busy =
+    useTimerSaving() || order.isPending || toggle.isPending || star.isPending;
   const [finishing, setFinishing] = useState("");
   const [spinning, setSpinning] = useState("");
   return (
@@ -325,15 +332,17 @@ export function TodoList({
               onChange={async (event) => {
                 const checkbox = event.currentTarget;
                 const running = readTimer(userId);
+                if (!todo.done) setFinishing(todo.id);
                 if (
                   !todo.done &&
                   running?.todoId === todo.id &&
                   !(await changeTimer(userId, running))
-                )
+                ) {
+                  setFinishing("");
                   return;
+                }
                 if (todo.done) play("uncheck");
                 else {
-                  setFinishing(todo.id);
                   burstAt(checkbox, 22);
                   // The last task left in the list gets the cheer instead.
                   if (

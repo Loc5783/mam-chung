@@ -136,7 +136,6 @@ export const todoSchemas = {
   TodoSummary: obj(
     {
       today: { type: "integer" },
-      timeSpentSeconds: count,
       overdue: { type: "integer" },
       items: { type: "array", maxItems: 5, items: ref("Todo") },
     },

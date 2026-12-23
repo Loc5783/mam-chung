@@ -27,6 +27,10 @@ export const readTimer = (userId: string) =>
 export const elapsed = (timer: Running, now = Date.now()) =>
   Math.min(43200, Math.max(0, Math.floor((now - timer.startedAt) / 1000)));
 
+function subscribeChange(update: () => void) {
+  window.addEventListener(changed, update);
+  return () => window.removeEventListener(changed, update);
+}
 function subscribe(update: () => void) {
   function sync(event: StorageEvent) {
     if (event.key?.startsWith("mam-chung-timer:")) {
@@ -35,10 +39,10 @@ function subscribe(update: () => void) {
     }
   }
   window.addEventListener("storage", sync);
-  window.addEventListener(changed, update);
+  const unsubscribe = subscribeChange(update);
   return () => {
     window.removeEventListener("storage", sync);
-    window.removeEventListener(changed, update);
+    unsubscribe();
   };
 }
 export function useTimer() {
@@ -68,7 +72,15 @@ export function updateTimer(userId: string, todo: Todo, deleted = false) {
     );
 }
 
+const savedSeconds = new Map<string, number>();
 const saving = new Set<string>();
+export function useTimerSaving() {
+  const userId = useAuthStore((s) => s.user?.id);
+  return useSyncExternalStore(
+    subscribeChange,
+    () => !!userId && saving.has(userId),
+  );
+}
 export async function changeTimer(
   userId: string,
   expected: Running | null,
@@ -86,9 +98,11 @@ export async function changeTimer(
     const seconds = expected ? elapsed(expected) : 0;
     if (expected && seconds) {
       try {
-        await apiClient.post("/todos/" + expected.todoId + "/time", {
-          seconds,
-        });
+        const { data } = await apiClient.post<Todo>(
+          "/todos/" + expected.todoId + "/time",
+          { seconds },
+        );
+        savedSeconds.set(expected.todoId, data.timeSpentSeconds);
       } catch (error) {
         const info = parseApiError(error);
         useUiStore
@@ -109,7 +123,10 @@ export async function changeTimer(
             todoId: next.id,
             title: next.title,
             estimateMinutes: next.estimateMinutes,
-            before: next.timeSpentSeconds,
+            before: Math.max(
+              next.timeSpentSeconds,
+              savedSeconds.get(next.id) ?? 0,
+            ),
             startedAt: Date.now(),
           }
         : null,
@@ -118,11 +135,13 @@ export async function changeTimer(
   }
   if (saving.has(userId)) return false;
   saving.add(userId);
+  window.dispatchEvent(new Event(changed));
   try {
     return await (navigator.locks
       ? navigator.locks.request(key(userId), save)
       : save());
   } finally {
     saving.delete(userId);
+    window.dispatchEvent(new Event(changed));
   }
 }
