@@ -72,15 +72,23 @@ function TaskTimer({ timer }: { timer: Running }) {
     if (!target || target - timer.before > 43200) return;
     const delay = timer.startedAt + (target - timer.before) * 1000 - Date.now();
     if (delay <= 0) return;
-    const alarm = window.setTimeout(() => {
+    const alarmKey = "mam-chung-alarm:" + userId;
+    const notify = () => {
       const current = readTimer(userId);
       if (
         current?.startedAt !== timer.startedAt ||
         current.todoId !== timer.todoId
       )
         return;
+      const session = [timer.todoId, timer.startedAt, target].join(":");
+      if (localStorage.getItem(alarmKey) === session) return;
+      localStorage.setItem(alarmKey, session);
       play("cheer");
       useUiStore.getState().notify("⏰ Hết giờ: " + current.title);
+    };
+    const alarm = window.setTimeout(() => {
+      if (navigator.locks) void navigator.locks.request(alarmKey, notify);
+      else notify();
     }, delay);
     return () => window.clearTimeout(alarm);
   }, [target, timer, userId]);

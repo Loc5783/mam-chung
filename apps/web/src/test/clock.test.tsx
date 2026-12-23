@@ -132,6 +132,24 @@ describe("FlipClock", () => {
       act(() => vi.advanceTimersByTime(2000));
       expect(play).toHaveBeenCalledTimes(1);
     } finally {
+      localStorage.removeItem("mam-chung-alarm:" + profile.id);
+      localStorage.removeItem("mam-chung-timer:" + profile.id);
+    }
+  });
+  it("hai đồng hồ cùng theo dõi một phiên chỉ báo một lần", async () => {
+    const play = vi.spyOn(fun, "play").mockImplementation(() => {});
+    await changeTimer(profile.id, null, {
+      ...todo,
+      estimateMinutes: 1,
+      timeSpentSeconds: 59,
+    });
+    try {
+      render(<FlipClock />);
+      render(<FlipClock />);
+      act(() => vi.advanceTimersByTime(1200));
+      expect(play).toHaveBeenCalledTimes(1);
+    } finally {
+      localStorage.removeItem("mam-chung-alarm:" + profile.id);
       localStorage.removeItem("mam-chung-timer:" + profile.id);
     }
   });
