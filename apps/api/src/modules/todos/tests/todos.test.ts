@@ -300,21 +300,22 @@ describe("B1.4 Simple todos module", () => {
     currentNow = new Date("2026-12-21T07:00:00.000Z");
     await service.complete(userA, done2.id, { revision: 0 });
 
-    // 1. view=today -> overdue + due today, sorted: deadline asc, important first
+    const expired = await service.list(userA, { view: "expired" });
+    expect(expired.items).toMatchObject([
+      { id: overdueNormal.id, overdue: true },
+    ]);
     const todayPage = await service.list(userA, { view: "today" });
     expect(todayPage.items.map((t) => t.id)).toEqual([
-      overdueNormal.id,
       urgentLegacy.id as string,
       todayNormal.id,
     ]);
-    expect(todayPage.items[0].overdue).toBe(true);
-    expect(todayPage.items[1].overdue).toBe(false);
-    expect(todayPage.items[1].important).toBe(true);
 
-    // 2. view=open -> all incomplete, has deadline before no deadline, deadline asc, important first
+    expect(todayPage.items[1].overdue).toBe(false);
+    expect(todayPage.items[0].important).toBe(true);
+
+    // 2. view=open -> unexpired, has deadline before no deadline, deadline asc, important first
     const openPage = await service.list(userA, {});
     expect(openPage.items.map((t) => t.id)).toEqual([
-      overdueNormal.id,
       urgentLegacy.id as string,
       todayNormal.id,
       futureImportant.id,
@@ -330,7 +331,6 @@ describe("B1.4 Simple todos module", () => {
     expect(sum.today).toBe(2);
     expect(sum.overdue).toBe(1);
     expect(sum.items.map((t) => t.id)).toEqual([
-      overdueNormal.id,
       urgentLegacy.id as string,
       todayNormal.id,
     ]);
@@ -382,7 +382,7 @@ describe("B1.4 Simple todos module", () => {
     expect(keptImportant.deadline).toBeNull();
 
     // Default query on service.list, stale revision on complete & reopen, and legacy recurring task missing anchorDay
-    expect((await service.list(userA)).total).toBe(5);
+    expect((await service.list(userA)).total).toBe(4);
     await expect(
       service.complete(userA, urgentLegacy.id as string, { revision: 0 }),
     ).rejects.toMatchObject({ status: 409, code: "TODO_CHANGED" });
@@ -544,4 +544,46 @@ describe("B1.4 Simple todos module", () => {
       .set("Authorization", `Bearer ${tokenA}`);
     expect(viaHttp.status).toBe(400);
   });
+});
+
+it("spawns only one successor per missed series across concurrent reads", async () => {
+  const s = buildTodoService();
+  const gym = await s.create(userA, {
+    title: "Tập gym",
+    deadline: "2026-12-21",
+    recurrence: "daily",
+  });
+  await s.create(userA, {
+    title: "Week",
+    deadline: "2026-12-07",
+    recurrence: "weekly",
+  });
+  await s.create(userA, {
+    title: "Month",
+    deadline: "2026-10-31",
+    recurrence: "monthly",
+  });
+  currentNow = new Date("2026-12-23T05:00Z");
+  const [page, summary, stats] = await Promise.all([
+    s.list(userA),
+    s.summary(userA),
+    s.stats(userA),
+  ]);
+  expect(page.items.map((i) => i.deadline)).toEqual([
+    "2026-12-23",
+    "2026-12-28",
+    "2026-12-31",
+  ]);
+  expect(summary).toMatchObject({
+    today: 1,
+    overdue: 3,
+    items: [{ title: "Tập gym" }],
+  });
+  expect(stats.open).toMatchObject({ today: 1, overdue: 3, upcoming: 2 });
+  expect(
+    (await s.list(userA, { view: "expired" })).items.map((i) => i.deadline),
+  ).toEqual(["2026-12-21", "2026-12-07", "2026-10-31"]);
+  await s.remove(userA, page.items[0].id, { revision: 0 });
+  expect((await s.summary(userA)).today).toBe(0);
+  expect((await s.complete(userA, gym.id, { revision: 0 })).next).toBeNull();
 });

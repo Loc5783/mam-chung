@@ -56,6 +56,28 @@ const openSortStage = {
 };
 
 export class MongoTodoRepository implements TodoRepository {
+  async missed(userId: string, today: string, session: ClientSession) {
+    const rows = await TodoTask.aggregate([
+      {
+        $match: {
+          ...baseFilter(userId),
+          status: { $nin: ["DONE", "CANCELLED"] },
+          deadline: { $lt: today },
+          recurrence: { $in: ["daily", "weekly", "monthly"] },
+        },
+      },
+      {
+        $lookup: {
+          from: TodoTask.collection.name,
+          localField: "_id",
+          foreignField: "sourceTaskId",
+          as: "successors",
+        },
+      },
+      { $match: { "successors.0": { $exists: false } } },
+    ]).session(session);
+    return rows.map((row) => toStoredTodo(TodoTask.hydrate(row)));
+  }
   async list(
     userId: string,
     view: TodoView,
@@ -80,13 +102,17 @@ export class MongoTodoRepository implements TodoRepository {
     const filter = {
       ...baseFilter(userId),
       status: { $nin: ["DONE", "CANCELLED"] },
-      ...(view === "today" ? { deadline: { $ne: null, $lte: today } } : {}),
+      ...(view === "today"
+        ? { deadline: today }
+        : view === "expired"
+          ? { deadline: { $lt: today } }
+          : { $or: [{ deadline: null }, { deadline: { $gte: today } }] }),
     };
     const total = await TodoTask.countDocuments(filter).session(session);
     const rows = await TodoTask.aggregate([
       { $match: filter },
       openRankStage,
-      openSortStage,
+      view === "expired" ? { $sort: { deadline: -1, _id: -1 } } : openSortStage,
       { $skip: skip },
       { $limit: limit },
     ]).session(session);
@@ -262,7 +288,7 @@ export class MongoTodoRepository implements TodoRepository {
       deadline: { $ne: null, $lt: today },
     }).session(session);
     const topRows = await TodoTask.aggregate([
-      { $match: { ...openBase, deadline: { $ne: null, $lte: today } } },
+      { $match: { ...openBase, deadline: today } },
       openRankStage,
       openSortStage,
       { $limit: 5 },
