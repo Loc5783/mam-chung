@@ -2,7 +2,7 @@ import type { ClientSession } from "mongoose";
 
 export type Recurrence = "none" | "daily" | "weekly" | "monthly";
 export type ActiveRecurrence = Exclude<Recurrence, "none">;
-export type TodoView = "today" | "open" | "done";
+export type TodoView = "today" | "expired" | "open" | "done";
 export type TodoPriority = "LOW" | "MEDIUM" | "HIGH" | "URGENT";
 export type TodoStatus = "TODO" | "IN_PROGRESS" | "DONE" | "CANCELLED";
 
@@ -54,6 +54,7 @@ export type StoredTodo = {
   id: string;
   title: string;
   description: string;
+  sortOrder: number | null;
   deadline: string | null;
   priority: TodoPriority;
   status: TodoStatus;
@@ -66,6 +67,17 @@ export type StoredTodo = {
 };
 
 export interface TodoRepository {
+  order(
+    userId: string,
+    today: string,
+    ids: string[],
+    session: ClientSession,
+  ): Promise<void>;
+  missed(
+    userId: string,
+    today: string,
+    session: ClientSession,
+  ): Promise<StoredTodo[]>;
   list(
     userId: string,
     view: TodoView,
@@ -89,6 +101,7 @@ export interface TodoRepository {
       recurrence: Recurrence;
       anchorDay: number | null;
       creatorName: string;
+      sortOrder?: number | null;
       sourceTaskId?: string | null;
       listId?: string | null;
     },

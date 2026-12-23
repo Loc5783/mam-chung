@@ -10,7 +10,7 @@ export type Todo = {
   overdue: boolean;
   revision: number;
 };
-export type TodoView = "today" | "open" | "done";
+export type TodoView = "today" | "expired" | "open" | "done";
 export type TodoStatsData = {
   /** Finished that day, and still open with that day as its deadline. */
   days: { date: string; done: number; open: number }[];

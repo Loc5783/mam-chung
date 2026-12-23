@@ -312,20 +312,23 @@ type Todo = {
 
 ### Endpoints
 
-| Method | Endpoint                  | Vào                                                           | Ra                                                                                                         |
-| ------ | ------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/todos`              | `view=today\|open\|done` (mặc định `open`), `page?`, `limit?` | `200 Page<Todo>`                                                                                           |
-| POST   | `/api/todos`              | `{ title (1..200), deadline?, important?, recurrence? }`      | `201 Todo`                                                                                                 |
-| PATCH  | `/api/todos/:id`          | `{ revision, title?, deadline?, important?, recurrence? }`    | `200 Todo`                                                                                                 |
-| POST   | `/api/todos/:id/complete` | `{ revision }`                                                | `200 { item: Todo; next: Todo \| null }`                                                                   |
-| POST   | `/api/todos/:id/reopen`   | `{ revision }`                                                | `200 Todo`                                                                                                 |
-| DELETE | `/api/todos/:id`          | `{ revision }`                                                | `204`                                                                                                      |
-| GET    | `/api/todos/summary`      | –                                                             | `200 { today: number; overdue: number; items: Todo[] }` (tối đa 5)                                         |
-| GET    | `/api/todos/stats`        | `days=7\|30\|90` (mặc định `30`)                              | `200 { days: { date, done, open }[]; done; onTime; late; open: { overdue, today, upcoming, noDeadline } }` |
+| Method | Endpoint                  | Vào                                                                    | Ra                                                                                                         |
+| ------ | ------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/todos`              | `view=today\|expired\|open\|done` (mặc định `open`), `page?`, `limit?` | `200 Page<Todo>`                                                                                           |
+| PUT    | `/api/todos/order`        | `{ ids: string[] }` (1–200 ID khác nhau)                               | `204`                                                                                                      |
+| POST   | `/api/todos`              | `{ title (1..200), deadline?, important?, recurrence? }`               | `201 Todo`                                                                                                 |
+| PATCH  | `/api/todos/:id`          | `{ revision, title?, deadline?, important?, recurrence? }`             | `200 Todo`                                                                                                 |
+| POST   | `/api/todos/:id/complete` | `{ revision }`                                                         | `200 { item: Todo; next: Todo \| null }`                                                                   |
+| POST   | `/api/todos/:id/reopen`   | `{ revision }`                                                         | `200 Todo`                                                                                                 |
+| DELETE | `/api/todos/:id`          | `{ revision }`                                                         | `204`                                                                                                      |
+| GET    | `/api/todos/summary`      | –                                                                      | `200 { today: number; overdue: number; items: Todo[] }` (tối đa 5)                                         |
+| GET    | `/api/todos/stats`        | `days=7\|30\|90` (mặc định `30`)                                       | `200 { days: { date, done, open }[]; done; onTime; late; open: { overdue, today, upcoming, noDeadline } }` |
 
 Quy tắc:
 
-- `today` lấy việc chưa xong có `deadline <= hôm nay`; `open` lấy mọi việc chưa xong (sắp xếp: có hạn trước → hạn sớm trước → quan trọng trước → mới tạo trước); `done` xếp theo `completedAt` giảm dần. `stats`: `done` theo ngày tick xong, `open` theo ngày đến hạn của việc còn mở; `open` tổng tính mọi việc chưa xong. Trong `summary`, `today` đếm riêng việc có hạn đúng hôm nay và `overdue` đếm riêng việc quá hạn.
+- `today` và `summary.items` chỉ lấy việc chưa xong đến hạn hôm nay. `expired` lấy việc chưa xong đã hết hạn, hạn mới nhất trước. `open` lấy việc chưa xong chưa hết hạn, kể cả việc không hạn.
+- `today`, `open` và `summary.items` ưu tiên việc có hạn, hạn sớm, có thứ tự, thứ tự nhỏ, quan trọng, rồi mới tạo. PUT đưa các việc chưa xong hôm nay lên đầu theo thứ tự gửi, bỏ qua ID ngoài danh sách, giữ thứ tự phần còn lại và không tăng `revision`. Kỳ mới kế thừa thứ tự.
+- `done` xếp theo `completedAt` giảm dần. `stats`: `done` theo ngày tick xong, `open` theo ngày đến hạn của việc còn mở; `open` tổng tính mọi việc chưa xong. Trong `summary`, `today` đếm riêng việc có hạn đúng hôm nay và `overdue` đếm riêng việc quá hạn.
 - Việc lặp lại (`daily` / `weekly` / `monthly`) bắt buộc có `deadline`; thiếu hạn trả `400 DEADLINE_REQUIRED`.
-- Khi hoàn thành việc lặp, hệ thống sinh đúng **một** việc kế tiếp có hạn là kỳ đầu tiên vừa sau hạn cũ vừa không sớm hơn hôm nay (lặp tháng giữ ngày neo `anchorDay`: `31/01 → 28/02 → 31/03`). Bấm hoàn thành lặp lại hoặc mở lại rồi hoàn thành lần nữa không sinh trùng (`next: null`).
+- Trước khi đọc danh sách, tổng quan hoặc thống kê, việc lặp hết hạn chưa có kỳ sau được tạo kỳ tiếp theo một lần, kể cả khi bỏ nhiều kỳ. Xóa kỳ sau không tạo lại. Khi hoàn thành việc lặp chưa có kỳ sau, hệ thống sinh đúng **một** việc kế tiếp có hạn là kỳ đầu tiên vừa sau hạn cũ vừa không sớm hơn hôm nay (lặp tháng giữ ngày neo `anchorDay`: `31/01 → 28/02 → 31/03`). Bấm hoàn thành lặp lại hoặc mở lại rồi hoàn thành lần nữa không sinh trùng (`next: null`).
 - `complete` trên việc đã xong và `reopen` trên việc đang mở kiểm tra trạng thái trước `revision` và trả nguyên trạng thái. Sai `revision` ở các thao tác ghi khác trả `409 TODO_CHANGED`.

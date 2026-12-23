@@ -200,7 +200,11 @@ const replies: Record<string, unknown> = {
   },
   "/training/summary": { sessionsThisWeek: 3, last: workout },
   "/todos": page([todo]),
-  "/todos/summary": { today: 0, overdue: 1, items: [todo] },
+  "/todos/summary": {
+    today: 1,
+    overdue: 1,
+    items: [{ ...todo, overdue: false }],
+  },
 };
 export async function fakeGet<R = AxiosResponse>(url: string): Promise<R> {
   if (!(url in replies)) throw new Error(`Không có dữ liệu mẫu cho ${url}`);

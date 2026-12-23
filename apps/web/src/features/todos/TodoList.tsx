@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from "react";
-import { Repeat, Star } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { GripVertical, Repeat, Star } from "lucide-react";
 import {
   Button,
   ErrorText,
@@ -100,7 +101,72 @@ function TodoForm({ todo, onClose }: { todo: Todo; onClose: () => void }) {
     </Modal>
   );
 }
-export function TodoList({ items }: { items: Todo[] }) {
+type Drag = {
+  from: number;
+  start: number;
+  clientY: number;
+  startScroll: number;
+  scroll: number;
+  boxes: DOMRect[];
+  pointer: number;
+  ids: string;
+};
+
+function dropIndex(drag: Drag, y: number) {
+  const index = drag.boxes.findIndex((row) => y < row.bottom);
+  return index < 0 ? drag.boxes.length - 1 : index;
+}
+function displacement(drag: Drag, index: number) {
+  const { from, boxes } = drag;
+  const offset = drag.clientY - drag.start + drag.scroll - drag.startScroll;
+  const to = dropIndex(drag, drag.start + offset);
+  if (index === from) return offset;
+  if (index > from && index <= to) return -boxes[from].height;
+  if (index < from && index >= to) return boxes[from].height;
+  return 0;
+}
+
+export function TodoList({
+  items,
+  sortable,
+}: {
+  items: Todo[];
+  sortable?: boolean;
+}) {
+  const client = useQueryClient();
+  const order = useMutation({
+    mutationFn: (ids: string[]) => apiClient.put("/todos/order", { ids }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["todos"] }),
+  });
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const ids = items.map((item) => item.id);
+  const signature = ids.join(",");
+  const active = drag?.ids === signature ? drag : null;
+  const dragging = !!active;
+  useEffect(() => {
+    if (!dragging) return;
+    const onScroll = () => {
+      const scroll = window.scrollY;
+      setDrag((current) => (current ? { ...current, scroll } : null));
+    };
+    window.addEventListener("scroll", onScroll);
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [dragging]);
+  const pending = order.isPending ? order.variables : undefined;
+  const ranks = new Map(pending?.map((id, index) => [id, index]));
+  const rows = pending
+    ? [...items].sort(
+        (a, b) =>
+          (ranks.get(a.id) ?? ranks.size) - (ranks.get(b.id) ?? ranks.size),
+      )
+    : items;
+  function move(from: number, to: number) {
+    if (busy || from === to || to < 0 || to >= ids.length || to >= 200) return;
+    const next = ids.slice(0, 200);
+    next.splice(to, 0, ...next.splice(from, 1));
+    order.mutate(next);
+  }
+
   const today = useToday();
   const [editing, setEditing] = useState<Todo | null>(null);
   const toggle = useSave(
@@ -123,18 +189,87 @@ export function TodoList({ items }: { items: Todo[] }) {
       }),
     { refresh: todoData },
   );
-  const busy = toggle.isPending || star.isPending;
+  const busy = order.isPending || toggle.isPending || star.isPending;
   const [finishing, setFinishing] = useState("");
   const [spinning, setSpinning] = useState("");
   return (
     <>
-      <ErrorText error={toggle.error ?? star.error} />
-      <ul className="rows">
-        {items.map((todo) => (
+      <ErrorText error={order.error ?? toggle.error ?? star.error} />
+      <ul className={active ? "rows todo-sorting" : "rows"}>
+        {rows.map((todo, index) => (
           <li
             key={todo.id}
-            className={finishing === todo.id ? "finishing" : ""}
+            className={
+              active?.from === index
+                ? "todo-dragging"
+                : finishing === todo.id
+                  ? "finishing"
+                  : ""
+            }
+            style={
+              active
+                ? { transform: `translateY(${displacement(active, index)}px)` }
+                : undefined
+            }
           >
+            {sortable && index < 200 && (
+              <button
+                type="button"
+                className="todo-grip"
+                aria-label={`Đổi thứ tự: ${todo.title}`}
+                aria-disabled={busy}
+                onKeyDown={(event) => {
+                  if (event.key !== "ArrowUp" && event.key !== "ArrowDown")
+                    return;
+                  event.preventDefault();
+                  if (!active)
+                    move(index, index + (event.key === "ArrowUp" ? -1 : 1));
+                }}
+                onPointerDown={(event) => {
+                  if (busy || !event.isPrimary || event.button !== 0) return;
+                  const handle = event.currentTarget;
+                  handle.setPointerCapture(event.pointerId);
+                  const boxes = Array.from(
+                    handle.closest("ul")!.children,
+                    (el) => el.getBoundingClientRect(),
+                  ).slice(0, 200);
+                  setDrag({
+                    from: index,
+                    start: event.clientY,
+                    clientY: event.clientY,
+                    startScroll: window.scrollY,
+                    scroll: window.scrollY,
+                    boxes,
+                    pointer: event.pointerId,
+                    ids: signature,
+                  });
+                }}
+                onPointerMove={(event) => {
+                  if (!active || event.pointerId !== active.pointer) return;
+                  setDrag({
+                    ...active,
+                    clientY: event.clientY,
+                    scroll: window.scrollY,
+                  });
+                }}
+                onPointerUp={(event) => {
+                  if (active && event.pointerId === active.pointer) {
+                    setDrag(null);
+                    move(
+                      active.from,
+                      dropIndex(
+                        active,
+                        event.clientY + window.scrollY - active.startScroll,
+                      ),
+                    );
+                  }
+                }}
+                onLostPointerCapture={() => setDrag(null)}
+                onPointerCancel={() => setDrag(null)}
+              >
+                <GripVertical size={18} aria-hidden="true" />
+              </button>
+            )}
             <input
               type="checkbox"
               aria-label={`Xong: ${todo.title}`}
@@ -164,7 +299,7 @@ export function TodoList({ items }: { items: Todo[] }) {
               {todo.deadline && (
                 <span className="muted">
                   <span className={todo.overdue ? "overdue" : ""}>
-                    {todo.overdue && "Quá hạn · "}
+                    {todo.overdue && "Hết hạn · "}
                     {relativeDay(todo.deadline, today)}
                   </span>
                   {todo.recurrence !== "none" && (

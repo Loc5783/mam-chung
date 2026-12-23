@@ -1,3 +1,4 @@
+import type { ClientSession } from "mongoose";
 import { Clock } from "../../core/clock";
 import { objectId } from "../../core/schemas";
 import { TransactionRunner } from "../../core/transactions";
@@ -8,6 +9,7 @@ import { zonedDate } from "../../utils/dates";
 import { nextDeadline } from "./recurrence";
 import {
   emptyQuerySchema,
+  todoOrderSchema,
   todoCreateSchema,
   todoListQuerySchema,
   todoRevisionSchema,
@@ -86,8 +88,72 @@ export class TodoService {
     private readonly clock: Clock,
   ) {}
 
+  private spawn(
+    userId: string,
+    name: string,
+    existing: StoredTodo,
+    today: string,
+    session: ClientSession,
+  ) {
+    if (existing.recurrence === "none") return null;
+    const anchorDay = existing.anchorDay ?? Number(existing.deadline!.slice(8));
+    const nextDue = nextDeadline(
+      existing.deadline!,
+      existing.recurrence,
+      anchorDay,
+      today,
+    );
+    return this.repo.create(
+      userId,
+      {
+        title: existing.title,
+        description: existing.description,
+        deadline: nextDue,
+        priority: existing.priority,
+        recurrence: existing.recurrence,
+        anchorDay,
+        creatorName: existing.creatorName || name,
+        sourceTaskId: existing.id,
+        sortOrder: existing.sortOrder,
+        listId: existing.listId,
+      },
+      session,
+    );
+  }
+  private async catchUp(userId: string) {
+    const missing = await this.transactions.run(async (session) => {
+      const user = await this.users.read(userId, session);
+      return (
+        await this.repo.missed(
+          userId,
+          todayInZone(this.clock.now(), user.timezone),
+          session,
+        )
+      ).length;
+    });
+    if (!missing) return;
+    await this.transactions.run(async (session) => {
+      const user = await this.users.lock(userId, session);
+      const today = todayInZone(this.clock.now(), user.timezone);
+      for (const task of await this.repo.missed(userId, today, session))
+        await this.spawn(userId, user.name, task, today, session);
+    });
+  }
+  async order(userId: string, raw: unknown) {
+    const { ids } = todoOrderSchema.parse(raw);
+    await this.transactions.run(async (session) => {
+      const user = await this.users.lock(userId, session);
+      await this.repo.order(
+        userId,
+        todayInZone(this.clock.now(), user.timezone),
+        ids,
+        session,
+      );
+    });
+  }
   async list(userId: string, rawQuery: unknown = {}): Promise<Page<Todo>> {
     const query = todoListQuerySchema.parse(rawQuery);
+    await this.catchUp(userId);
     return this.transactions.run(async (session) => {
       const user = await this.users.read(userId, session);
       const today = todayInZone(this.clock.now(), user.timezone);
@@ -217,27 +283,11 @@ export class TodoService {
         existing.recurrence !== "none" &&
         !(await this.repo.hasSpawnedFrom(existing.id, session))
       ) {
-        const anchorDay =
-          existing.anchorDay ?? Number(existing.deadline!.slice(8));
-        const nextDue = nextDeadline(
-          existing.deadline!,
-          existing.recurrence,
-          anchorDay,
-          today,
-        );
-        nextTodo = await this.repo.create(
+        nextTodo = await this.spawn(
           userId,
-          {
-            title: existing.title,
-            description: existing.description,
-            deadline: nextDue,
-            priority: existing.priority,
-            recurrence: existing.recurrence,
-            anchorDay,
-            creatorName: existing.creatorName || user.name,
-            sourceTaskId: existing.id,
-            listId: existing.listId,
-          },
+          user.name,
+          existing,
+          today,
           session,
         );
       }
@@ -296,6 +346,7 @@ export class TodoService {
 
   async summary(userId: string, rawQuery: unknown = {}): Promise<TodoSummary> {
     emptyQuerySchema.parse(rawQuery);
+    await this.catchUp(userId);
     return this.transactions.run(async (session) => {
       const user = await this.users.read(userId, session);
       const today = todayInZone(this.clock.now(), user.timezone);
@@ -310,6 +361,7 @@ export class TodoService {
 
   async stats(userId: string, rawQuery: unknown = {}): Promise<TodoStats> {
     const { days: length } = todoStatsQuerySchema.parse(rawQuery);
+    await this.catchUp(userId);
     return this.transactions.run(async (session) => {
       const { timezone } = await this.users.read(userId, session);
       const today = todayInZone(this.clock.now(), timezone);

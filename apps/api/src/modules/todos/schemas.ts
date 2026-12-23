@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { day, pagination, revision } from "../../core/schemas";
+import { objectId, day, pagination, revision } from "../../core/schemas";
 
 export const recurrenceValues = ["none", "daily", "weekly", "monthly"] as const;
-export const todoViewValues = ["today", "open", "done"] as const;
+export const todoViewValues = ["today", "expired", "open", "done"] as const;
 
 export const emptyQuerySchema = z.object({}).strict();
 
@@ -47,3 +47,12 @@ export const todoUpdateSchema = z
   .strict();
 
 export const todoRevisionSchema = z.object({ revision }).strict();
+export const todoOrderSchema = z
+  .object({
+    ids: z
+      .array(objectId.transform((id) => id.toLowerCase()))
+      .min(1)
+      .max(200)
+      .refine((ids) => new Set(ids).size === ids.length),
+  })
+  .strict();

@@ -14,6 +14,7 @@ import { mongoUserAccess } from "../../../core/users";
 import { RefreshToken } from "../../auth/model";
 import { User } from "../../users/model";
 import { TodoTask, todoModels } from "../models";
+import { todoPaths } from "../openapi";
 import { nextDeadline } from "../recurrence";
 import { MongoTodoRepository } from "../todo.repository";
 import { TodoService } from "../todo.service";
@@ -300,21 +301,22 @@ describe("B1.4 Simple todos module", () => {
     currentNow = new Date("2026-12-21T07:00:00.000Z");
     await service.complete(userA, done2.id, { revision: 0 });
 
-    // 1. view=today -> overdue + due today, sorted: deadline asc, important first
+    const expired = await service.list(userA, { view: "expired" });
+    expect(expired.items).toMatchObject([
+      { id: overdueNormal.id, overdue: true },
+    ]);
     const todayPage = await service.list(userA, { view: "today" });
     expect(todayPage.items.map((t) => t.id)).toEqual([
-      overdueNormal.id,
       urgentLegacy.id as string,
       todayNormal.id,
     ]);
-    expect(todayPage.items[0].overdue).toBe(true);
-    expect(todayPage.items[1].overdue).toBe(false);
-    expect(todayPage.items[1].important).toBe(true);
 
-    // 2. view=open -> all incomplete, has deadline before no deadline, deadline asc, important first
+    expect(todayPage.items[1].overdue).toBe(false);
+    expect(todayPage.items[0].important).toBe(true);
+
+    // 2. view=open -> unexpired, has deadline before no deadline, deadline asc, important first
     const openPage = await service.list(userA, {});
     expect(openPage.items.map((t) => t.id)).toEqual([
-      overdueNormal.id,
       urgentLegacy.id as string,
       todayNormal.id,
       futureImportant.id,
@@ -330,7 +332,6 @@ describe("B1.4 Simple todos module", () => {
     expect(sum.today).toBe(2);
     expect(sum.overdue).toBe(1);
     expect(sum.items.map((t) => t.id)).toEqual([
-      overdueNormal.id,
       urgentLegacy.id as string,
       todayNormal.id,
     ]);
@@ -382,7 +383,7 @@ describe("B1.4 Simple todos module", () => {
     expect(keptImportant.deadline).toBeNull();
 
     // Default query on service.list, stale revision on complete & reopen, and legacy recurring task missing anchorDay
-    expect((await service.list(userA)).total).toBe(5);
+    expect((await service.list(userA)).total).toBe(4);
     await expect(
       service.complete(userA, urgentLegacy.id as string, { revision: 0 }),
     ).rejects.toMatchObject({ status: 409, code: "TODO_CHANGED" });
@@ -544,4 +545,95 @@ describe("B1.4 Simple todos module", () => {
       .set("Authorization", `Bearer ${tokenA}`);
     expect(viaHttp.status).toBe(400);
   });
+});
+
+it("spawns only one successor per missed series across concurrent reads", async () => {
+  const s = buildTodoService();
+  const gym = await s.create(userA, {
+    title: "Tập gym",
+    deadline: "2026-12-21",
+    recurrence: "daily",
+  });
+  await s.create(userA, {
+    title: "Week",
+    deadline: "2026-12-07",
+    recurrence: "weekly",
+  });
+  await s.create(userA, {
+    title: "Month",
+    deadline: "2026-10-31",
+    recurrence: "monthly",
+  });
+  currentNow = new Date("2026-12-23T05:00Z");
+  const [page, summary, stats] = await Promise.all([
+    s.list(userA),
+    s.summary(userA),
+    s.stats(userA),
+  ]);
+  expect(page.items.map((i) => i.deadline)).toEqual([
+    "2026-12-23",
+    "2026-12-28",
+    "2026-12-31",
+  ]);
+  expect(summary).toMatchObject({
+    today: 1,
+    overdue: 3,
+    items: [{ title: "Tập gym" }],
+  });
+  expect(stats.open).toMatchObject({ today: 1, overdue: 3, upcoming: 2 });
+  expect(
+    (await s.list(userA, { view: "expired" })).items.map((i) => i.deadline),
+  ).toEqual(["2026-12-21", "2026-12-07", "2026-10-31"]);
+  await s.remove(userA, page.items[0].id, { revision: 0 });
+  expect((await s.summary(userA)).today).toBe(0);
+  expect((await s.complete(userA, gym.id, { revision: 0 })).next).toBeNull();
+});
+
+it("persists order across pages and recurring days without changing revisions", async () => {
+  const s = buildTodoService();
+  const input = { deadline: "2026-12-21", recurrence: "daily" };
+  const first = await s.create(userA, { ...input, title: "First" });
+  const second = await s.create(userA, { ...input, title: "Second" });
+  const other = await s.create(userB, { ...input, title: "Other" });
+  await s.order(userA, {
+    ids: [other.id, new mongoose.Types.ObjectId().toString(), first.id],
+  });
+  await s.create(userA, {
+    title: "New",
+    important: true,
+    deadline: input.deadline,
+  });
+  expect(
+    (await s.list(userA, { view: "today", page: 2, limit: 1 })).items[0].id,
+  ).toBe(second.id);
+  expect(
+    (await s.summary(userA)).items.map((i) => [i.title, i.revision]),
+  ).toEqual([
+    ["First", 0],
+    ["Second", 0],
+    ["New", 0],
+  ]);
+  expect((await TodoTask.findById(other.id))?.sortOrder).toBeNull();
+  await s.complete(userA, first.id, { revision: 0 });
+  currentNow = new Date("2026-12-22T05:00Z");
+  expect((await s.list(userA)).items.map((i) => i.title)).toEqual([
+    "First",
+    "Second",
+  ]);
+  const put = (ids: string[]) =>
+    request(createApp())
+      .put("/api/todos/order")
+      .set("Authorization", "Bearer " + tokenA)
+      .send({ ids });
+  await put([first.id]).expect(204);
+  await put([first.id, first.id]).expect(400);
+});
+
+it("describes the two 204 responses separately", () => {
+  expect(todoPaths["/todos/order"].put.responses[204].description).toBe(
+    "Đã lưu thứ tự",
+  );
+  expect(todoPaths["/todos/{id}"].delete.responses[204].description).toBe(
+    "Đã xóa",
+  );
 });

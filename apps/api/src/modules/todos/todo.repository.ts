@@ -10,6 +10,7 @@ import {
 } from "./types";
 
 const toStoredTodo = (doc: InstanceType<typeof TodoTask>): StoredTodo => ({
+  sortOrder: doc.sortOrder ?? null,
   id: doc.id as string,
   title: doc.title,
   description: doc.description ?? "",
@@ -39,6 +40,9 @@ const openRankStage = {
     hasNoDeadline: {
       $cond: [{ $eq: [{ $ifNull: ["$deadline", null] }, null] }, 1, 0],
     },
+    unordered: {
+      $cond: [{ $eq: [{ $ifNull: ["$sortOrder", null] }, null] }, 1, 0],
+    },
     importantRank: {
       $cond: [{ $in: ["$priority", ["HIGH", "URGENT"]] }, 0, 1],
     },
@@ -49,6 +53,8 @@ const openSortStage = {
   $sort: {
     hasNoDeadline: 1 as const,
     deadline: 1 as const,
+    unordered: 1 as const,
+    sortOrder: 1 as const,
     importantRank: 1 as const,
     createdAt: -1 as const,
     _id: -1 as const,
@@ -56,6 +62,61 @@ const openSortStage = {
 };
 
 export class MongoTodoRepository implements TodoRepository {
+  async order(
+    userId: string,
+    today: string,
+    ids: string[],
+    session: ClientSession,
+  ) {
+    const rows = await TodoTask.aggregate<{ _id: Types.ObjectId }>([
+      {
+        $match: {
+          ...baseFilter(userId),
+          deadline: today,
+          status: { $nin: ["DONE", "CANCELLED"] },
+        },
+      },
+      openRankStage,
+      openSortStage,
+      { $project: { _id: 1 } },
+    ]).session(session);
+    const rank = new Map(ids.map((id, i) => [id, i]));
+    const position = (row: { _id: Types.ObjectId }) =>
+      rank.get(row._id.toString()) ?? ids.length;
+    rows.sort((a, b) => position(a) - position(b));
+    if (rows.length)
+      await TodoTask.bulkWrite(
+        rows.map(({ _id }, sortOrder) => ({
+          updateOne: {
+            filter: { _id, createdBy: userId },
+            update: { $set: { sortOrder } },
+          },
+        })),
+        { session },
+      );
+  }
+  async missed(userId: string, today: string, session: ClientSession) {
+    const rows = await TodoTask.aggregate([
+      {
+        $match: {
+          ...baseFilter(userId),
+          status: { $nin: ["DONE", "CANCELLED"] },
+          deadline: { $lt: today },
+          recurrence: { $in: ["daily", "weekly", "monthly"] },
+        },
+      },
+      {
+        $lookup: {
+          from: TodoTask.collection.name,
+          localField: "_id",
+          foreignField: "sourceTaskId",
+          as: "successors",
+        },
+      },
+      { $match: { "successors.0": { $exists: false } } },
+    ]).session(session);
+    return rows.map((row) => toStoredTodo(TodoTask.hydrate(row)));
+  }
   async list(
     userId: string,
     view: TodoView,
@@ -80,13 +141,17 @@ export class MongoTodoRepository implements TodoRepository {
     const filter = {
       ...baseFilter(userId),
       status: { $nin: ["DONE", "CANCELLED"] },
-      ...(view === "today" ? { deadline: { $ne: null, $lte: today } } : {}),
+      ...(view === "today"
+        ? { deadline: today }
+        : view === "expired"
+          ? { deadline: { $lt: today } }
+          : { $or: [{ deadline: null }, { deadline: { $gte: today } }] }),
     };
     const total = await TodoTask.countDocuments(filter).session(session);
     const rows = await TodoTask.aggregate([
       { $match: filter },
       openRankStage,
-      openSortStage,
+      view === "expired" ? { $sort: { deadline: -1, _id: -1 } } : openSortStage,
       { $skip: skip },
       { $limit: limit },
     ]).session(session);
@@ -119,6 +184,7 @@ export class MongoTodoRepository implements TodoRepository {
       recurrence: Recurrence;
       anchorDay: number | null;
       creatorName: string;
+      sortOrder?: number | null;
       sourceTaskId?: string | null;
       listId?: string | null;
     },
@@ -138,6 +204,7 @@ export class MongoTodoRepository implements TodoRepository {
           kind: "task",
           recurrence: input.recurrence,
           anchorDay: input.anchorDay,
+          sortOrder: input.sortOrder,
           sourceTaskId: input.sourceTaskId ?? null,
           listId: input.listId ?? null,
           revision: 0,
@@ -262,7 +329,7 @@ export class MongoTodoRepository implements TodoRepository {
       deadline: { $ne: null, $lt: today },
     }).session(session);
     const topRows = await TodoTask.aggregate([
-      { $match: { ...openBase, deadline: { $ne: null, $lte: today } } },
+      { $match: { ...openBase, deadline: today } },
       openRankStage,
       openSortStage,
       { $limit: 5 },
