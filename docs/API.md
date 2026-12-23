@@ -305,6 +305,8 @@ type Todo = {
   recurrence: Recurrence;
   done: boolean;
   completedAt: string | null;
+  estimateMinutes: number | null;
+  timeSpentSeconds: number;
   overdue: boolean;
   revision: number;
 };
@@ -312,20 +314,22 @@ type Todo = {
 
 ### Endpoints
 
-| Method | Endpoint                  | Vào                                                                    | Ra                                                                                                         |
-| ------ | ------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/todos`              | `view=today\|expired\|open\|done` (mặc định `open`), `page?`, `limit?` | `200 Page<Todo>`                                                                                           |
-| PUT    | `/api/todos/order`        | `{ ids: string[] }` (1–200 ID khác nhau)                               | `204`                                                                                                      |
-| POST   | `/api/todos`              | `{ title (1..200), deadline?, important?, recurrence? }`               | `201 Todo`                                                                                                 |
-| PATCH  | `/api/todos/:id`          | `{ revision, title?, deadline?, important?, recurrence? }`             | `200 Todo`                                                                                                 |
-| POST   | `/api/todos/:id/complete` | `{ revision }`                                                         | `200 { item: Todo; next: Todo \| null }`                                                                   |
-| POST   | `/api/todos/:id/reopen`   | `{ revision }`                                                         | `200 Todo`                                                                                                 |
-| DELETE | `/api/todos/:id`          | `{ revision }`                                                         | `204`                                                                                                      |
-| GET    | `/api/todos/summary`      | –                                                                      | `200 { today: number; overdue: number; items: Todo[] }` (tối đa 5)                                         |
-| GET    | `/api/todos/stats`        | `days=7\|30\|90` (mặc định `30`)                                       | `200 { days: { date, done, open }[]; done; onTime; late; open: { overdue, today, upcoming, noDeadline } }` |
+| Method | Endpoint                  | Vào                                                                          | Ra                                                                                                         |
+| ------ | ------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/todos`              | `view=today\|expired\|open\|done` (mặc định `open`), `page?`, `limit?`       | `200 Page<Todo>`                                                                                           |
+| PUT    | `/api/todos/order`        | `{ ids: string[] }` (1–200 ID khác nhau)                                     | `204`                                                                                                      |
+| POST   | `/api/todos`              | `{ title (1..200), deadline?, important?, recurrence?, estimateMinutes? }`   | `201 Todo`                                                                                                 |
+| PATCH  | `/api/todos/:id`          | `{ revision, title?, deadline?, important?, recurrence?, estimateMinutes? }` | `200 Todo`                                                                                                 |
+| POST   | `/api/todos/:id/time`     | `{ seconds }` (số nguyên 1–43200)                                            | `200 Todo`                                                                                                 |
+| POST   | `/api/todos/:id/complete` | `{ revision }`                                                               | `200 { item: Todo; next: Todo \| null }`                                                                   |
+| POST   | `/api/todos/:id/reopen`   | `{ revision }`                                                               | `200 Todo`                                                                                                 |
+| DELETE | `/api/todos/:id`          | `{ revision }`                                                               | `204`                                                                                                      |
+| GET    | `/api/todos/summary`      | –                                                                            | `200 { today: number; overdue: number; items: Todo[] }` (tối đa 5)                                         |
+| GET    | `/api/todos/stats`        | `days=7\|30\|90` (mặc định `30`)                                             | `200 { days: { date, done, open }[]; done; onTime; late; open: { overdue, today, upcoming, noDeadline } }` |
 
 Quy tắc:
 
+- Dự kiến là số nguyên 1–1440 phút hoặc `null`. Việc cũ thiếu dữ liệu có dự kiến `null` và 0 giây đã làm. Kỳ tiếp theo giữ dự kiến và bắt đầu từ 0 giây. Ghi giờ cộng dồn cả khi đã hoàn thành, không tăng `revision`. Việc đã xóa hoặc không tồn tại trả `404`.
 - `today` và `summary.items` chỉ lấy việc chưa xong đến hạn hôm nay. `expired` lấy việc chưa xong đã hết hạn, hạn mới nhất trước. `open` lấy việc chưa xong chưa hết hạn, kể cả việc không hạn.
 - `today`, `open` và `summary.items` ưu tiên việc có hạn, hạn sớm, có thứ tự, thứ tự nhỏ, quan trọng, rồi mới tạo. PUT đưa các việc chưa xong hôm nay lên đầu theo thứ tự gửi, bỏ qua ID ngoài danh sách, giữ thứ tự phần còn lại và không tăng `revision`. Kỳ mới kế thừa thứ tự.
 - `done` xếp theo `completedAt` giảm dần. `stats`: `done` theo ngày tick xong, `open` theo ngày đến hạn của việc còn mở; `open` tổng tính mọi việc chưa xong. Trong `summary`, `today` đếm riêng việc có hạn đúng hôm nay và `overdue` đếm riêng việc quá hạn.

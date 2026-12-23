@@ -4,6 +4,12 @@ const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
 const id = { type: "string", pattern: "^[a-fA-F0-9]{24}$" };
 const day = { type: "string", format: "date" };
 const revision = { type: "integer", minimum: 0 };
+const estimateMinutes = {
+  type: "integer",
+  minimum: 1,
+  maximum: 1440,
+  nullable: true,
+};
 const count = { type: "integer", minimum: 0 };
 
 const obj = (
@@ -55,10 +61,12 @@ export const todoSchemas = {
       id,
       title: { type: "string" },
       deadline: { ...day, nullable: true },
+      estimateMinutes,
       important: { type: "boolean" },
       recurrence: { type: "string", enum: [...recurrenceValues] },
       done: { type: "boolean" },
       completedAt: { type: "string", format: "date-time", nullable: true },
+      timeSpentSeconds: count,
       overdue: { type: "boolean" },
       revision,
     },
@@ -70,6 +78,8 @@ export const todoSchemas = {
       "recurrence",
       "done",
       "completedAt",
+      "estimateMinutes",
+      "timeSpentSeconds",
       "overdue",
       "revision",
     ],
@@ -78,6 +88,7 @@ export const todoSchemas = {
     {
       title: { type: "string", minLength: 1, maxLength: 200 },
       deadline: { ...day, nullable: true },
+      estimateMinutes,
       important: { type: "boolean" },
       recurrence: { type: "string", enum: [...recurrenceValues] },
     },
@@ -89,10 +100,16 @@ export const todoSchemas = {
       revision,
       title: { type: "string", minLength: 1, maxLength: 200 },
       deadline: { ...day, nullable: true },
+      estimateMinutes,
       important: { type: "boolean" },
       recurrence: { type: "string", enum: [...recurrenceValues] },
     },
     ["revision"],
+    true,
+  ),
+  TodoTimeInput: obj(
+    { seconds: { type: "integer", minimum: 1, maximum: 43200 } },
+    ["seconds"],
     true,
   ),
   TodoOrderInput: obj(
@@ -119,6 +136,7 @@ export const todoSchemas = {
   TodoSummary: obj(
     {
       today: { type: "integer" },
+      timeSpentSeconds: count,
       overdue: { type: "integer" },
       items: { type: "array", maxItems: 5, items: ref("Todo") },
     },
@@ -211,6 +229,9 @@ export const todoPaths = {
       204,
       "Đã xóa",
     ),
+  },
+  "/todos/{id}/time": {
+    post: op("Cộng thời gian đã làm", ref("Todo"), [idParam], "TodoTimeInput"),
   },
   "/todos/{id}/complete": {
     post: op(

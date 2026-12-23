@@ -15,6 +15,8 @@ export type Todo = {
   done: boolean;
   completedAt: string | null;
   overdue: boolean;
+  estimateMinutes: number | null;
+  timeSpentSeconds: number;
   revision: number;
 };
 
@@ -63,6 +65,8 @@ export type StoredTodo = {
   completedAt: Date | null;
   creatorName: string;
   listId: string | null;
+  estimateMinutes: number | null;
+  timeSpentSeconds: number;
   revision: number;
 };
 
@@ -97,6 +101,7 @@ export interface TodoRepository {
       title: string;
       description?: string;
       deadline: string | null;
+      estimateMinutes: number | null;
       priority: TodoPriority;
       recurrence: Recurrence;
       anchorDay: number | null;
@@ -113,6 +118,7 @@ export interface TodoRepository {
     input: {
       title: string;
       deadline: string | null;
+      estimateMinutes: number | null;
       priority: TodoPriority;
       recurrence: Recurrence;
       anchorDay: number | null;
@@ -120,6 +126,12 @@ export interface TodoRepository {
     },
     session: ClientSession,
   ): Promise<StoredTodo>;
+  addTime(
+    userId: string,
+    todoId: string,
+    seconds: number,
+    session: ClientSession,
+  ): Promise<StoredTodo | null>;
   markCompleted(
     userId: string,
     todoId: string,

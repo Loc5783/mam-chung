@@ -20,6 +20,9 @@ export class TodoController {
     res.json(await this.todos.update(req.user!.id, req.params.id, req.body));
   };
 
+  addTime = async (req: Request, res: Response) => {
+    res.json(await this.todos.addTime(req.user!.id, req.params.id, req.body));
+  };
   complete = async (req: Request, res: Response) => {
     res.json(await this.todos.complete(req.user!.id, req.params.id, req.body));
   };

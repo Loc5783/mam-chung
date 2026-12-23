@@ -637,3 +637,38 @@ it("describes the two 204 responses separately", () => {
     "Đã xóa",
   );
 });
+
+it("adds seconds without changing revision and carries only the estimate to the next task", async () => {
+  const s = buildTodoService();
+  const task = await s.create(userA, {
+    title: "Gym",
+    deadline: "2026-12-21",
+    recurrence: "daily",
+    estimateMinutes: 20,
+  });
+  expect(task).toMatchObject({ estimateMinutes: 20, timeSpentSeconds: 0 });
+  const post = (seconds: number, id = task.id) =>
+    request(createApp())
+      .post("/api/todos/" + id + "/time")
+      .set("Authorization", "Bearer " + tokenA)
+      .send({ seconds });
+  for (const n of [0, 1.5, 43201]) await post(n).expect(400);
+  for (const n of [0, 1.5, 1441])
+    await expect(
+      s.create(userA, { title: "Bad", estimateMinutes: n }),
+    ).rejects.toThrow();
+  await Promise.all([post(1).expect(200), post(43200).expect(200)]);
+  const { item, next } = await s.complete(userA, task.id, { revision: 0 });
+  expect(item).toMatchObject({ timeSpentSeconds: 43201 });
+  expect(next).toMatchObject({ estimateMinutes: 20, timeSpentSeconds: 0 });
+  expect((await post(2).expect(200)).body).toMatchObject({
+    revision: 1,
+    timeSpentSeconds: 43203,
+  });
+  expect(
+    await s.update(userA, task.id, { revision: 1, estimateMinutes: null }),
+  ).toMatchObject({ estimateMinutes: null });
+  await s.remove(userA, task.id, { revision: 2 });
+  await post(1).expect(404);
+  await post(1, (await s.create(userB, { title: "Other" })).id).expect(404);
+});

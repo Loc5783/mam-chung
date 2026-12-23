@@ -13,6 +13,7 @@ export function todoRoutes(controller: TodoController): Router {
   router.put("/todos/order", asyncHandler(controller.order));
   router.post("/todos", asyncHandler(controller.create));
   router.patch("/todos/:id", asyncHandler(controller.update));
+  router.post("/todos/:id/time", asyncHandler(controller.addTime));
   router.post("/todos/:id/complete", asyncHandler(controller.complete));
   router.post("/todos/:id/reopen", asyncHandler(controller.reopen));
   router.delete("/todos/:id", asyncHandler(controller.remove));
