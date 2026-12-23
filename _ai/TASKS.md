@@ -10,7 +10,7 @@ Trạng thái: TODO, DOING, REVIEW, DONE. Người làm, Dự phòng, Review ghi
 | task-04 Đưa web lên mạng                       |           |          |        |                      | TODO       |
 | task-05 Việc hết hạn, kéo thả, Biểu đồ lên đầu | Codex     | Claude   | Gemini | task-05-viec-can-lam | DONE       |
 | task-06 Đồng hồ lật góc phải                   | Gemini    | Claude   | Codex  | task-06-dong-ho-lat  | DONE       |
-| task-07 Bấm giờ cho từng việc                  | Codex     | Claude   | Gemini | task-07-bam-gio-viec | DOING      |
+| task-07 Bấm giờ cho từng việc                  | Codex     | Claude   | Gemini | task-07-bam-gio-viec | REVIEW     |
 
 Task-02 đến task-04 chưa có spec. Claude viết spec trước khi giao.
 
