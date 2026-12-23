@@ -2,7 +2,7 @@
 
 Người làm: Codex. Review: Gemini. Nhánh: `task-07-bam-gio-viec`. Thư mục làm: `E:\mam-chung-codex`.
 
-**Chỉ bắt đầu khi task-05 và task-06 đã gộp vào `main`.**
+Task-05 và task-06 đã gộp vào `main`, nhánh này tạo từ đó.
 
 ## Cần làm
 
@@ -44,13 +44,17 @@ Mỗi việc có nút ▶ để bấm giờ. Đồng hồ lật ở góc phải 
 
 **Đồng hồ**
 
-- Đồng hồ giờ vẫn hiện như cũ. Khi có việc đang chạy, bên trái có thêm khung: tên việc (dài quá thì cắt bằng "…"), `FlipDigits` và nút dừng nhãn `Dừng: <tên việc>`. Nút này phải bấm được dù hàng đồng hồ có `pointer-events: none`.
+- Đồng hồ giờ vẫn hiện như cũ. Khi có việc đang chạy, bên trái có thêm khung: tên việc (dài quá thì cắt bằng "…"), `FlipDigits` và nút dừng nhãn `Dừng: <tên việc>`.
 - Có dự kiến: hiện `dự kiến − đã làm`, tính cả các lần trước. Về 0 thì kêu `play("cheer")`, hiện thông báo "⏰ Hết giờ: <tên việc>" một lần, rồi đếm tiến phần quá giờ với chữ "Quá giờ". Tải lại trang khi đã quá giờ thì không báo lại.
 - Không có dự kiến: đếm tiến tổng thời gian đã làm.
 - Màn hình từ 760px trở xuống: khung việc nằm bên trái đồng hồ, tên việc cắt ngắn, trang không cuộn ngang ở 375px.
 
+- Sửa kèm trong `clock.css`: ở vài vị trí cuộn, mép trên hàng đồng hồ lộ một vệt mờ 1–2px của nội dung bên dưới. Đặt `top: -1px` và cộng thêm 1px lề trên là hết (đã thử ở 1280px).
+- Hàng đồng hồ cao lên hay thấp đi thì sửa `scroll-padding-top` theo.
+
 **Dòng việc**
 
+- Kéo thả, phím ↑ ↓ và tab "Hết hạn" của task-05 phải chạy như cũ.
 - Nút ▶ hoặc ⏸ đứng trước ngôi sao, ở mọi danh sách việc chưa xong, kể cả trang Tổng quan. Nhãn `Bấm giờ: <tên>` hoặc `Dừng: <tên>`.
 - Dòng nhỏ dưới tên ghi thêm "Đã làm 25 phút / 2 giờ", hoặc "Đã làm 25 phút" khi không có dự kiến. Chưa làm và không có dự kiến thì không ghi gì.
 - Hộp "Sửa việc" có ô "Thời gian dự kiến (phút)", để trống được. Ô thêm việc ở trên cùng giữ nguyên.
