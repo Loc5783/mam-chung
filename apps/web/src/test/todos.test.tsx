@@ -9,9 +9,18 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { useAuthStore } from "../features/auth/store";
+import { FlipClock } from "../components/clock/FlipClock";
 import TodosPage from "../features/todos/TodosPage";
 import { apiClient } from "../lib/apiClient";
 import { useEntrance } from "../lib/motion";
+import {
+  changeTimer,
+  readTimer,
+  elapsed,
+  useTimer,
+} from "../features/todos/timer";
+import { useUiStore } from "../app/store";
+import { renderHook } from "@testing-library/react";
 import { todo } from "./fakeApi";
 
 afterEach(() => {
@@ -173,5 +182,184 @@ it.each([0, 60, 120])(
         ids: ["B", "C", "A"],
       }),
     );
+  },
+);
+
+it("khôi phục giờ theo tài khoản, đổi việc và chỉ lưu một lần khi dừng nhanh", async () => {
+  vi.useFakeTimers();
+  try {
+    const post = vi.spyOn(apiClient, "post").mockResolvedValue({ data: {} });
+    await changeTimer("qa", null, { ...todo, timeSpentSeconds: 10 });
+    vi.advanceTimersByTime(2100);
+    const first = readTimer("qa")!;
+    expect(first.before + elapsed(first)).toBe(12);
+    expect(readTimer("other")).toBeNull();
+    await changeTimer("qa", first, { ...todo, id: "next" });
+    expect(post).toHaveBeenCalledWith("/todos/t1/time", { seconds: 2 });
+    const next = readTimer("qa")!;
+    vi.advanceTimersByTime(13 * 3600000);
+    await Promise.all([changeTimer("qa", next), changeTimer("qa", next)]);
+    expect(post).toHaveBeenLastCalledWith("/todos/next/time", {
+      seconds: 43200,
+    });
+    await changeTimer("qa", next);
+    expect(readTimer("qa")).toBeNull();
+    expect(post).toHaveBeenCalledTimes(2);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+it("lỗi mạng giữ giờ, 404 bỏ việc và dưới một giây không gửi", async () => {
+  vi.useFakeTimers();
+  try {
+    const post = vi
+      .spyOn(apiClient, "post")
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockRejectedValueOnce({ isAxiosError: true, response: { status: 404 } });
+    await changeTimer("qa", null, todo);
+    await changeTimer("qa", readTimer("qa"));
+    expect(post).not.toHaveBeenCalled();
+    await changeTimer("qa", null, todo);
+    vi.advanceTimersByTime(1500);
+    const first = readTimer("qa")!;
+    expect(await changeTimer("qa", first, { ...todo, id: "next" })).toBe(false);
+    expect(readTimer("qa")).toEqual(first);
+    vi.advanceTimersByTime(1000);
+    await changeTimer("qa", first);
+    expect(post).toHaveBeenLastCalledWith("/todos/t1/time", { seconds: 2 });
+    expect(readTimer("qa")).toBeNull();
+    expect(useUiStore.getState().toast).toBe("Việc này đã bị xóa.");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+it("đồng bộ khi tab khác dừng, bỏ qua lệnh dừng cũ", async () => {
+  open();
+  const post = vi.spyOn(apiClient, "post");
+  await changeTimer("u", null, todo);
+  const { result } = renderHook(() => useTimer());
+  const running = result.current!;
+  expect(running.todoId).toBe(todo.id);
+  act(() => {
+    localStorage.removeItem("mam-chung-timer:u");
+    window.dispatchEvent(
+      new StorageEvent("storage", { key: "mam-chung-timer:u" }),
+    );
+  });
+  expect(result.current).toBeNull();
+  await changeTimer("u", running);
+  expect(post).not.toHaveBeenCalled();
+});
+
+it("lưu giờ trước khi tick xong", async () => {
+  open();
+  const post = vi.spyOn(apiClient, "post").mockResolvedValue({ data: {} });
+  const start = await screen.findByLabelText("Bấm giờ: A");
+  const now = Date.now();
+  const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+  await userEvent.click(start);
+  await screen.findByLabelText("Dừng: A");
+  clock.mockReturnValue(now + 6500);
+  await userEvent.click(screen.getByLabelText("Xong: A"));
+  await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
+  expect(post).toHaveBeenNthCalledWith(1, "/todos/A/time", { seconds: 6 });
+  expect(post).toHaveBeenNthCalledWith(2, "/todos/A/complete", {
+    revision: todo.revision,
+  });
+  expect(readTimer("u")).toBeNull();
+});
+it("sửa số phút dự kiến", async () => {
+  open();
+  const patch = vi.spyOn(apiClient, "patch").mockResolvedValue({ data: {} });
+  await userEvent.click(await screen.findByText("A"));
+  await userEvent.type(
+    screen.getByLabelText("Thời gian dự kiến (phút)"),
+    "120",
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Lưu" }));
+  expect(patch).toHaveBeenCalledWith(
+    "/todos/A",
+    expect.objectContaining({ estimateMinutes: 120 }),
+  );
+});
+
+it("chạy lại ngay dùng tổng giây máy chủ vừa trả về", async () => {
+  vi.useFakeTimers();
+  try {
+    vi.spyOn(apiClient, "post").mockResolvedValue({
+      data: { timeSpentSeconds: 120 },
+    });
+    await changeTimer("restart", null, todo);
+    vi.advanceTimersByTime(4000);
+    await changeTimer("restart", readTimer("restart"));
+    await changeTimer("restart", null, todo);
+    expect(readTimer("restart")?.before).toBe(120);
+    await changeTimer("restart", readTimer("restart"));
+    await changeTimer("restart", null, { ...todo, timeSpentSeconds: 150 });
+    expect(readTimer("restart")?.before).toBe(150);
+  } finally {
+    localStorage.removeItem("mam-chung-timer:restart");
+    vi.useRealTimers();
+  }
+});
+it.each(["dừng", "tick lỗi"])(
+  "khóa các nút khi lưu giờ và mở lại sau khi %s",
+  async (mode) => {
+    open();
+    render(<FlipClock />);
+    let finish!: () => void;
+    const post = vi
+      .spyOn(apiClient, "post")
+      .mockResolvedValue({ data: {} })
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve, reject) => {
+            finish = () =>
+              mode === "dừng"
+                ? resolve({ data: { timeSpentSeconds: 5 } })
+                : reject(new Error("offline"));
+          }),
+      );
+    try {
+      const start = await screen.findByLabelText("Bấm giờ: A");
+      const now = Date.now();
+      const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+      await userEvent.click(start);
+      clock.mockReturnValue(now + 5000);
+      const tick = screen.getByLabelText("Xong: A");
+      const stop = screen.getAllByLabelText("Dừng: A");
+      expect(stop).toHaveLength(2);
+      const controls = [
+        tick,
+        screen.getByLabelText("Bấm giờ: B"),
+        screen.getByLabelText("Quan trọng: A"),
+        ...stop,
+      ];
+      const grip = screen.getByLabelText("Đổi thứ tự: A");
+      await userEvent.click(mode === "dừng" ? stop[0] : tick);
+      expect(post).toHaveBeenCalledWith("/todos/A/time", { seconds: 5 });
+      if (mode === "tick lỗi") expect(tick).toBeChecked();
+      for (const button of controls) expect(button).toBeDisabled();
+      expect(grip).toHaveAttribute("aria-disabled", "true");
+      await act(async () => finish());
+      expect(tick).not.toBeChecked();
+      expect(grip).toHaveAttribute("aria-disabled", "false");
+      for (const button of controls.filter((el) => el.isConnected))
+        expect(button).toBeEnabled();
+      if (mode === "dừng") {
+        await userEvent.click(tick);
+        await waitFor(() =>
+          expect(post).toHaveBeenCalledWith("/todos/A/complete", {
+            revision: todo.revision,
+          }),
+        );
+      } else {
+        expect(post).toHaveBeenCalledTimes(1);
+        expect(readTimer("u")?.todoId).toBe("A");
+      }
+    } finally {
+      await act(async () => finish?.());
+      localStorage.removeItem("mam-chung-timer:u");
+    }
   },
 );

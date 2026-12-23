@@ -22,6 +22,8 @@ const toStoredTodo = (doc: InstanceType<typeof TodoTask>): StoredTodo => ({
   completedAt: doc.completedAt ?? null,
   creatorName: doc.creatorName,
   listId: doc.listId ? doc.listId.toString() : null,
+  estimateMinutes: doc.estimateMinutes ?? null,
+  timeSpentSeconds: doc.timeSpentSeconds ?? 0,
   revision: doc.revision ?? 0,
 });
 
@@ -180,6 +182,7 @@ export class MongoTodoRepository implements TodoRepository {
       title: string;
       description?: string;
       deadline: string | null;
+      estimateMinutes: number | null;
       priority: TodoPriority;
       recurrence: Recurrence;
       anchorDay: number | null;
@@ -194,6 +197,7 @@ export class MongoTodoRepository implements TodoRepository {
       [
         {
           title: input.title,
+          estimateMinutes: input.estimateMinutes,
           description: input.description ?? "",
           deadline: input.deadline,
           priority: input.priority,
@@ -221,6 +225,7 @@ export class MongoTodoRepository implements TodoRepository {
     input: {
       title: string;
       deadline: string | null;
+      estimateMinutes: number | null;
       priority: TodoPriority;
       recurrence: Recurrence;
       anchorDay: number | null;
@@ -233,6 +238,7 @@ export class MongoTodoRepository implements TodoRepository {
       {
         $set: {
           title: input.title,
+          estimateMinutes: input.estimateMinutes,
           deadline: input.deadline,
           priority: input.priority,
           recurrence: input.recurrence,
@@ -245,6 +251,19 @@ export class MongoTodoRepository implements TodoRepository {
     return toStoredTodo(doc!);
   }
 
+  async addTime(
+    userId: string,
+    todoId: string,
+    seconds: number,
+    session: ClientSession,
+  ) {
+    const doc = await TodoTask.findOneAndUpdate(
+      { _id: todoId, ...baseFilter(userId) },
+      { $inc: { timeSpentSeconds: seconds } },
+      { new: true, session },
+    );
+    return doc ? toStoredTodo(doc) : null;
+  }
   async markCompleted(
     userId: string,
     todoId: string,

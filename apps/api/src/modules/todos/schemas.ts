@@ -27,10 +27,15 @@ const titleSchema = z
   .min(1, "Vui lòng nhập tên việc cần làm.")
   .max(200, "Tên việc cần làm tối đa 200 ký tự.");
 
+const estimateMinutes = z.number().int().min(1).max(1440).nullable().optional();
+export const todoTimeSchema = z
+  .object({ seconds: z.number().int().min(1).max(43200) })
+  .strict();
 export const todoCreateSchema = z
   .object({
     title: titleSchema,
     deadline: day.nullable().optional(),
+    estimateMinutes,
     important: z.boolean().optional(),
     recurrence: z.enum(recurrenceValues).optional(),
   })
@@ -41,6 +46,7 @@ export const todoUpdateSchema = z
     revision,
     title: titleSchema.optional(),
     deadline: day.nullable().optional(),
+    estimateMinutes,
     important: z.boolean().optional(),
     recurrence: z.enum(recurrenceValues).optional(),
   })

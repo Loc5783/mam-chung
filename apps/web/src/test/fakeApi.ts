@@ -113,6 +113,8 @@ export const workout: Workout = {
 };
 export const run: Run = { id: "r1", kind: "run", date: "2026-11-30" };
 export const todo: Todo = {
+  estimateMinutes: null,
+  timeSpentSeconds: 0,
   id: "t1",
   title: "Nộp tiền nhà",
   deadline: "2026-12-01",

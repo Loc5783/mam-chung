@@ -10,6 +10,7 @@ import { nextDeadline } from "./recurrence";
 import {
   emptyQuerySchema,
   todoOrderSchema,
+  todoTimeSchema,
   todoCreateSchema,
   todoListQuerySchema,
   todoRevisionSchema,
@@ -76,6 +77,8 @@ function toTodoDto(stored: StoredTodo, today: string): Todo {
     done,
     completedAt: stored.completedAt ? stored.completedAt.toISOString() : null,
     overdue: !done && stored.deadline !== null && stored.deadline < today,
+    estimateMinutes: stored.estimateMinutes,
+    timeSpentSeconds: stored.timeSpentSeconds,
     revision: stored.revision,
   };
 }
@@ -107,6 +110,7 @@ export class TodoService {
       userId,
       {
         title: existing.title,
+        estimateMinutes: existing.estimateMinutes,
         description: existing.description,
         deadline: nextDue,
         priority: existing.priority,
@@ -187,6 +191,7 @@ export class TodoService {
         userId,
         {
           title: input.title,
+          estimateMinutes: input.estimateMinutes ?? null,
           deadline,
           priority: input.important ? "HIGH" : "MEDIUM",
           recurrence,
@@ -233,6 +238,10 @@ export class TodoService {
         todoId,
         {
           title,
+          estimateMinutes:
+            input.estimateMinutes === undefined
+              ? existing.estimateMinutes
+              : input.estimateMinutes,
           deadline,
           priority,
           recurrence,
@@ -245,6 +254,16 @@ export class TodoService {
     });
   }
 
+  async addTime(userId: string, rawId: unknown, raw: unknown): Promise<Todo> {
+    const id = objectId.parse(rawId);
+    const { seconds } = todoTimeSchema.parse(raw);
+    return this.transactions.run(async (session) => {
+      const user = await this.users.lock(userId, session);
+      const updated = await this.repo.addTime(userId, id, seconds, session);
+      if (!updated) throw notFound();
+      return toTodoDto(updated, todayInZone(this.clock.now(), user.timezone));
+    });
+  }
   async complete(
     userId: string,
     rawId: unknown,

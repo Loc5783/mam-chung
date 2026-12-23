@@ -7,7 +7,10 @@ import { FlipClock } from "../components/clock/FlipClock";
 import { FlipDigits } from "../components/clock/FlipDigits";
 import { Profile, useAuthStore } from "../features/auth/store";
 import { apiClient } from "../lib/apiClient";
-import { fakeGet } from "./fakeApi";
+import * as fun from "../lib/fun";
+import { changeTimer } from "../features/todos/timer";
+import { useUiStore } from "../app/store";
+import { todo, fakeGet } from "./fakeApi";
 
 vi.mock("../lib/apiClient", async () => {
   const actual =
@@ -96,6 +99,60 @@ describe("FlipClock", () => {
     expect(digits(clock)).toBe("114107");
   });
 
+  it("trừ thời gian cũ, báo một lần rồi đếm quá giờ cả sau khi mở lại", async () => {
+    vi.setSystemTime(new Date("2026-12-23T02:41:07.350Z"));
+    const play = vi.spyOn(fun, "play").mockImplementation(() => {});
+    await changeTimer(profile.id, null, {
+      ...todo,
+      estimateMinutes: 1,
+      timeSpentSeconds: 58,
+    });
+    const view = render(<FlipClock />);
+    try {
+      expect(screen.getByLabelText("Dừng: " + todo.title)).toBeInTheDocument();
+      expect(screen.getByRole("timer")).toHaveAttribute(
+        "aria-label",
+        "00:00:02",
+      );
+      act(() => vi.advanceTimersByTime(2000));
+      expect(screen.getByRole("timer")).toHaveAttribute(
+        "aria-label",
+        "00:00:00",
+      );
+      expect(play).toHaveBeenCalledWith("cheer");
+      expect(useUiStore.getState().toast).toBe("⏰ Hết giờ: " + todo.title);
+      act(() => vi.advanceTimersByTime(1000));
+      expect(screen.getByText("Quá giờ")).toBeInTheDocument();
+      view.unmount();
+      render(<FlipClock />);
+      expect(screen.getByRole("timer")).toHaveAttribute(
+        "aria-label",
+        "00:00:01",
+      );
+      act(() => vi.advanceTimersByTime(2000));
+      expect(play).toHaveBeenCalledTimes(1);
+    } finally {
+      localStorage.removeItem("mam-chung-alarm:" + profile.id);
+      localStorage.removeItem("mam-chung-timer:" + profile.id);
+    }
+  });
+  it("hai đồng hồ cùng theo dõi một phiên chỉ báo một lần", async () => {
+    const play = vi.spyOn(fun, "play").mockImplementation(() => {});
+    await changeTimer(profile.id, null, {
+      ...todo,
+      estimateMinutes: 1,
+      timeSpentSeconds: 59,
+    });
+    try {
+      render(<FlipClock />);
+      render(<FlipClock />);
+      act(() => vi.advanceTimersByTime(1200));
+      expect(play).toHaveBeenCalledTimes(1);
+    } finally {
+      localStorage.removeItem("mam-chung-alarm:" + profile.id);
+      localStorage.removeItem("mam-chung-timer:" + profile.id);
+    }
+  });
   it("nửa đêm hiện 00:00:00 chứ không phải 24:00:00", () => {
     vi.setSystemTime(new Date("2026-12-23T17:00:00.000Z"));
     render(<FlipClock />);
@@ -192,6 +249,6 @@ describe("Đồng hồ trong Layout", () => {
     const clock = screen.getByRole("img", { name: /^Bây giờ là / });
     const main = document.querySelector("main")!;
     expect(main).not.toContainElement(clock);
-    expect(clock.nextElementSibling).toBe(main);
+    expect(clock.closest(".flip-clock")!.nextElementSibling).toBe(main);
   });
 });
