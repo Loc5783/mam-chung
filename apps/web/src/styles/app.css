@@ -1305,9 +1305,21 @@ button.row-main {
     no-repeat;
   transition: background-size 0.4s 0.1s var(--glide);
 }
-.finishing .row-main > span:first-child,
-.row-main > span.done-text {
+.finishing .row-main > span:first-child {
   background-size: 100% 2px;
+}
+/* A missed task is struck out until it is done. */
+.row-main > span.missed-text {
+  background: none;
+  color: var(--muted);
+  text-decoration: line-through 2px var(--danger);
+  transition:
+    color 0.3s,
+    text-decoration-color 0.3s;
+}
+.finishing .row-main > span.missed-text {
+  color: var(--ink);
+  text-decoration-color: transparent;
 }
 .rows > .finishing {
   animation: leave 0.35s 0.55s ease-in forwards;

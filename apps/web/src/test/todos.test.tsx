@@ -12,6 +12,7 @@ import { useAuthStore } from "../features/auth/store";
 import { FlipClock } from "../components/clock/FlipClock";
 import TodosPage from "../features/todos/TodosPage";
 import { apiClient } from "../lib/apiClient";
+import * as fun from "../lib/fun";
 import { useEntrance } from "../lib/motion";
 import {
   changeTimer,
@@ -363,3 +364,59 @@ it.each(["dừng", "tick lỗi"])(
     }
   },
 );
+
+it("tab Hết hạn chia ngăn theo thứ, gạch việc quá hạn và chỉ mừng khi hết cả danh sách", async () => {
+  open();
+  const get = vi.mocked(apiClient.get);
+  const missed = { ...todo, recurrence: "none" as const };
+  get.mockResolvedValue({
+    data: {
+      items: [
+        { ...missed, id: "A", title: "A", deadline: "2026-12-20" },
+        { ...missed, id: "B", title: "B", deadline: "2026-12-22" },
+        { ...missed, id: "C", title: "C", deadline: "2026-12-22" },
+      ],
+      total: 3,
+      page: 1,
+      limit: 20,
+    },
+  });
+  await userEvent.click(screen.getByRole("tab", { name: "Hết hạn" }));
+  await screen.findByText("Chủ nhật · 20/12");
+  const boxes = Array.from(document.querySelectorAll("details.week"));
+  expect(
+    boxes.map((box) => [
+      box.querySelector(".week-title")!.textContent,
+      Array.from(box.querySelectorAll("li input"), (el) =>
+        el.getAttribute("aria-label"),
+      ),
+    ]),
+  ).toEqual([
+    ["Chủ nhật · 20/12", ["Xong: A"]],
+    ["Thứ 3 · 22/12", ["Xong: B", "Xong: C"]],
+  ]);
+  expect(boxes.every((box) => box.hasAttribute("open"))).toBe(true);
+  expect(screen.getByText("A")).toHaveClass("missed-text");
+
+  // A is alone in its box, yet B and C are still waiting.
+  const cheer = vi.spyOn(fun, "celebrate").mockImplementation(() => {});
+  vi.spyOn(apiClient, "post").mockResolvedValue({ data: {} });
+  await userEvent.click(screen.getByLabelText("Xong: A"));
+  await waitFor(() => expect(apiClient.post).toHaveBeenCalled());
+  expect(cheer).not.toHaveBeenCalled();
+});
+it("việc đã xong không còn bị gạch", async () => {
+  open();
+  vi.mocked(apiClient.get).mockResolvedValue({
+    data: {
+      items: [{ ...todo, title: "A", done: true, overdue: false }],
+      total: 1,
+      page: 1,
+      limit: 20,
+    },
+  });
+  await userEvent.click(screen.getByRole("tab", { name: "Đã xong" }));
+  const title = await screen.findByText("A");
+  expect(title).toHaveClass("done-text");
+  expect(title).not.toHaveClass("missed-text");
+});
