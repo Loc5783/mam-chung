@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { GripVertical, Repeat, Star } from "lucide-react";
+import { GripVertical, Play, Pause, Repeat, Star } from "lucide-react";
 import {
   Button,
   ErrorText,
@@ -8,6 +8,8 @@ import {
   IconButton,
 } from "../../components/ui";
 import { Modal } from "../../components/ui/Modal";
+import { useAuthStore } from "../auth/store";
+import { useTimer, changeTimer, updateTimer, readTimer } from "./timer";
 import { apiClient } from "../../lib/apiClient";
 import { burstAt, celebrate, play } from "../../lib/fun";
 import { relativeDay, useToday } from "../../lib/day";
@@ -22,6 +24,11 @@ const recurrenceText: Record<Recurrence, string> = {
   monthly: "Lặp hằng tháng",
 };
 function TodoForm({ todo, onClose }: { todo: Todo; onClose: () => void }) {
+  const userId = useAuthStore((s) => s.user!.id);
+  const [estimate, setEstimate] = useState(
+    todo.estimateMinutes?.toString() ?? "",
+  );
+  const minutes = estimate ? Number(estimate) : null;
   const [title, setTitle] = useState(todo.title);
   const [deadline, setDeadline] = useState(todo.deadline ?? "");
   const [important, setImportant] = useState(todo.important);
@@ -31,16 +38,37 @@ function TodoForm({ todo, onClose }: { todo: Todo; onClose: () => void }) {
     () =>
       apiClient.patch(`/todos/${todo.id}`, {
         title: title.trim(),
+        ...(minutes === todo.estimateMinutes
+          ? {}
+          : { estimateMinutes: minutes }),
         deadline: deadline || null,
         important,
         recurrence: deadline ? recurrence : "none",
         revision,
       }),
-    { refresh: todoData, message: "Đã lưu.", onDone: onClose },
+    {
+      refresh: todoData,
+      message: "Đã lưu.",
+      onDone: () => {
+        updateTimer(userId, {
+          ...todo,
+          title: title.trim(),
+          estimateMinutes: minutes,
+        });
+        onClose();
+      },
+    },
   );
   const remove = useSave(
     () => apiClient.delete(`/todos/${todo.id}`, { data: { revision } }),
-    { refresh: todoData, message: "Đã xóa việc.", onDone: onClose },
+    {
+      refresh: todoData,
+      message: "Đã xóa việc.",
+      onDone: () => {
+        updateTimer(userId, todo, true);
+        onClose();
+      },
+    },
   );
   const busy = save.isPending || remove.isPending;
   return (
@@ -77,6 +105,17 @@ function TodoForm({ todo, onClose }: { todo: Todo; onClose: () => void }) {
             </label>
           )}
         </div>
+        <label>
+          Thời gian dự kiến (phút)
+          <input
+            type="number"
+            min={1}
+            max={1440}
+            step={1}
+            value={estimate}
+            onChange={(e) => setEstimate(e.target.value)}
+          />
+        </label>
         <label className="check">
           <input
             type="checkbox"
@@ -100,6 +139,12 @@ function TodoForm({ todo, onClose }: { todo: Todo; onClose: () => void }) {
       </form>
     </Modal>
   );
+}
+function duration(minutes: number) {
+  const hours = Math.floor(minutes / 60);
+  return hours
+    ? hours + " giờ" + (minutes % 60 ? " " + (minutes % 60) + " phút" : "")
+    : minutes + " phút";
 }
 type Drag = {
   from: number;
@@ -133,6 +178,8 @@ export function TodoList({
   items: Todo[];
   sortable?: boolean;
 }) {
+  const userId = useAuthStore((s) => s.user!.id);
+  const timer = useTimer();
   const client = useQueryClient();
   const order = useMutation({
     mutationFn: (ids: string[]) => apiClient.put("/todos/order", { ids }),
@@ -275,11 +322,19 @@ export function TodoList({
               aria-label={`Xong: ${todo.title}`}
               checked={todo.done || finishing === todo.id}
               disabled={busy}
-              onChange={(event) => {
+              onChange={async (event) => {
+                const checkbox = event.currentTarget;
+                const running = readTimer(userId);
+                if (
+                  !todo.done &&
+                  running?.todoId === todo.id &&
+                  !(await changeTimer(userId, running))
+                )
+                  return;
                 if (todo.done) play("uncheck");
                 else {
                   setFinishing(todo.id);
-                  burstAt(event.currentTarget, 22);
+                  burstAt(checkbox, 22);
                   // The last task left in the list gets the cheer instead.
                   if (
                     items.some((other) => other.id !== todo.id && !other.done)
@@ -314,7 +369,40 @@ export function TodoList({
                   )}
                 </span>
               )}
+              {(todo.timeSpentSeconds > 0 || todo.estimateMinutes !== null) && (
+                <span className="muted">
+                  Đã làm{" "}
+                  {todo.timeSpentSeconds > 0 && todo.timeSpentSeconds < 60
+                    ? todo.timeSpentSeconds + " giây"
+                    : duration(Math.floor(todo.timeSpentSeconds / 60))}
+                  {todo.estimateMinutes
+                    ? " / " + duration(todo.estimateMinutes)
+                    : ""}
+                </span>
+              )}
             </button>
+            {!todo.done && (
+              <IconButton
+                disabled={busy}
+                label={
+                  (timer?.todoId === todo.id ? "Dừng: " : "Bấm giờ: ") +
+                  todo.title
+                }
+                onClick={() =>
+                  void changeTimer(
+                    userId,
+                    timer,
+                    timer?.todoId === todo.id ? undefined : todo,
+                  )
+                }
+              >
+                {timer?.todoId === todo.id ? (
+                  <Pause size={18} />
+                ) : (
+                  <Play size={18} />
+                )}
+              </IconButton>
+            )}
             <IconButton
               label={`Quan trọng: ${todo.title}`}
               aria-pressed={todo.important}

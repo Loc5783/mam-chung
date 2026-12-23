@@ -4,12 +4,14 @@ html:has(.flip-clock) {
 
 .flip-clock {
   position: sticky;
-  top: 0;
+  top: -1px;
+  align-items: center;
+  gap: 16px;
   z-index: 9;
   display: flex;
   justify-content: flex-end;
   margin-left: 232px;
-  padding: 12px 36px 10px;
+  padding: 13px 36px 10px;
   background: var(--night);
 }
 
@@ -139,7 +141,8 @@ html:has(.flip-clock) {
 
   .flip-clock {
     margin-left: 0;
-    padding: 10px 16px 10px;
+    gap: 6px;
+    padding: 11px 10px 10px;
   }
 
   .flip-clock .flip-digits {
@@ -151,7 +154,60 @@ html:has(.flip-clock) {
     gap: 3px;
   }
 
-  .flip-clock .flip-digits > :nth-last-child(-n + 3) {
+  .wall-clock .flip-digits > :nth-last-child(-n + 3) {
     display: none;
+  }
+}
+
+.wall-clock,
+.task-timer,
+.task-timer [role="timer"] {
+  display: flex;
+  align-items: center;
+}
+.task-timer {
+  min-width: 0;
+  gap: 8px;
+  color: var(--accent);
+}
+.timer-info {
+  min-width: 0;
+  max-width: 22ch;
+  display: grid;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.timer-info > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.timer-info small {
+  color: var(--ink);
+}
+.task-timer .icon-button {
+  width: 36px;
+  height: 36px;
+  min-height: 0;
+  flex: none;
+  color: var(--accent);
+}
+@media (max-width: 760px) {
+  .task-timer {
+    gap: 4px;
+  }
+  .task-timer .flip-digits {
+    --card-w: 15px;
+    --card-font: 0.88rem;
+    gap: 1px;
+  }
+  .timer-info {
+    font-size: 0.76rem;
+  }
+  .task-timer .icon-button {
+    width: 28px;
+    height: 28px;
+    min-width: 0;
+    padding: 0;
   }
 }

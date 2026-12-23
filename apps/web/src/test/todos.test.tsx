@@ -249,3 +249,35 @@ it("đồng bộ khi tab khác dừng, bỏ qua lệnh dừng cũ", async () => 
   await changeTimer("u", running);
   expect(post).not.toHaveBeenCalled();
 });
+
+it("lưu giờ trước khi tick xong", async () => {
+  open();
+  const post = vi.spyOn(apiClient, "post").mockResolvedValue({ data: {} });
+  const start = await screen.findByLabelText("Bấm giờ: A");
+  const now = Date.now();
+  const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+  await userEvent.click(start);
+  await screen.findByLabelText("Dừng: A");
+  clock.mockReturnValue(now + 6500);
+  await userEvent.click(screen.getByLabelText("Xong: A"));
+  await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
+  expect(post).toHaveBeenNthCalledWith(1, "/todos/A/time", { seconds: 6 });
+  expect(post).toHaveBeenNthCalledWith(2, "/todos/A/complete", {
+    revision: todo.revision,
+  });
+  expect(readTimer("u")).toBeNull();
+});
+it("sửa số phút dự kiến", async () => {
+  open();
+  const patch = vi.spyOn(apiClient, "patch").mockResolvedValue({ data: {} });
+  await userEvent.click(await screen.findByText("A"));
+  await userEvent.type(
+    screen.getByLabelText("Thời gian dự kiến (phút)"),
+    "120",
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Lưu" }));
+  expect(patch).toHaveBeenCalledWith(
+    "/todos/A",
+    expect.objectContaining({ estimateMinutes: 120 }),
+  );
+});
